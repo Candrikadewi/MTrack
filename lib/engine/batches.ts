@@ -4,6 +4,7 @@
 // so both always show the same numbers and names.
 import { format } from "date-fns";
 import { fmtDate } from "./compute";
+import { isReleased } from "./supply";
 import { demandTargetDate, isDemandDue } from "./enrollment";
 import { kaizenLaborGroupOf } from "../types";
 import type { Demand, DemandOriginType, Project, TaktCase, UtilPoolEntry, UtilPoolSource } from "../types";
@@ -230,7 +231,10 @@ function tileForTaktDown(entries: UtilPoolEntry[], taktCases: TaktCase[]): Batch
   return { key: "TaktDown", label: SUPPLY_SOURCE_LABELS.TaktDown, count: totalOpen, total, tone: "blue", batches };
 }
 
-export function buildSupplyBatchCategories(entries: UtilPoolEntry[], taktCases: TaktCase[]): BatchTileCategory[] {
+/** Supply tiles count only MP already released into the pool; those still
+ * to come are potential supply (see supply.ts). */
+export function buildSupplyBatchCategories(allEntries: UtilPoolEntry[], taktCases: TaktCase[]): BatchTileCategory[] {
+  const entries = allEntries.filter((e) => isReleased(e));
   const tiles = [
     tileForTaktDown(entries, taktCases),
     tileByJenis(entries, SUPPLY_SOURCE_LABELS.ProjectFinish, "violet"),

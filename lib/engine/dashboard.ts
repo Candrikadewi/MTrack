@@ -855,3 +855,78 @@ export function ageMovementForecast(employees: EmployeeRecord[], today: Date = n
   }
   return result;
 }
+
+// ---------------------------------------------------------------------------
+// PKWT terminate forecast
+// ---------------------------------------------------------------------------
+
+export interface TerminateRate {
+  /** Terminate out of reviews filled in, over the months looked back on (0–1). */
+  rate: number;
+  /** Terminates per month on average over those months. */
+  perMonth: number;
+  /** Reviews filled in over those months (what the rate rests on). */
+  basis: number;
+  months: number;
+}
+
+/** Terminate rate over the `months` full months before `refMonth`
+ * (yyyy-MM): Terminate ÷ (Continue + Terminate) of reviews dated then. */
+export function terminateRate(reviews: PkwtReview[], refMonth: string, months = 6): TerminateRate {
+  const ref = parseISO(`${refMonth}-01`);
+  const from = format(subMonths(ref, months), "yyyy-MM");
+  const inWindow = reviews.filter((r) => {
+    const m = r.tgl_review?.slice(0, 7) ?? "";
+    return m >= from && m < refMonth && (r.review_result === "Continue" || r.review_result === "Terminate");
+  });
+  const terminated = inWindow.filter((r) => r.review_result === "Terminate").length;
+  return {
+    rate: inWindow.length ? terminated / inWindow.length : 0,
+    perMonth: terminated / months,
+    basis: inWindow.length,
+    months,
+  };
+}
+
+export interface ReviewMonth {
+  month: string;
+  label: string;
+  isCurrent: boolean;
+  continued: number;
+  terminated: number;
+  /** Not filled in yet (the forecast doesn't reduce it). */
+  pending: number;
+  /** For drawing only: the unreviewed part not covered by the forecast,
+   * so the bar's height stays the month's total reviews. */
+  pendingRest: number;
+  /** Expected terminates among the reviews not filled in yet (from the
+   * months after the current one): pending × rate, rounded. */
+  forecast: number;
+  total: number;
+}
+
+/** Per review month: Continue / Terminate / not filled in, plus the
+ * expected terminates among the not-filled-in ones for months after
+ * `refMonth`. The current and earlier months get no forecast. */
+export function reviewMonths(
+  buckets: MonthBucket[],
+  byMonth: Map<string, PkwtReview[]>,
+  rate: number,
+  refMonth: string
+): ReviewMonth[] {
+  return buckets.map((b) => {
+    const o = reviewOutcome(byMonth.get(b.month) ?? []);
+    const forecast = b.month > refMonth ? Math.min(o.pending, Math.round(o.pending * rate)) : 0;
+    return {
+      month: b.month,
+      label: b.label,
+      isCurrent: b.isCurrent,
+      continued: o.continued,
+      terminated: o.terminated,
+      pending: o.pending,
+      pendingRest: o.pending - forecast,
+      forecast,
+      total: o.total,
+    };
+  });
+}

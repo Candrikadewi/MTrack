@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { useStoreList } from "./useStore";
 import { demandStore, utilPoolStore } from "./repo";
 import { isDemandDue } from "./engine/enrollment";
+import { isAvailableSupply } from "./engine/supply";
 import type { Demand, UtilPoolEntry } from "./types";
 
 /** MP still to fulfil: demand not yet verified, counted the same way as
@@ -12,9 +13,9 @@ export function isPendingDemand(d: Demand): boolean {
   return d.status !== "Fulfilled" && d.replacement_status !== "No Replace" && isDemandDue(d);
 }
 
-/** MP in Supply Pool not yet utilized. */
+/** MP in Supply Pool, released and not yet utilized. */
 export function isPendingSupply(e: UtilPoolEntry): boolean {
-  return e.status === "Open";
+  return isAvailableSupply(e);
 }
 
 /** Always-visible counts for the navigation badges. */

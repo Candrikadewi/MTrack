@@ -276,7 +276,7 @@ export default function DashboardPage() {
 
           {/* Project Monitoring / Takt Time Monitoring */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <ProjectSummaryBlock projects={projects} demands={demands} />
+            <ProjectSummaryBlock projects={projects} demands={demands} utilPool={utilPool} />
             <TaktSummaryBlock taktCases={taktCases} demands={demands} utilPool={utilPool} />
           </div>
         </>

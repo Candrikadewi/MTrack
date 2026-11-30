@@ -3,7 +3,6 @@ import { MpName } from "@/components/mp-profile/MpName";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { FullWidthTabs } from "@/components/ui/Tabs";
 import { MultiSelect } from "@/components/ui/MultiSelect";
 import { Select } from "@/components/ui/Form";
 import { EmptyState, FilteredEmptyState, TableWrap, Td, Th } from "@/components/ui/Table";
@@ -15,12 +14,32 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SegmentedSwitch } from "@/components/ui/SegmentedSwitch";
 import { KaizenModal } from "@/components/util-pool/KaizenModal";
 import { KaizenBatchModal } from "@/components/util-pool/KaizenBatchModal";
+import { SupplyMonthChart } from "@/components/util-pool/SupplyMonthChart";
+import { PotentialSupplyTable } from "@/components/util-pool/PotentialSupplyTable";
+import { isReleased, potentialSummary, potentialSupply, supplyByMonth, type PotentialItem } from "@/lib/engine/supply";
 import { TaktDownModal } from "@/components/takt/TaktDownModal";
 import { useStoreList, useStoreReady } from "@/lib/useStore";
 import { pushToast } from "@/lib/toast";
-import { demandStore, projectStore, taktStore, utilPoolStore, valueMappingStore, vokasiStore, zparStore } from "@/lib/repo";
+import {
+  demandStore,
+  kaizenPlanStore,
+  projectStore,
+  taktStore,
+  utilPoolStore,
+  valueMappingStore,
+  vokasiStore,
+  zparStore,
+} from "@/lib/repo";
 import { contractRemainingLabel, contractUrgency, fmtDate, poolLeadTimeDays } from "@/lib/engine/compute";
-import { autoProjectFinishCheck, deleteKaizenBatch, deleteTaktDown, naturalRelease } from "@/lib/engine/actions";
+import {
+  autoProjectFinishCheck,
+  deleteKaizenBatch,
+  deleteKaizenPlan,
+  deleteTaktDown,
+  kaizenPlanOfLabel,
+  naturalRelease,
+  projectRowOfDemand,
+} from "@/lib/engine/actions";
 import { useRole } from "@/lib/RoleContext";
 import { useSessionState } from "@/lib/useSessionState";
 import type { UtilPoolEntry } from "@/lib/types";
@@ -67,7 +86,29 @@ export function SupplyPageClient() {
 
   const batchCategories = useMemo(() => buildSupplyBatchCategories(entries, taktCases), [entries, taktCases]);
 
-  const [inputTab, setInputTab] = useSessionState<"taktdown" | "kaizen">("supply.input.tab", "taktdown");
+  const kaizenPlans = useStoreList(kaizenPlanStore);
+  const projects = useStoreList(projectStore);
+  const demands = useStoreList(demandStore);
+  const potential = useMemo(
+    () => potentialSupply({ pool: entries, taktCases, kaizenPlans, projects, demands, rowOfDemand: projectRowOfDemand }),
+    [entries, taktCases, kaizenPlans, projects, demands]
+  );
+  const months = useMemo(() => supplyByMonth(entries, potential), [entries, potential]);
+  const potentialTotals = useMemo(() => potentialSummary(potential), [potential]);
+  const [detailTab, setDetailTab] = useSessionState<"tersedia" | "akan">("supply.detail.tab", "tersedia");
+  const [newMenuOpen, setNewMenuOpen] = useState(false);
+  const [editingKaizenPlanId, setEditingKaizenPlanId] = useState<string | null>(null);
+
+  function showPotential() {
+    setDetailTab("akan");
+    document.getElementById("detail-supply")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function fillNames(item: PotentialItem) {
+    if (item.taktId) setEditingTaktDownId(item.taktId);
+    else if (item.kaizenPlanId) setEditingKaizenPlanId(item.kaizenPlanId);
+  }
+
   const [editingTaktDownId, setEditingTaktDownId] = useState<string | null>(null);
   const [editingKaizenLabel, setEditingKaizenLabel] = useState<string | null>(null);
   const kaizenBatches = useMemo(() => {
@@ -82,7 +123,7 @@ export function SupplyPageClient() {
     [entries, kontrapVokasi]
   );
 
-  const openAllEntries = useMemo(() => switchScoped.filter((e) => e.status === "Open"), [switchScoped]);
+  const openAllEntries = useMemo(() => switchScoped.filter((e) => e.status === "Open" && isReleased(e)), [switchScoped]);
 
   const [selOpenSources, setSelOpenSources] = useSessionState<string[]>("utilpool.open.sources", []);
   const [selOpenDivs, setSelOpenDivs] = useSessionState<string[]>("utilpool.open.divs", []);
@@ -159,80 +200,128 @@ export function SupplyPageClient() {
       <SectionHeading
         n={1}
         title="Ringkasan per Batch"
-        subtitle="Jumlah MP di Supply Pool yang belum diutilize, dari total yang masuk. Klik tile untuk rincian."
+        subtitle="Sudah diutilize dari total yang sudah masuk Supply Pool. Yang belum rilis atau belum ada nama dihitung di Potential."
         divider={false}
       />
-      <BatchTileRow
-        categories={batchCategories}
-        pendingLabel="belum diutilize"
-        batchActions={
-          role === "admin"
-            ? (key, batch) => {
-                const keep =
-                  "MP yang belum diutilize ikut dikeluarkan dari Supply Pool. MP yang sudah diutilize tetap tersimpan.";
-                if (key === "TaktDown" && taktCases.some((t) => t.id === batch.id)) {
-                  return {
-                    onEdit: () => setEditingTaktDownId(batch.id),
-                    onDelete: () => {
-                      deleteTaktDown(batch.id);
-                      pushToast("Takt Down dihapus.", "success");
-                    },
-                    deleteNote: keep,
-                  };
-                }
-                if (kaizenBatches.has(batch.id)) {
-                  return {
-                    onEdit: () => setEditingKaizenLabel(batch.id),
-                    onDelete: () => {
-                      const kept = deleteKaizenBatch(batch.id);
-                      pushToast(
-                        kept ? `Kaizen dihapus. ${kept} MP yang sudah diutilize tetap tersimpan.` : "Kaizen dihapus.",
-                        "success"
-                      );
-                    },
-                    deleteNote: keep,
-                  };
-                }
-                return null;
-              }
-            : undefined
-        }
-      />
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-start">
+        <div className="min-w-0 flex-1">
+          <BatchTileRow
+            categories={batchCategories}
+            pendingLabel="belum diutilize"
+            batchActions={
+              role === "admin"
+                ? (key, batch) => {
+                    const keep =
+                      "MP yang belum diutilize ikut dikeluarkan dari Supply Pool. MP yang sudah diutilize tetap tersimpan.";
+                    if (key === "TaktDown" && taktCases.some((t) => t.id === batch.id)) {
+                      return {
+                        onEdit: () => setEditingTaktDownId(batch.id),
+                        onDelete: () => {
+                          deleteTaktDown(batch.id);
+                          pushToast("Takt Down dihapus.", "success");
+                        },
+                        deleteNote: keep,
+                      };
+                    }
+                    const plan = kaizenPlanOfLabel(batch.id);
+                    if (plan) {
+                      return {
+                        onEdit: () => setEditingKaizenPlanId(plan.id),
+                        onDelete: () => {
+                          const kept = deleteKaizenPlan(plan.id);
+                          pushToast(
+                            kept ? `Kaizen dihapus. ${kept} MP yang sudah diutilize tetap tersimpan.` : "Kaizen dihapus.",
+                            "success"
+                          );
+                        },
+                        deleteNote: "Seluruh rencana Kaizen ini ikut dihapus. " + keep,
+                      };
+                    }
+                    if (kaizenBatches.has(batch.id)) {
+                      return {
+                        onEdit: () => setEditingKaizenLabel(batch.id),
+                        onDelete: () => {
+                          const kept = deleteKaizenBatch(batch.id);
+                          pushToast(
+                            kept ? `Kaizen dihapus. ${kept} MP yang sudah diutilize tetap tersimpan.` : "Kaizen dihapus.",
+                            "success"
+                          );
+                        },
+                        deleteNote: keep,
+                      };
+                    }
+                    return null;
+                  }
+                : undefined
+            }
+          />
+        </div>
+        <button
+          type="button"
+          onClick={showPotential}
+          className="rounded-2xl border-2 border-dashed border-blue-300 bg-blue-50 px-4 py-3 text-left transition-colors hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 lg:w-56 dark:border-blue-500/40 dark:bg-blue-500/10 dark:hover:bg-blue-500/20"
+        >
+          <span className="block text-xs font-semibold text-blue-800 dark:text-blue-200">Potential · 6 bulan ke depan</span>
+          <span className="mt-1 block text-2xl font-bold text-blue-900 tabular-nums dark:text-blue-100">
+            {potentialTotals.total} <span className="text-sm font-medium">MP</span>
+          </span>
+          <span className="block text-[11px] text-blue-800 dark:text-blue-200">
+            {potentialTotals.needName > 0 ? `${potentialTotals.needName} belum ada nama` : "Semua sudah ada nama"}
+          </span>
+        </button>
+      </div>
 
-      {role === "admin" && (
-        <div className="space-y-4 border-t border-slate-200 pt-6 dark:border-slate-800">
-          <SectionHeading n={2} title="Input Supply Baru" divider={false} />
-          <Card>
-            <div className="space-y-4">
-              <FullWidthTabs
-                tabs={[
-                  { key: "taktdown", label: "Takt Down" },
-                  { key: "kaizen", label: "Kaizen" },
-                ]}
-                active={inputTab}
-                onChange={(k) => setInputTab(k as typeof inputTab)}
-              />
-              {inputTab === "taktdown" ? (
-                <div className="flex flex-col gap-3 rounded-xl border border-dashed border-slate-300 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700">
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    Lepas personil dari shop akibat takt time turun — rencana per shop dulu, baru mapping name-by-name.
-                  </p>
-                  <Button variant="primary" className="shrink-0" onClick={() => setTaktDownOpen(true)}>
-                    + Takt Down
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-3 rounded-xl border border-dashed border-slate-300 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-700">
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    Catat supply dari hasil improvement/Kaizen — personil yang jadi excess karena efisiensi proses.
-                  </p>
-                  <Button variant="primary" className="shrink-0" onClick={() => setKaizenOpen(true)}>
-                    + Tambah Kaizen
-                  </Button>
+      <SectionHeading
+        n={2}
+        title="Supply per Bulan"
+        subtitle="Menurut tanggal rilis. Bulan yang lewat: sudah dan belum diutilize. Ke depan: potential (garis putus-putus)."
+        action={
+          role === "admin" ? (
+            <div className="relative">
+              <Button variant="primary" aria-expanded={newMenuOpen} onClick={() => setNewMenuOpen((v) => !v)}>
+                + New Supply
+              </Button>
+              {newMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 z-30 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setNewMenuOpen(false);
+                      setTaktDownOpen(true);
+                    }}
+                    className="block w-full rounded-xl px-3 py-2.5 text-left text-sm hover:bg-blue-50 dark:hover:bg-blue-500/10"
+                  >
+                    <span className="font-semibold text-slate-800 dark:text-slate-100">Takt Down</span>
+                    <span className="block text-xs text-slate-600 dark:text-slate-400">Rencana per shop, lalu mapping nama</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setNewMenuOpen(false);
+                      setKaizenOpen(true);
+                    }}
+                    className="block w-full rounded-xl px-3 py-2.5 text-left text-sm hover:bg-blue-50 dark:hover:bg-blue-500/10"
+                  >
+                    <span className="font-semibold text-slate-800 dark:text-slate-100">Kaizen</span>
+                    <span className="block text-xs text-slate-600 dark:text-slate-400">Hasil improvement Labor A/F atau B/C</span>
+                  </button>
                 </div>
               )}
             </div>
-          </Card>
+          ) : undefined
+        }
+      />
+      <Card>
+        <SupplyMonthChart months={months} pool={entries} potential={potential} />
+      </Card>
+
+      {role === "admin" && (
+        <>
           {kaizenOpen && <KaizenModal open onClose={() => setKaizenOpen(false)} />}
           {taktDownOpen && <TaktDownModal onClose={() => setTaktDownOpen(false)} poolEntries={entries} />}
           {editingTaktDownId && taktCases.find((t) => t.id === editingTaktDownId) && (
@@ -249,26 +338,52 @@ export function SupplyPageClient() {
               onClose={() => setEditingKaizenLabel(null)}
             />
           )}
-        </div>
+          {editingKaizenPlanId && kaizenPlans.find((p) => p.id === editingKaizenPlanId) && (
+            <KaizenModal
+              open
+              editing={kaizenPlans.find((p) => p.id === editingKaizenPlanId)}
+              onClose={() => setEditingKaizenPlanId(null)}
+            />
+          )}
+        </>
       )}
 
+      <div id="detail-supply" className="scroll-mt-4" />
       <SectionHeading
-        n={role === "admin" ? 3 : 2}
+        n={3}
         title="Detail Supply"
-        subtitle="Supply yang masih Open dan bisa diusulkan ke demand. Pilih Kontrak/Vokasi untuk menyaring."
+        subtitle="Hanya yang sudah rilis dan sudah ada namanya yang bisa diusulkan ke demand."
         action={
-          <SegmentedSwitch
-            label="Kategori supply"
-            options={[
-              { value: "kontrak", label: "Kontrak" },
-              { value: "vokasi", label: "Vokasi" },
-            ]}
-            value={kontrapVokasi}
-            onChange={setKontrapVokasi}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentedSwitch
+              label="Tampilkan"
+              options={[
+                { value: "tersedia", label: `Tersedia (${entries.filter((e) => e.status === "Open" && isReleased(e)).length})` },
+                { value: "akan", label: `Akan masuk (${potential.reduce((s, p) => s + p.named + p.needName, 0)})` },
+              ]}
+              value={detailTab}
+              onChange={setDetailTab}
+            />
+            {detailTab === "tersedia" && (
+              <SegmentedSwitch
+                label="Kategori supply"
+                options={[
+                  { value: "kontrak", label: "Kontrak" },
+                  { value: "vokasi", label: "Vokasi" },
+                ]}
+                value={kontrapVokasi}
+                onChange={setKontrapVokasi}
+              />
+            )}
+          </div>
         }
       />
-      {!poolReady ? (
+      {detailTab === "akan" ? (
+        <Card>
+          <PotentialSupplyTable items={potential} onFillNames={role === "admin" ? fillNames : undefined} />
+        </Card>
+      ) : null}
+      {detailTab === "akan" ? null : !poolReady ? (
         <div className="space-y-2" aria-busy="true" aria-label="Memuat Supply Pool">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-12 w-full" />

@@ -9,11 +9,13 @@ import { Badge, statusTone } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/Table";
 import { NewProjectModal } from "@/components/projects/NewProjectModal";
 import { useStoreList } from "@/lib/useStore";
-import { projectStore } from "@/lib/repo";
-import { autoProjectFinishCheck, deleteProject, projectSuppliedCount } from "@/lib/engine/actions";
+import { demandStore, projectStore, utilPoolStore } from "@/lib/repo";
+import { NeedProgressRow, ReleaseProgressRow } from "@/components/ui/ProgressRows";
+import { hasRelease, projectProgress } from "@/lib/engine/progress";
+import { autoProjectFinishCheck, deleteProject, projectRowOfDemand } from "@/lib/engine/actions";
 import { fmtDate } from "@/lib/engine/compute";
 import { useRole } from "@/lib/RoleContext";
-import type { Project } from "@/lib/types";
+import type { Demand, Project, UtilPoolEntry } from "@/lib/types";
 
 export function ProjectsPageClient() {
   const role = useRole();
@@ -29,6 +31,8 @@ export function ProjectsPageClient() {
   // Copy before sort — list() returns the store's live cache array, and
   // sorting it in place would mutate that shared reference during render.
   const projects = [...useStoreList(projectStore)].sort((a, b) => b.start_date.localeCompare(a.start_date));
+  const demands = useStoreList(demandStore);
+  const utilPool = useStoreList(utilPoolStore);
 
   return (
     <div className="space-y-6">
@@ -55,6 +59,8 @@ export function ProjectsPageClient() {
             <ProjectCard
               key={p.id}
               project={p}
+              demands={demands}
+              utilPool={utilPool}
               role={role}
               onEdit={() => setEditingProject(p)}
               onDelete={
@@ -80,18 +86,21 @@ export function ProjectsPageClient() {
 
 function ProjectCard({
   project: p,
+  demands,
+  utilPool,
   role,
   onEdit,
   onDelete,
 }: {
   project: Project;
+  demands: Demand[];
+  utilPool: UtilPoolEntry[];
   role: ReturnType<typeof useRole>;
   onEdit: () => void;
   onDelete?: () => void;
 }) {
-  const needed = p.rows.reduce((sum, r) => sum + r.qty, 0);
-  const supplied = projectSuppliedCount(p);
-  const gap = needed - supplied;
+  const progress = projectProgress(p, demands, utilPool, projectRowOfDemand);
+  const gap = progress.need.open + progress.need.candidate;
 
   return (
     <Card>
@@ -102,9 +111,7 @@ function ProjectCard({
               <h3 className="font-semibold text-slate-800 dark:text-slate-100">{p.name}</h3>
               <Badge tone={statusTone(p.status)}>{p.status}</Badge>
             </div>
-            <div className="text-xs text-slate-500">
-              SOP {fmtDate(p.start_date)} · Supplied {supplied}/{needed}
-            </div>
+            <div className="text-xs text-slate-500">SOP {fmtDate(p.start_date)}</div>
           </div>
         </Link>
         <div className="flex items-center gap-2">
@@ -126,8 +133,13 @@ function ProjectCard({
               <Trash2 size={12} /> Hapus
             </button>
           )}
-          {gap <= 0 ? <Badge tone="green">✅ MP Terpenuhi</Badge> : <Badge tone="amber">⚠️ Perlu {gap} MP lagi</Badge>}
+          {progress.need.total > 0 &&
+            (gap <= 0 ? <Badge tone="green">MP Terpenuhi</Badge> : <Badge tone="amber">Perlu {gap} MP lagi</Badge>)}
         </div>
+      </div>
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <NeedProgressRow need={progress.need} />
+        {hasRelease(progress.release) && <ReleaseProgressRow release={progress.release} />}
       </div>
     </Card>
   );

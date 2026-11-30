@@ -2,10 +2,12 @@ import {
   columnDecisionStore,
   demandStore,
   handoverStore,
+  kaizenPlanStore,
   pkwtReviewStore,
   projectStore,
   taktStore,
   utilPoolStore,
+  rejectionStore,
   valueMappingStore,
   vokasiStore,
   zparStore,
@@ -22,6 +24,8 @@ const ALL_STORES = [
   handoverStore,
   columnDecisionStore,
   valueMappingStore,
+  kaizenPlanStore,
+  rejectionStore,
 ];
 
 /** Empties every store and marks it loaded, as if the app had just read

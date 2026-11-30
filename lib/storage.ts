@@ -87,6 +87,7 @@ const TABLE_LABELS: Record<string, string> = {
   column_decisions: "keputusan kolom",
   value_mappings: "mapping",
   candidate_rejections: "catatan penolakan",
+  kaizen_plans: "rencana Kaizen",
 };
 
 let lastFailure = { text: "", at: 0 };

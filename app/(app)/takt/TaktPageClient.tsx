@@ -15,6 +15,7 @@ import { demandStore, taktStore, utilPoolStore } from "@/lib/repo";
 import { deleteTaktDown } from "@/lib/engine/actions";
 import { fmtDate } from "@/lib/engine/compute";
 import { useRole } from "@/lib/RoleContext";
+import { TaktProgressRows } from "@/components/ui/ProgressRows";
 import type { Demand, MpStatusKategori, TaktCase, UtilPoolEntry } from "@/lib/types";
 
 const MP_STATUS_TONE: Record<MpStatusKategori, "green" | "amber" | "violet"> = {
@@ -201,6 +202,10 @@ function TaktCaseCard({
             <Badge tone="amber">⚠️ {isUp ? "Perlu Supply" : "Belum Diutilisasi"}</Badge>
           )}
         </div>
+      </div>
+
+      <div className="mt-4 max-w-xl">
+        <TaktProgressRows takt={c} demands={demands} utilPool={utilPool} />
       </div>
 
       {isUp && isExpanded && (

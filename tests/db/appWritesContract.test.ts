@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import {
   createKaizenSupply,
+  saveKaizenPlan,
   createManualDemand,
   createProject,
   createTaktUp,
@@ -97,9 +98,34 @@ describe("what the app writes, the database accepts", () => {
       ],
     });
 
+    saveKaizenPlan({
+      laborGroup: "B/C",
+      plan_rows: [
+        {
+          id: "row-1",
+          division: "Body",
+          dept: "Body 1",
+          status_mp: "PKWT",
+          qty: 3,
+          activity: "Welding",
+          release_date: "2027-01-15",
+        },
+      ],
+      released_persons: [{ noreg: "026011", nama: "Sari", type: "PKWT", div: "Body", dept: "Body 1", plan_row_id: "row-1" }],
+    });
+
     const changes = sentChanges();
     const tables = new Set(changes.filter((c) => c.op === "insert").map((c) => c.table));
-    for (const t of ["zpar_snapshots", "vokasi_records", "pkwt_reviews", "demands", "projects", "takt_cases", "util_pool"]) {
+    for (const t of [
+      "zpar_snapshots",
+      "vokasi_records",
+      "pkwt_reviews",
+      "demands",
+      "projects",
+      "takt_cases",
+      "util_pool",
+      "kaizen_plans",
+    ]) {
       expect(tables, `no ${t} insert was exercised`).toContain(t);
     }
 
