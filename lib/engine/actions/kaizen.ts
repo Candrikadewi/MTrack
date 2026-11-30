@@ -2,6 +2,7 @@
 import { genId, transaction } from "../../storage";
 import { kaizenPlanStore, utilPoolStore } from "../../repo";
 import { todayKey } from "../../dates";
+import { createClient } from "../../supabase/client";
 import { planRowOf } from "../planRows";
 import type { KaizenLaborGroup, KaizenPlan, KaizenPlanRow, TaktDownPerson, UtilPoolEntry } from "../../types";
 import { estimateContractEnd } from "./people";
@@ -102,7 +103,7 @@ export function saveKaizenPlan(input: {
             prev_div: person.div,
             prev_dept: person.dept,
             source_label: kaizenLabel(input.laborGroup, row),
-            entered_pool_date: row.release_date || entry.entered_pool_date,
+            entered_pool_date: row.actual_date || row.release_date || entry.entered_pool_date,
           });
         }
       } else if (entry.status === "Open") {
@@ -129,7 +130,7 @@ export function saveKaizenPlan(input: {
           prev_div: p.div,
           prev_dept: p.dept,
           contract_end: estimateContractEnd(p.noreg, p.type),
-          entered_pool_date: row?.release_date || todayKey(),
+          entered_pool_date: row?.actual_date || row?.release_date || todayKey(),
         }).id;
       });
 
@@ -178,4 +179,32 @@ export function kaizenPlanOfLabel(label: string): KaizenPlan | undefined {
       .map((e) => e.id)
   );
   return kaizenPlanStore.list().find((p) => p.released_pool_ids.some((id) => ids.has(id)));
+}
+
+/** Marks a Kaizen activity (plan row) done on `date`, or clears it with
+ * "". Its MP still Open are released into the Supply Pool on that date.
+ * Admin and Shop, through set_kaizen_row_done (migration_23). Resolves to
+ * an error message, or null. */
+export async function setKaizenRowDone(planId: string, rowId: string, date: string): Promise<string | null> {
+  const plan = kaizenPlanStore.get(planId);
+  const row = plan?.plan_rows.find((r) => r.id === rowId);
+  if (!plan || !row) return "Activity tidak ditemukan.";
+  const before = plan.plan_rows;
+  kaizenPlanStore.patchLocal(planId, {
+    plan_rows: plan.plan_rows.map((r) => (r.id === rowId ? { ...r, actual_date: date || undefined } : r)),
+  });
+  const res: { error: { message: string } | null } = await createClient().rpc("set_kaizen_row_done", {
+    p_plan_id: planId,
+    p_row_id: rowId,
+    p_actual_date: date || null,
+  });
+  if (res.error) {
+    kaizenPlanStore.patchLocal(planId, { plan_rows: before });
+    return /set_kaizen_row_done/.test(res.error.message) && /not find|does not exist|schema cache/i.test(res.error.message)
+      ? "Database belum diperbarui: jalankan supabase/migration_23.sql dulu."
+      : res.error.message;
+  }
+  kaizenPlanStore.refetch();
+  utilPoolStore.refetch();
+  return null;
 }

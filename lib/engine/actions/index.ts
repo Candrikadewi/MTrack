@@ -65,5 +65,6 @@ export {
   saveKaizenPlan,
   deleteKaizenPlan,
   kaizenPlanOfLabel,
+  setKaizenRowDone,
 } from "./kaizen";
 export { rejectionsByDept, currentCandidateNote, rejectDemandCandidate, setCandidateNote } from "./rejection";

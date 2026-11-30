@@ -27,6 +27,9 @@ function fromPlanRow(r: KaizenPlanRow): CompositionRow {
     qty: r.qty,
     date: r.release_date,
     activity: r.activity,
+    impact: r.impact ?? "MP",
+    manhour: r.manhour,
+    actualDate: r.actual_date,
   });
 }
 
@@ -39,8 +42,13 @@ function toPlanRow(r: CompositionRow): KaizenPlanRow {
     qty: r.qty,
     activity: (r.activity ?? "").trim(),
     release_date: r.date,
+    impact: r.impact ?? "MP",
+    ...(r.impact === "Manhour" ? { qty: 0, manhour: r.manhour ?? 0 } : {}),
+    ...(r.actualDate ? { actual_date: r.actualDate } : {}),
   };
 }
+
+const isManhour = (r: CompositionRow) => r.impact === "Manhour";
 
 const GROUP_DETAIL: Record<KaizenLaborGroup, string> = {
   "A/F": "Labor type A dan F",
@@ -132,7 +140,8 @@ export function KaizenModal({ open, onClose, editing }: { open: boolean; onClose
   const [selected, setSelected] = useState<TaktDownPerson[]>(() => (editing?.released_persons ?? []).map((p) => ({ ...p })));
 
   const matchesLabor = laborGroup ? (lt: string) => inKaizenLaborGroup(laborGroup, lt) : undefined;
-  const validRows = planRows.filter((r) => r.division && r.dept && r.qty > 0);
+  const validRows = planRows.filter((r) => r.division && r.dept && (isManhour(r) ? (r.manhour ?? 0) > 0 : r.qty > 0));
+  const mpRows = validRows.filter((r) => !isManhour(r));
 
   function changeLaborGroup(next: KaizenLaborGroup) {
     if (next === laborGroup) return;
@@ -144,10 +153,10 @@ export function KaizenModal({ open, onClose, editing }: { open: boolean; onClose
     setStep("plan");
   }
 
-  const assignments = selected.map((p) => ({ person: p, row: resolvePlanRow(p, validRows) }));
+  const assignments = selected.map((p) => ({ person: p, row: resolvePlanRow(p, mpRows) }));
   const unplanned = assignments.filter((a) => !a.row).length;
   const incompleteRows = validRows.filter((r) => !r.activity?.trim() || !r.date);
-  const planned = validRows.reduce((sum, r) => sum + r.qty, 0);
+  const planned = mpRows.reduce((sum, r) => sum + r.qty, 0);
   const needName = Math.max(0, planned - (selected.length - unplanned));
   const canSave = Boolean(laborGroup) && validRows.length > 0 && unplanned === 0 && incompleteRows.length === 0;
 
@@ -216,7 +225,7 @@ export function KaizenModal({ open, onClose, editing }: { open: boolean; onClose
             {step === "names" && (
               <div className="space-y-4">
                 <ReleaseMappingStep
-                  planRows={planRows}
+                  planRows={planRows.filter((r) => !isManhour(r))}
                   selected={selected}
                   onChange={setSelected}
                   laborTypeFilter={matchesLabor}

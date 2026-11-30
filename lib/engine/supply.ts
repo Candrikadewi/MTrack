@@ -4,12 +4,39 @@
 // release their people later.
 import { addMonths, format, parseISO } from "date-fns";
 import { todayKey } from "../dates";
-import { planRowFill } from "./planRows";
+import { planRowFill, planRowOf } from "./planRows";
+import { kaizenPlanStore, utilPoolStore } from "../repo";
 import { rowReleaseDate } from "../types";
 import type { Demand, KaizenPlan, Project, ProjectMpNeedRow, TaktCase, UtilPoolEntry } from "../types";
 
-/** On or after its release date. Entries never dated count as released. */
-export function isReleased(e: Pick<UtilPoolEntry, "entered_pool_date">, today: string = todayKey()): boolean {
+let heldCache: { plans: KaizenPlan[]; pool: UtilPoolEntry[]; ids: Set<string> } | null = null;
+
+/** Supply Pool entries of Kaizen activities not marked done yet: their MP
+ * stay potential supply until the activity is done, whatever the date. */
+export function kaizenHeldIds(
+  plans: KaizenPlan[] = kaizenPlanStore.list(),
+  pool: UtilPoolEntry[] = utilPoolStore.list()
+): Set<string> {
+  if (heldCache && heldCache.plans === plans && heldCache.pool === pool) return heldCache.ids;
+  const byId = new Map(pool.map((e) => [e.id, e]));
+  const ids = new Set<string>();
+  for (const plan of plans) {
+    const heldNoregs = new Set(
+      plan.released_persons.filter((p) => !planRowOf(p, plan.plan_rows)?.actual_date).map((p) => p.noreg)
+    );
+    for (const id of plan.released_pool_ids) {
+      const e = byId.get(id);
+      if (e && heldNoregs.has(e.noreg)) ids.add(id);
+    }
+  }
+  heldCache = { plans, pool, ids };
+  return ids;
+}
+
+/** On or after its release date, and — for a Kaizen activity — the
+ * activity marked done. Entries never dated count as released. */
+export function isReleased(e: Pick<UtilPoolEntry, "entered_pool_date"> & { id?: string }, today: string = todayKey()): boolean {
+  if (e.id && kaizenHeldIds().has(e.id)) return false;
   return !e.entered_pool_date || e.entered_pool_date <= today;
 }
 

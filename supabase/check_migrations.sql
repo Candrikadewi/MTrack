@@ -102,4 +102,8 @@ select
 union all
 select
   'migration_22 (working sets for large tables)',
-  exists (select 1 from pg_proc where proname = 'demands_working_set');
+  exists (select 1 from pg_proc where proname = 'demands_working_set')
+union all
+select
+  'migration_23 (mark Kaizen activity done)',
+  exists (select 1 from pg_proc where proname = 'set_kaizen_row_done');

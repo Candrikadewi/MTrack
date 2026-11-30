@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { MpName } from "@/components/mp-profile/MpName";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
@@ -190,11 +191,19 @@ export function SupplyPageClient() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100">Supply</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Personil sementara tidak bertugas (Takt Down/Project Selesai/Kaizen), siap diutilize sebagai MP Excess/Back Up.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100">Supply</h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Personil sementara tidak bertugas (Takt Down/Project Selesai/Kaizen), siap diutilize sebagai MP Excess/Back Up.
+          </p>
+        </div>
+        <Link
+          href="/kaizen"
+          className="text-sm font-medium text-blue-700 hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200"
+        >
+          Kaizen Monitoring →
+        </Link>
       </div>
 
       <SectionHeading
