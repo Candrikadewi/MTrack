@@ -23,6 +23,7 @@ import { PkwtReviewChartBlock, VokasiEndedChartBlock } from "./_components/Monit
 import { OrgCascadeFilter, StickyOrgFilterBar } from "./_components/OrgFilter";
 import { ProjectSummaryBlock, TaktSummaryBlock } from "./_components/ProjectTaktSummary";
 import { TotalManpowerCard } from "./_components/TotalManpowerCard";
+import { MpSearch } from "@/components/mp-profile/MpSearch";
 
 export default function DashboardPage() {
   const role = useRole();
@@ -136,11 +137,14 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100">Dashboard</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Ringkasan kondisi manpower, read-only, mengagregasi semua modul.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100">Dashboard</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Ringkasan kondisi manpower, read-only, mengagregasi semua modul.
+          </p>
+        </div>
+        <MpSearch />
       </div>
 
       {/* Org filter — applies to every section below, and stays reachable

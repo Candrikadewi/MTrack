@@ -54,19 +54,27 @@ export function demandStatusLabel(d: Demand): string {
     const review = pkwtReviewStore.get(d.origin_ref);
     return review ? review.status_kontrak : "PKWT Terminate";
   }
-  const labels: Record<string, string> = {
-    Project: "Project",
-    TaktUp: "Takt Up",
-    Resign: "Resign",
-    Pension: "Pensiun",
-    PensionDini: "Pensiun Dini",
-    GST: "GST",
-    Unfit: "Unfit",
-    Others: d.origin_label || "Others",
-    Manual: "Manual",
-    VokasiEnded: "Vokasi Ended",
-  };
-  return labels[d.origin_type] ?? d.origin_type;
+  if (d.origin_type === "Others") return d.origin_label || "Others";
+  return originTypeLabel(d.origin_type);
+}
+
+const ORIGIN_LABELS: Record<string, string> = {
+  PkwtTerminate: "PKWT Terminate",
+  Project: "Project",
+  TaktUp: "Takt Up",
+  Resign: "Resign",
+  Pension: "Pensiun",
+  PensionDini: "Pensiun Dini",
+  GST: "GST",
+  Unfit: "Unfit",
+  Others: "Others",
+  Manual: "Manual",
+  VokasiEnded: "Vokasi Ended",
+};
+
+/** Readable name of a demand origin type ("PkwtTerminate" → "PKWT Terminate"). */
+export function originTypeLabel(origin: string): string {
+  return ORIGIN_LABELS[origin] ?? origin;
 }
 
 /** Generic cascading div/dept filter for any {div,dept}-shaped array (reviews use div/dept, demands use div/dept too). */

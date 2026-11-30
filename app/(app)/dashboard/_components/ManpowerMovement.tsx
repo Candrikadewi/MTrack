@@ -1,6 +1,7 @@
 "use client";
 // Manpower Movement: headcount per status across periods, and who joined, left or moved
 // between two periods.
+import { MpName } from "@/components/mp-profile/MpName";
 import { useMemo } from "react";
 import { format } from "date-fns";
 import { useSessionState } from "@/lib/useSessionState";
@@ -276,7 +277,9 @@ function DiffColumn({
           {rows.map((r) => (
             <div key={r.key} className="rounded-lg border border-slate-100 px-2.5 py-1.5 text-xs dark:border-slate-800">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-slate-700 dark:text-slate-200">{r.primary}</span>
+                <MpName noreg={r.key} className="font-medium text-slate-700 dark:text-slate-200">
+                  {r.primary}
+                </MpName>
                 {r.tag && <Badge tone={r.tagTone}>{r.tag}</Badge>}
               </div>
               <div className="text-slate-600 dark:text-slate-400">{r.secondary}</div>

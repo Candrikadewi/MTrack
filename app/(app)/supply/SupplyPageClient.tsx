@@ -1,4 +1,5 @@
 "use client";
+import { MpName } from "@/components/mp-profile/MpName";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -333,7 +334,7 @@ export function SupplyPageClient() {
                     <tr key={e.id}>
                       <Td freeze="noreg">{e.noreg}</Td>
                       <Td freeze="nama" className="font-medium text-slate-800 dark:text-slate-100">
-                        {e.nama}
+                        <MpName noreg={e.noreg}>{e.nama}</MpName>
                       </Td>
                       <Td>{e.type}</Td>
                       <Td>{posisiFor(e.noreg)}</Td>

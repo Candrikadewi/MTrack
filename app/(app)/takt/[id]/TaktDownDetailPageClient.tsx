@@ -1,4 +1,5 @@
 "use client";
+import { MpName } from "@/components/mp-profile/MpName";
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { BackButton } from "@/components/ui/BackButton";
@@ -121,7 +122,9 @@ export function TaktDownDetailPageClient({ id }: { id: string }) {
                           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 px-3 py-2 text-sm dark:border-slate-800"
                         >
                           <div>
-                            <span className="font-medium text-slate-700 dark:text-slate-200">{p.nama}</span>{" "}
+                            <MpName noreg={p.noreg} className="font-medium text-slate-700 dark:text-slate-200">
+                              {p.nama}
+                            </MpName>{" "}
                             <span className="text-slate-400">
                               ({p.noreg}) · {p.type}
                             </span>

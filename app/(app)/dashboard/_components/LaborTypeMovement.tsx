@@ -1,5 +1,6 @@
 "use client";
 // Labor Type Movement: headcount per labor type across the fiscal year.
+import { MpName } from "@/components/mp-profile/MpName";
 import { useMemo } from "react";
 import { format } from "date-fns";
 import { useSessionState } from "@/lib/useSessionState";
@@ -151,9 +152,9 @@ export function LaborTypeMovementBlock({
                                   key={p.noreg}
                                   className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-2.5 py-1.5 text-xs dark:border-slate-800"
                                 >
-                                  <span className="font-medium text-slate-700 dark:text-slate-200">
+                                  <MpName noreg={p.noreg} className="font-medium text-slate-700 dark:text-slate-200">
                                     {p.nama} ({p.noreg})
-                                  </span>
+                                  </MpName>
                                   <span className="text-slate-600 dark:text-slate-400">
                                     {n.laborType} · {p.division} · {p.dept}
                                   </span>
@@ -195,9 +196,9 @@ export function LaborTypeMovementBlock({
                                         key={p.noreg}
                                         className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-2.5 py-1.5 text-xs dark:border-slate-800"
                                       >
-                                        <span className="font-medium text-slate-700 dark:text-slate-200">
+                                        <MpName noreg={p.noreg} className="font-medium text-slate-700 dark:text-slate-200">
                                           {p.nama} ({p.noreg})
-                                        </span>
+                                        </MpName>
                                         <span className="text-slate-600 dark:text-slate-400">
                                           {p.division} · {p.dept}
                                         </span>
