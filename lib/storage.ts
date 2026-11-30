@@ -129,6 +129,7 @@ const TABLE_LABELS: Record<string, string> = {
   handover_forms: "handover",
   column_decisions: "keputusan kolom",
   value_mappings: "mapping",
+  candidate_rejections: "catatan penolakan",
 };
 
 let lastFailure = { text: "", at: 0 };

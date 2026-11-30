@@ -80,6 +80,11 @@ select
   exists (select 1 from pg_indexes where indexname = 'pkwt_reviews_one_per_review_date')
 union all
 select
+  'migration_17 (candidate rejections / MP profile)',
+  exists (select 1 from information_schema.tables where table_name = 'candidate_rejections')
+  and exists (select 1 from pg_proc where proname = 'reject_demand_candidate')
+union all
+select
   'migration_18 (snapshot employee_count)',
   exists (select 1 from information_schema.columns where table_name = 'zpar_snapshots' and column_name = 'employee_count')
 union all

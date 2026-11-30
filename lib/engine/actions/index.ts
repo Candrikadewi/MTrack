@@ -58,3 +58,4 @@ export {
 export { updateTaktUp, deleteTaktUp, createTaktUp, createTaktDown, updateTaktDown, deleteTaktDown } from "./takt";
 export { pushToUtilPool, createKaizenSupply, proposePoolCandidate, naturalRelease } from "./pool";
 export { parseKaizenLabel, updateKaizenBatch, removeKaizenPerson, deleteKaizenBatch } from "./kaizen";
+export { rejectionsByDept, currentCandidateNote, rejectDemandCandidate, setCandidateNote } from "./rejection";

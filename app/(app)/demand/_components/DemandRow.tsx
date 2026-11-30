@@ -16,11 +16,20 @@ import {
   proposePoolCandidate,
   setDemandFulfillDate,
   setDemandNoReplace,
+  setCandidateNote,
   setDemandReplacementByNoreg,
 } from "@/lib/engine/actions";
 import { pushToast } from "@/lib/toast";
 import type { Demand, DemandCategory, ReplacementStatus, UtilPoolEntry } from "@/lib/types";
 import { RehiredNoreg } from "./RehiredNoreg";
+import { MpName } from "@/components/mp-profile/MpName";
+import {
+  DraftRejectionWarning,
+  RejectCandidateButton,
+  RejectionWarning,
+  useDeptRejections,
+  useRefusedNoregs,
+} from "./CandidateRejection";
 import { todayKey } from "@/lib/dates";
 import { POOL_SOURCES, PKWT_SOURCE_OPTIONS, VOKASI_SOURCE_OPTIONS, whoOf } from "./demandHelpers";
 
@@ -141,7 +150,7 @@ export function DemandRow({
     <tr className="align-top">
       <Td freeze="only" className="min-w-[180px] max-w-[15rem] whitespace-normal">
         <div className="font-medium text-slate-800 dark:text-slate-100">
-          {isLabelRow ? d.outgoing_label : d.outgoing_nama || d.outgoing_noreg}
+          {isLabelRow ? d.outgoing_label : <MpName noreg={d.outgoing_noreg}>{d.outgoing_nama || d.outgoing_noreg}</MpName>}
         </div>
         <div className="text-xs text-slate-500 dark:text-slate-400">
           {isLabelRow ? demandStatusLabel(d) : `${d.outgoing_noreg} · ${demandStatusLabel(d)}`}
@@ -254,6 +263,7 @@ export function DemandRow({
               onCommit={(v) => setDemandReplacementByNoreg(d.id, v, d.replacement_status)}
             />
             {(d.replacement_nama || d.fs_status) && <CandidateMeta demand={d} />}
+            <RejectionWarning demand={d} />
           </div>
         ) : (
           <CandidateSummary demand={d} />
@@ -267,6 +277,7 @@ export function DemandRow({
           <ol className="space-y-2" aria-label={`Progres mapping, ${who}`}>
             <Step state={hasCandidate ? "done" : "current"} label="Diusulkan">
               {!hasCandidate && <div className="text-xs text-slate-500 dark:text-slate-400">Isi kandidat dulu</div>}
+              {hasCandidate && <RejectCandidateButton demand={d} who={who} />}
             </Step>
             <Step state={verified ? "done" : hasCandidate ? "current" : "todo"} label={confirmStepLabel(d)}>
               {verified ? (
@@ -318,7 +329,7 @@ export function DemandRow({
 function CandidateMeta({ demand: d }: { demand: Demand }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
-      {d.replacement_nama && <span>{d.replacement_nama}</span>}
+      {d.replacement_nama && <MpName noreg={d.replacement_noreg}>{d.replacement_nama}</MpName>}
       {d.replacement_dept && <span>· {d.replacement_dept}</span>}
       {d.fs_status && <Badge tone={statusTone(d.fs_status)}>{d.fs_status}</Badge>}
     </div>
@@ -330,11 +341,12 @@ function CandidateSummary({ demand: d }: { demand: Demand }) {
   return (
     <div>
       <div className="text-slate-800 dark:text-slate-100">
-        {d.replacement_nama || d.replacement_noreg}{" "}
+        <MpName noreg={d.replacement_noreg}>{d.replacement_nama || d.replacement_noreg}</MpName>{" "}
         <span className="text-xs text-slate-500 dark:text-slate-400">{d.replacement_noreg}</span>
       </div>
       <CandidateMeta demand={{ ...d, replacement_nama: "" }} />
       <RehiredNoreg demand={d} />
+      <RejectionWarning demand={d} />
     </div>
   );
 }
@@ -379,20 +391,26 @@ function ShopConfirmCell({
 function PoolProposal({ demand, who, poolEntries }: { demand: Demand; who: string; poolEntries: UtilPoolEntry[] }) {
   const [changing, setChanging] = useState(false);
   const [draftId, setDraftId] = useState("");
+  const [draftNote, setDraftNote] = useState("");
   const eligible = eligiblePoolEntriesForDemand(poolEntries, demand);
   const current = demand.replacement_noreg ? eligible.find((e) => e.noreg === demand.replacement_noreg) : undefined;
   const choices = eligible.filter((e) => e.noreg !== demand.replacement_noreg);
   const draft = choices.find((e) => e.id === draftId);
+  const draftRefused = useDeptRejections(draft?.noreg ?? "", demand.dept).length > 0;
+  const refusedNoregs = useRefusedNoregs(demand.dept);
 
   function propose() {
     if (!draft) return;
     const previousId = current?.id ?? null;
+    if (draftRefused && !draftNote.trim()) return;
     proposePoolCandidate(draft.id, demand.id);
+    if (draftRefused) setCandidateNote(demand.id, draftNote);
     pushToast(`${draft.nama} diusulkan untuk ${demand.dept}. Menunggu verifikasi HR.`, "success", {
       label: "Batalkan",
       onClick: () => proposePoolCandidate(previousId, demand.id),
     });
     setDraftId("");
+    setDraftNote("");
     setChanging(false);
   }
 
@@ -441,7 +459,10 @@ function PoolProposal({ demand, who, poolEntries }: { demand: Demand; who: strin
       <Select
         value={draftId}
         aria-label={`Pilih kandidat Supply Pool, ${who}`}
-        onChange={(e) => setDraftId(e.target.value)}
+        onChange={(e) => {
+          setDraftId(e.target.value);
+          setDraftNote("");
+        }}
         className="min-w-[200px]"
       >
         <option value="">- pilih dari Supply Pool -</option>
@@ -449,9 +470,11 @@ function PoolProposal({ demand, who, poolEntries }: { demand: Demand; who: strin
           <option key={e.id} value={e.id}>
             {e.nama} ({e.noreg}) — {e.prev_dept}
             {e.prev_dept !== demand.dept ? " · beda dept" : ""}
+            {refusedNoregs.has(e.noreg) ? " · ⚠ pernah ditolak dept ini" : ""}
           </option>
         ))}
       </Select>
+      {draft && <DraftRejectionWarning noreg={draft.noreg} dept={demand.dept} note={draftNote} onNoteChange={setDraftNote} />}
       {draft && (
         <p className="text-xs text-slate-600 dark:text-slate-300">
           {draft.nama} → {demand.dept}
@@ -459,7 +482,7 @@ function PoolProposal({ demand, who, poolEntries }: { demand: Demand; who: strin
         </p>
       )}
       <div className="flex flex-wrap gap-1">
-        <Button size="sm" variant="primary" disabled={!draft} onClick={propose}>
+        <Button size="sm" variant="primary" disabled={!draft || (draftRefused && !draftNote.trim())} onClick={propose}>
           Usulkan
         </Button>
         {changing && (

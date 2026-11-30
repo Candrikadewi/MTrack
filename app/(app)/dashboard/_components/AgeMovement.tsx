@@ -1,5 +1,6 @@
 "use client";
 // Age Movement: age distribution now and as forecast ahead.
+import { MpName } from "@/components/mp-profile/MpName";
 import { useMemo } from "react";
 import { useSessionState } from "@/lib/useSessionState";
 import { Card } from "@/components/ui/Card";
@@ -112,9 +113,9 @@ export function AgeMovementBlock({
                         key={r.noreg}
                         className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-2.5 py-1.5 text-xs dark:border-slate-800"
                       >
-                        <span className="font-medium text-slate-700 dark:text-slate-200">
+                        <MpName noreg={r.noreg} className="font-medium text-slate-700 dark:text-slate-200">
                           {r.nama} ({r.noreg})
-                        </span>
+                        </MpName>
                         <span className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                           {r.division} · {r.dept}
                           <span className="inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">

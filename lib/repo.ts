@@ -11,6 +11,7 @@ import type {
   HandoverForm,
   ColumnDecision,
   ValueMapping,
+  CandidateRejection,
 } from "./types";
 
 export const zparStore = createSnapshotStore();
@@ -26,6 +27,7 @@ export const utilPoolStore = createStore<UtilPoolEntry>("util_pool", { workingSe
 export const handoverStore = createStore<HandoverForm>("handover_forms");
 export const columnDecisionStore = createStore<ColumnDecision>("column_decisions");
 export const valueMappingStore = createStore<ValueMapping>("value_mappings");
+export const rejectionStore = createStore<CandidateRejection>("candidate_rejections");
 
 export function getActiveSnapshot(): ZparSnapshot | undefined {
   return zparStore.list().find((s) => s.is_active);
