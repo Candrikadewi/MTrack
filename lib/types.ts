@@ -403,14 +403,25 @@ export interface TaktDownPerson {
  * their activity and release date, and the people named so far. A row's
  * qty beyond the people named for it is "need name" — potential supply
  * that can't be proposed for a demand yet. */
+export type KaizenImpact = "MP" | "Manhour";
+
 export interface KaizenPlanRow {
   id: string;
   division: string;
   dept: string;
   status_mp: MpStatusKategori;
+  /** MP freed. 0 for a Manhour activity. */
   qty: number;
   activity: string;
+  /** Target finish date of the activity; its MP are released then at the
+   * earliest, and only once the activity is marked done. */
   release_date: string;
+  /** What the activity improves (absent before Kaizen Monitoring: "MP"). */
+  impact?: KaizenImpact;
+  /** Manhour improved, for a Manhour activity (jam). */
+  manhour?: number;
+  /** When the activity was marked done (migration_23). */
+  actual_date?: string;
 }
 
 export interface KaizenPlan {

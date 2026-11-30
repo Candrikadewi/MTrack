@@ -18,6 +18,12 @@ export interface CompositionRow {
   date: string;
   /** Kaizen only — which improvement activity released this row. */
   activity?: string;
+  /** Kaizen only — what the activity improves; a Manhour row frees no MP. */
+  impact?: "MP" | "Manhour";
+  /** Kaizen only — manhour improved (jam), for a Manhour row. */
+  manhour?: number;
+  /** Kaizen only — when the activity was marked done; kept through edits. */
+  actualDate?: string;
   /** Project only — when this row's MP is released, or noRelease when the
    * seat stays for good (it keeps being refilled like regular enrollment). */
   releaseDate?: string;
@@ -233,16 +239,52 @@ export function CompositionRowsEditor({
                             </Select>
                           </div>
                         )}
-                        <div className="w-20">
-                          <span className="mb-0.5 block text-[10px] font-medium text-slate-500 dark:text-slate-400">Qty</span>
-                          <Input
-                            type="number"
-                            min={minQtyFor?.(row) ?? 1}
-                            className="text-center text-sm font-semibold"
-                            value={row.qty}
-                            onChange={(e) => update(row.id, { qty: Number(e.target.value) })}
-                          />
-                        </div>
+                        {withActivity && (
+                          <div className="w-28">
+                            <span className="mb-0.5 block text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                              Impact
+                            </span>
+                            <Select
+                              value={row.impact ?? "MP"}
+                              disabled={locked}
+                              aria-label="Impact"
+                              onChange={(e) => {
+                                const impact = e.target.value as "MP" | "Manhour";
+                                update(row.id, impact === "Manhour" ? { impact, qty: 0 } : { impact, qty: row.qty || 1 });
+                              }}
+                            >
+                              <option value="MP">MP</option>
+                              <option value="Manhour">Manhour</option>
+                            </Select>
+                          </div>
+                        )}
+                        {withActivity && row.impact === "Manhour" ? (
+                          <div className="w-28">
+                            <span className="mb-0.5 block text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                              Manhour (jam)
+                            </span>
+                            <Input
+                              type="number"
+                              min={0}
+                              step="any"
+                              className="text-center text-sm font-semibold"
+                              aria-label="Manhour yang di-improve (jam)"
+                              value={row.manhour ?? 0}
+                              onChange={(e) => update(row.id, { manhour: Number(e.target.value) })}
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-20">
+                            <span className="mb-0.5 block text-[10px] font-medium text-slate-500 dark:text-slate-400">Qty</span>
+                            <Input
+                              type="number"
+                              min={minQtyFor?.(row) ?? 1}
+                              className="text-center text-sm font-semibold"
+                              value={row.qty}
+                              onChange={(e) => update(row.id, { qty: Number(e.target.value) })}
+                            />
+                          </div>
+                        )}
                         {withActivity && (
                           <div className="min-w-[180px] flex-1">
                             <span className="mb-0.5 block text-[10px] font-medium text-slate-500 dark:text-slate-400">

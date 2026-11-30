@@ -9,7 +9,16 @@ import { FullWidthTabs } from "@/components/ui/Tabs";
 import { CardSkeleton } from "@/components/ui/Skeleton";
 import { RatioWidget } from "@/components/ui/RatioWidget";
 import { useStoreList, useStoreReady } from "@/lib/useStore";
-import { demandStore, pkwtReviewStore, projectStore, taktStore, utilPoolStore, vokasiStore, zparStore } from "@/lib/repo";
+import {
+  demandStore,
+  pkwtReviewStore,
+  projectStore,
+  taktStore,
+  utilPoolStore,
+  vokasiStore,
+  zparStore,
+  kaizenPlanStore,
+} from "@/lib/repo";
 import { effectiveDivisionScope, filterEmployees } from "@/lib/engine/dashboard";
 import { computeVokasiStatus } from "@/lib/engine/compute";
 import { isPermanenForRatio } from "@/lib/types";
@@ -21,6 +30,7 @@ import { ManpowerMovementBlock } from "./_components/ManpowerMovement";
 import { PkwtReviewChartBlock, VokasiEndedChartBlock } from "./_components/Monitoring";
 import { OrgCascadeFilter, StickyOrgFilterBar } from "./_components/OrgFilter";
 import { ProjectSummaryBlock, TaktSummaryBlock } from "./_components/ProjectTaktSummary";
+import { KaizenSummaryBlock } from "./_components/KaizenSummary";
 import { TotalManpowerCard } from "./_components/TotalManpowerCard";
 import { MpSearch } from "@/components/mp-profile/MpSearch";
 
@@ -34,6 +44,7 @@ export default function DashboardPage() {
   const projects = useStoreList(projectStore);
   const taktCases = useStoreList(taktStore);
   const utilPool = useStoreList(utilPoolStore);
+  const kaizenPlans = useStoreList(kaizenPlanStore);
 
   const activeSnapshot = snapshots.find((s) => s.is_active);
 
@@ -260,6 +271,9 @@ export default function DashboardPage() {
           <div className="grid gap-6 lg:grid-cols-2">
             <ProjectSummaryBlock projects={projects} demands={demands} utilPool={utilPool} />
             <TaktSummaryBlock taktCases={taktCases} demands={demands} utilPool={utilPool} />
+            <div className="lg:col-span-2">
+              <KaizenSummaryBlock plans={kaizenPlans} utilPool={utilPool} linkToPage={role !== "guest"} />
+            </div>
           </div>
         </>
       )}
