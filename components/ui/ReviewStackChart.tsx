@@ -76,7 +76,14 @@ export function ReviewStackChart({
                 background: isDark ? "#1a1a19" : "#fcfcfb",
                 color: isDark ? "#ffffff" : "#0b0b0b",
               }}
-              formatter={(value, name) => [`${value} orang`, NAMES[String(name)] ?? String(name)]}
+              formatter={(value, name, item) => {
+                // The grey segment is drawn shorter by the forecast part;
+                // the tooltip shows the full number still to review.
+                const row = item?.payload as ReviewMonth | undefined;
+                if (name === "pendingRest" && row) return [`${row.pending} orang`, NAMES.pending];
+                if (name === "forecast") return [`${value} orang (dari yang belum direview)`, NAMES.forecast];
+                return [`${value} orang`, NAMES[String(name)] ?? String(name)];
+              }}
             />
             <Bar dataKey="continued" stackId="r" maxBarSize={44} isAnimationActive={false}>
               {cells(COLORS.continued)}
@@ -84,7 +91,7 @@ export function ReviewStackChart({
             <Bar dataKey="terminated" stackId="r" maxBarSize={44} isAnimationActive={false}>
               {cells(COLORS.terminated)}
             </Bar>
-            <Bar dataKey="pending" stackId="r" maxBarSize={44} isAnimationActive={false}>
+            <Bar dataKey="pendingRest" stackId="r" maxBarSize={44} isAnimationActive={false}>
               {cells(isDark ? COLORS.pendingDark : COLORS.pendingLight)}
             </Bar>
             <Bar dataKey="forecast" stackId="r" maxBarSize={44} radius={[4, 4, 0, 0]} isAnimationActive={false}>

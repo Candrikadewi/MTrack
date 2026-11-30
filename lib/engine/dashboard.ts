@@ -894,17 +894,20 @@ export interface ReviewMonth {
   isCurrent: boolean;
   continued: number;
   terminated: number;
-  /** Not filled in yet, minus the forecast part. */
+  /** Not filled in yet (the forecast doesn't reduce it). */
   pending: number;
+  /** For drawing only: the unreviewed part not covered by the forecast,
+   * so the bar's height stays the month's total reviews. */
+  pendingRest: number;
   /** Expected terminates among the reviews not filled in yet (from the
-   * current month on): pending × rate, rounded. */
+   * months after the current one): pending × rate, rounded. */
   forecast: number;
   total: number;
 }
 
-/** Per review month: Continue / Terminate / not filled in, with the
- * expected terminates split out of the not-filled-in part from `refMonth`
- * on. Earlier months' unfilled reviews stay plain grey (overdue). */
+/** Per review month: Continue / Terminate / not filled in, plus the
+ * expected terminates among the not-filled-in ones for months after
+ * `refMonth`. The current and earlier months get no forecast. */
 export function reviewMonths(
   buckets: MonthBucket[],
   byMonth: Map<string, PkwtReview[]>,
@@ -913,14 +916,15 @@ export function reviewMonths(
 ): ReviewMonth[] {
   return buckets.map((b) => {
     const o = reviewOutcome(byMonth.get(b.month) ?? []);
-    const forecast = b.month >= refMonth ? Math.min(o.pending, Math.round(o.pending * rate)) : 0;
+    const forecast = b.month > refMonth ? Math.min(o.pending, Math.round(o.pending * rate)) : 0;
     return {
       month: b.month,
       label: b.label,
       isCurrent: b.isCurrent,
       continued: o.continued,
       terminated: o.terminated,
-      pending: o.pending - forecast,
+      pending: o.pending,
+      pendingRest: o.pending - forecast,
       forecast,
       total: o.total,
     };

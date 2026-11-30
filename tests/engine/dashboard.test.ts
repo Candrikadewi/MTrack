@@ -81,11 +81,16 @@ describe("terminate forecast", () => {
     ];
     const rate = terminateRate(reviews, "2026-12");
     expect(rate).toMatchObject({ rate: 0.25, basis: 4 });
-    const { buckets, byMonth } = monthBuckets(reviews, (r) => r.tgl_review.slice(0, 7), 1, 0, "2026-12");
+    const later = Array.from({ length: 10 }, (_, i) => review({ id: `m${i}`, tgl_review: "2027-01-15", review_result: "" }));
+    const all = [...reviews, ...later];
+    const { buckets, byMonth } = monthBuckets(all, (r) => r.tgl_review.slice(0, 7), 1, 1, "2026-12");
     const months = reviewMonths(buckets, byMonth, rate.rate, "2026-12");
-    expect(months.map((m) => [m.month, m.continued, m.terminated, m.pending, m.forecast])).toEqual([
-      ["2026-11", 1, 0, 0, 0],
-      ["2026-12", 0, 0, 7, 3],
+    // No forecast for the current month; later months keep every unreviewed
+    // person in "pending", the forecast is a part of them.
+    expect(months.map((m) => [m.month, m.continued, m.terminated, m.pending, m.forecast, m.pendingRest])).toEqual([
+      ["2026-11", 1, 0, 0, 0, 0],
+      ["2026-12", 0, 0, 10, 0, 10],
+      ["2027-01", 0, 0, 10, 3, 7],
     ]);
   });
 });

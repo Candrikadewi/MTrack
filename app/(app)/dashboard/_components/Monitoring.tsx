@@ -87,7 +87,8 @@ export function PkwtReviewChartBlock({
   const rate = terminateRate(filteredReviews, today);
   const stacked = reviewMonths(buckets, byMonth, rate.rate, today);
   const forecastTotal = stacked.reduce((sum, m) => sum + m.forecast, 0);
-  const forecastMonths = stacked.filter((m) => m.month >= today);
+  const selectedForecast = stacked.find((m) => m.month === selected)?.forecast ?? 0;
+  const forecastMonths = stacked.filter((m) => m.month > today);
   const forecastRange =
     forecastMonths.length > 0 ? `${forecastMonths[0].label} – ${forecastMonths[forecastMonths.length - 1].label}` : "";
 
@@ -121,6 +122,9 @@ export function PkwtReviewChartBlock({
             {detailItems.length} <span className="text-sm font-normal text-slate-500">orang review</span>
             <span className="text-sm font-normal text-slate-600 dark:text-slate-300">
               · {outcome.continued} Continue · {outcome.terminated} Terminate · {outcome.pending} belum direview
+              {selectedForecast > 0 && (
+                <span className="font-semibold text-red-700 dark:text-red-300"> · perkiraan terminate ±{selectedForecast}</span>
+              )}
             </span>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 sm:divide-x sm:divide-slate-200 dark:sm:divide-slate-800">
