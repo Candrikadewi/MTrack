@@ -7,7 +7,7 @@ import { answerWorkingSetsWithRpcResponder, calls, setRpcResponder, setTableRows
 import { demand, employee, review, vokasi } from "../helpers/fixtures";
 
 // The large tables keep only their working set in the browser (see
-// supabase/migration_20.sql). Where an action needs an older row, it reads
+// supabase/migration_21.sql). Where an action needs an older row, it reads
 // it from the database first. Here the working sets come back empty, so
 // every row set with setTableRows is "older".
 

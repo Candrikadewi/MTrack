@@ -14,7 +14,7 @@ describe("Upload Center batch list", () => {
     expect(await fetchVokasiBatches()).toEqual([{ batch: "2019-A", count: 120, upload_date: "2019-03-01T00:00:00Z" }]);
   });
 
-  it("is counted from the records in the browser until migration_20 is run", async () => {
+  it("is counted from the records in the browser until migration_21 is run", async () => {
     setRpcResponder(() => ({ data: null, error: { message: "Could not find the function public.vokasi_batch_summary" } }));
     vokasiStore.insert(vokasi({ id: "a", batch: "110", upload_date: "2026-01-01" }));
     vokasiStore.insert(vokasi({ id: "b", batch: "110", upload_date: "2026-02-01" }));

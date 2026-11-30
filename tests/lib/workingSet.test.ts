@@ -4,7 +4,7 @@ import type { Demand } from "@/lib/types";
 import { answerWorkingSetsWithRpcResponder, calls, setRpcResponder, setTableRows } from "../helpers/fakeSupabase";
 import { demand } from "../helpers/fixtures";
 
-// A table read as a working set (migration_20): the browser keeps only
+// A table read as a working set (migration_21): the browser keeps only
 // what the database function returns, and reads older rows on demand.
 
 describe("working-set store", () => {
@@ -18,7 +18,7 @@ describe("working-set store", () => {
     expect(store.complete()).toBe(false);
   });
 
-  it("reads the whole table while migration_20 hasn't been run", async () => {
+  it("reads the whole table while migration_21 hasn't been run", async () => {
     setTableRows("demands", [demand({ id: "d1" }), demand({ id: "d2" })]);
     answerWorkingSetsWithRpcResponder(true);
     setRpcResponder((fn) => ({

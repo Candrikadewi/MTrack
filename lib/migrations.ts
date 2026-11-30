@@ -6,10 +6,10 @@
 export const REQUIRED_MIGRATIONS = [
   "migration_15",
   "migration_16",
-  "migration_17",
   "migration_18",
   "migration_19",
   "migration_20",
+  "migration_21",
 ] as const;
 
 /** Required migrations not in `applied`, in the order to run them. `null`

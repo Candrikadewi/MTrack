@@ -42,7 +42,7 @@ Alur data:
 ### Data aktif (working set)
 
 Demand, review PKWT, Vokasi dan Supply Pool terus bertambah dan tidak pernah dihapus, jadi
-browser **tidak** memuat seluruh isinya — hanya "data aktif" (`supabase/migration_20.sql`):
+browser **tidak** memuat seluruh isinya — hanya "data aktif" (`supabase/migration_21.sql`):
 
 - yang masih berjalan (demand belum selesai, review belum diisi, Vokasi belum berakhir,
   Supply Pool masih Open);
@@ -54,7 +54,7 @@ Data yang lebih lama tetap di database dan dibaca saat dibutuhkan dengan
 `store.fetchWhere(...)`: bulan lama di Dashboard, cek dobel saat upload / generate review,
 hapus batch lama, dan **History → Arsip** (pencarian di seluruh data, per halaman). Kalau
 suatu fitur baru butuh data lama, pakai pola yang sama — jangan memuat seluruh tabel.
-Selama `migration_20` belum dijalankan, store otomatis membaca seluruh tabel seperti dulu.
+Selama `migration_21` belum dijalankan, store otomatis membaca seluruh tabel seperti dulu.
 
 ## Struktur folder
 
@@ -122,7 +122,7 @@ berjalan seperti biasa. Hasil tiap malam terlihat di Vercel → Logs (`daily job
 
 ## Monitoring error
 
-Error yang dialami pengguna tercatat otomatis di tabel `app_errors` (migration_19) — tanpa
+Error yang dialami pengguna tercatat otomatis di tabel `app_errors` (migration_20) — tanpa
 layanan pihak ketiga — dan admin membacanya di menu **Log Error** (`/errors`):
 
 - halaman yang crash (`app/(app)/error.tsx`, `app/global-error.tsx` — pengguna melihat pesan

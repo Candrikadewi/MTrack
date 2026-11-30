@@ -24,7 +24,7 @@ export interface SnapshotStore extends Store<ZparSnapshot> {
 }
 
 export function createSnapshotStore(): SnapshotStore {
-  // Without migration_17 there's no employee_count column: read every
+  // Without migration_18 there's no employee_count column: read every
   // column then, as before.
   const details = createStore<ZparSnapshot>("zpar_snapshots", { select: DETAIL_COLUMNS, fallbackSelect: "*" });
   const employeesById = new Map<string, EmployeeRecord[]>();

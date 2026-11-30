@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { actAs, asOwner, createTestDatabase } from "./testDatabase";
 
-// migration_20: what the browser keeps of each large table. Old, finished
+// migration_21: what the browser keeps of each large table. Old, finished
 // rows stay out; anything still running, recent, or referenced by
 // something that is, stays in.
 

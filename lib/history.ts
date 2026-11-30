@@ -1,4 +1,4 @@
-// Where the working set ends (see supabase/migration_20.sql): the large
+// Where the working set ends (see supabase/migration_21.sql): the large
 // tables keep only what is still running and the last 12 months in the
 // browser. These helpers tell whether a date is older than that, and read
 // older rows in pieces small enough for one request.

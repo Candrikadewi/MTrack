@@ -1,10 +1,10 @@
-// Records errors in the app_errors table (migration_19) so an admin can see
+// Records errors in the app_errors table (migration_20) so an admin can see
 // what people ran into — see /errors. Best effort by design: logging must
 // never break the app or flood the database, so it
 //   * sends the same message at most once a minute,
 //   * sends at most 20 entries per page load,
 //   * gives up quietly for the session once the table turns out to be
-//     missing (migration_19 not run yet),
+//     missing (migration_20 not run yet),
 //   * never logs its own failures.
 import { dataClient } from "./storage";
 

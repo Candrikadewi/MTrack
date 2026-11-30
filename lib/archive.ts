@@ -1,6 +1,6 @@
 // History → Arsip: searching the whole of a large table in the database,
 // a page at a time — including rows older than the working set the
-// browser keeps (see supabase/migration_20.sql).
+// browser keeps (see supabase/migration_21.sql).
 import { dataClient } from "./storage";
 import { fmtDate } from "./engine/compute";
 import type { Demand, PkwtReview, UtilPoolEntry, VokasiRecord } from "./types";
