@@ -1,6 +1,6 @@
 import type { ErrorSource } from "./errorLog";
 
-/** One row of app_errors (migration_20). */
+/** One row of app_errors (migration_21). */
 export interface ErrorRow {
   id: string;
   created_at: string;

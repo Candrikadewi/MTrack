@@ -114,7 +114,7 @@ describe("apply_changes", () => {
   });
 });
 
-describe("migration_18", () => {
+describe("migration_19", () => {
   it("counts a snapshot's employees in the database", async () => {
     await asOwner(db);
     const id = crypto.randomUUID();
@@ -127,7 +127,7 @@ describe("migration_18", () => {
   });
 });
 
-describe("migration_19", () => {
+describe("migration_20", () => {
   it("treats the service role (server jobs) as admin, and nobody else", async () => {
     await asOwner(db);
     await db.exec(`set request.jwt.claims = '{"role":"service_role"}'`);
@@ -141,7 +141,7 @@ describe("migration_19", () => {
   });
 });
 
-describe("migration_20 (error log)", () => {
+describe("migration_21 (error log)", () => {
   it("lets anyone signed in add their own errors, and only admins read them", async () => {
     const shopId = await actAs(db, "shop");
     await db.query("insert into app_errors (source, message) values ('client', 'boom')");

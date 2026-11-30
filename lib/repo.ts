@@ -16,7 +16,7 @@ import type {
 
 export const zparStore = createSnapshotStore();
 // The four tables that grow without end keep only their working set in the
-// browser (supabase/migration_21.sql): what is still running, the last 12
+// browser (supabase/migration_22.sql): what is still running, the last 12
 // months, and whatever those refer to. Older rows are read on demand.
 export const vokasiStore = createStore<VokasiRecord>("vokasi_records", { workingSet: "vokasi_records_working_set" });
 export const pkwtReviewStore = createStore<PkwtReview>("pkwt_reviews", { workingSet: "pkwt_reviews_working_set" });

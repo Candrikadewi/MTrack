@@ -93,7 +93,7 @@ export function ErrorLogClient() {
         <CardSkeleton lines={3} />
       ) : state.status === "missing" ? (
         <Card>
-          <EmptyState text="Log error belum aktif: jalankan supabase/migration_20.sql di Supabase → SQL Editor." />
+          <EmptyState text="Log error belum aktif: jalankan supabase/migration_21.sql di Supabase → SQL Editor." />
         </Card>
       ) : state.status === "error" ? (
         <Card>

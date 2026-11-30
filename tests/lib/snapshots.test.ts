@@ -55,7 +55,7 @@ describe("snapshot store", () => {
     expect(calls.filter((c) => c.op === "select" && String(c.payload).includes("employees"))).toHaveLength(2);
   });
 
-  it("reads every column, as before, until migration_18 adds employee_count", async () => {
+  it("reads every column, as before, until migration_19 adds employee_count", async () => {
     failSelect(/employee_count/, "column zpar_snapshots.employee_count does not exist");
     const store = createSnapshotStore();
     store.init();

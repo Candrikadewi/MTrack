@@ -285,7 +285,7 @@ export interface StoreOptions {
    * have yet (a migration not run). */
   fallbackSelect?: string;
   /** Database function returning the rows to keep in the browser (see
-   * supabase/migration_21.sql) instead of the whole table. Until that
+   * supabase/migration_22.sql) instead of the whole table. Until that
    * migration is run, the whole table is read as before. */
   workingSet?: string;
 }
@@ -295,7 +295,7 @@ interface PageQuery {
   order(column: string): { range(from: number, to: number): PromiseLike<unknown> };
 }
 
-/** The working-set function isn't there yet (migration_21 not run). */
+/** The working-set function isn't there yet (migration_22 not run). */
 function isMissingFunction(message: string, fn: string): boolean {
   return message.includes(fn) && /could not find|does not exist/i.test(message);
 }
@@ -328,7 +328,7 @@ export function createStore<T extends { id: string }>(table: string, options: St
       });
     } catch (err) {
       if (fn && isMissingFunction(errorMessage(err), fn)) {
-        console.warn(`${fn} is missing (migration_21 not run); reading all of ${table}`);
+        console.warn(`${fn} is missing (migration_22 not run); reading all of ${table}`);
         workingSet = null;
         return fetchAll();
       }

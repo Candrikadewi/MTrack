@@ -111,7 +111,7 @@ function queryBuilder(table: string, readOp = "select") {
 export const fakeClient = {
   from: (table: string) => queryBuilder(table),
   rpc: (fn: string, args?: unknown) => {
-    // A working set (migration_21) reads like its table: every row set with
+    // A working set (migration_22) reads like its table: every row set with
     // setTableRows, unless a test's rpcResponder answers it.
     const workingSet = /^(\w+)_working_set$/.exec(fn);
     if (workingSet && !workingSetResponder) {

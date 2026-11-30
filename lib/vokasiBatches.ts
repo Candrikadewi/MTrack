@@ -1,5 +1,5 @@
 // The Upload Center's Vokasi batch list: every batch ever uploaded, counted
-// by the database (vokasi_batch_summary, migration_21) — the browser only
+// by the database (vokasi_batch_summary, migration_22) — the browser only
 // holds the working set of Vokasi records.
 import { dataClient } from "./storage";
 import { vokasiStore } from "./repo";
@@ -11,7 +11,7 @@ export interface VokasiBatchRow {
 }
 
 /** Counted from the records in the browser — all of them while
- * migration_21 hasn't been run (the store then reads the whole table). */
+ * migration_22 hasn't been run (the store then reads the whole table). */
 function fromCache(): VokasiBatchRow[] {
   const byBatch = new Map<string, VokasiBatchRow>();
   for (const v of vokasiStore.list()) {

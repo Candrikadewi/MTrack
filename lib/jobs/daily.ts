@@ -86,7 +86,7 @@ function trackingClient(client: SupabaseClient): SupabaseClient {
 }
 
 /** Runs every recurring job against the database `client` connects to (a
- * service-role client: it acts as admin, see migration_19). */
+ * service-role client: it acts as admin, see migration_20). */
 let running = false;
 
 export async function runDailyJobs(client: SupabaseClient): Promise<DailyJobReport> {
