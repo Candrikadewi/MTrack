@@ -7,6 +7,7 @@ import { useSessionState } from "@/lib/useSessionState";
 import { Card } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/StatTile";
 import { MonthBarChart } from "@/components/ui/MonthBarChart";
+import { ReviewStackChart } from "@/components/ui/ReviewStackChart";
 import { EmptyState, TableWrap, Td, Th } from "@/components/ui/Table";
 import {
   demandMonthKey,
@@ -15,9 +16,10 @@ import {
   monthBuckets,
   fulfillmentRows,
   isFulfillmentDone,
+  reviewMonths,
   reviewOutcome,
+  terminateRate,
   type FulfillmentRow,
-  type ReviewOutcome,
 } from "@/lib/engine/dashboard";
 import { effectiveDemandCategory, filterByDivDept, isDemandDue } from "@/lib/engine/enrollment";
 import type { Demand, DemandCategory, EmployeeRecord, PkwtReview, VokasiRecord } from "@/lib/types";
@@ -82,17 +84,49 @@ export function PkwtReviewChartBlock({
   const byStatusKontrak = groupCountBy(detailItems, (r) => r.status_kontrak);
   const byLaborType = groupCountBy(detailItems, (r) => r.labor_type || "Other");
   const fulfillment = monthFulfillment(demands, "PKWT", selected, divisionScope, selDepts);
+  const rate = terminateRate(filteredReviews, today);
+  const stacked = reviewMonths(buckets, byMonth, rate.rate, today);
+  const forecastTotal = stacked.reduce((sum, m) => sum + m.forecast, 0);
+  const selectedForecast = stacked.find((m) => m.month === selected)?.forecast ?? 0;
+  const forecastMonths = stacked.filter((m) => m.month > today);
+  const forecastRange =
+    forecastMonths.length > 0 ? `${forecastMonths[0].label} – ${forecastMonths[forecastMonths.length - 1].label}` : "";
 
   return (
     <Card title="PKWT Monitoring" subtitle="Review kontrak per bulan, hasilnya, dan pemenuhan penggantinya">
       <div className="space-y-4">
-        <MonthBarChart data={buckets} selectedMonth={selected} onSelect={setSelected} showValueLabels />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 px-4 py-3 dark:border-slate-800">
+            <div className="text-xs text-slate-600 dark:text-slate-400">Rata-rata terminate {rate.months} bulan terakhir</div>
+            <div className="mt-0.5 text-lg font-bold text-red-700 tabular-nums dark:text-red-300">
+              {rate.basis ? `${Math.round(rate.rate * 100)}%` : "-"}{" "}
+              <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                {rate.basis
+                  ? `±${Math.round(rate.perMonth)} orang/bulan · dari ${rate.basis} review`
+                  : "belum ada review yang diisi"}
+              </span>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-dashed border-red-300 bg-red-50 px-4 py-3 dark:border-red-500/40 dark:bg-red-500/10">
+            <div className="text-xs text-red-800 dark:text-red-200">Perkiraan terminate {forecastRange}</div>
+            <div className="mt-0.5 text-lg font-bold text-red-800 tabular-nums dark:text-red-200">
+              ±{forecastTotal} orang{" "}
+              <span className="text-sm font-medium">= review belum diisi × {Math.round(rate.rate * 100)}%</span>
+            </div>
+          </div>
+        </div>
+        <ReviewStackChart data={stacked} selectedMonth={selected} onSelect={setSelected} />
         <div>
           <div className="text-xs font-semibold text-slate-500">Detail: {monthLabel(selected)}</div>
-          <div className="mt-1 text-2xl font-bold text-slate-800 dark:text-slate-100">
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-2xl font-bold text-slate-800 dark:text-slate-100">
             {detailItems.length} <span className="text-sm font-normal text-slate-500">orang review</span>
+            <span className="text-sm font-normal text-slate-600 dark:text-slate-300">
+              · {outcome.continued} Continue · {outcome.terminated} Terminate · {outcome.pending} belum direview
+              {selectedForecast > 0 && (
+                <span className="font-semibold text-red-700 dark:text-red-300"> · perkiraan terminate ±{selectedForecast}</span>
+              )}
+            </span>
           </div>
-          <ReviewOutcomePanel outcome={outcome} />
           <div className="mt-4 grid gap-4 sm:grid-cols-2 sm:divide-x sm:divide-slate-200 dark:sm:divide-slate-800">
             <div>
               <div className="text-xs font-medium text-slate-500">By Status Kontrak</div>
@@ -110,57 +144,6 @@ export function PkwtReviewChartBlock({
         </div>
       </div>
     </Card>
-  );
-}
-
-/** Continue / Terminate / belum diisi for the picked review month, as one
- * stacked bar with its legend — the review results HR fills in on the
- * Demand page. */
-function ReviewOutcomePanel({ outcome }: { outcome: ReviewOutcome }) {
-  if (outcome.total === 0) return null;
-  const reviewed = outcome.continued + outcome.terminated;
-  const parts = [
-    { key: "continue", label: "Continue", value: outcome.continued, bar: "bg-emerald-500", dot: "bg-emerald-500" },
-    { key: "terminate", label: "Terminate", value: outcome.terminated, bar: "bg-rose-500", dot: "bg-rose-500" },
-    {
-      key: "pending",
-      label: "Belum diisi",
-      value: outcome.pending,
-      bar: "bg-slate-200 dark:bg-slate-700",
-      dot: "bg-slate-300 dark:bg-slate-600",
-    },
-  ];
-  return (
-    <div className="mt-3 rounded-2xl border border-slate-100 p-3 dark:border-slate-800">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="text-xs font-medium text-slate-500">Hasil Review</div>
-        <div className="text-xs text-slate-600 dark:text-slate-300">
-          <span className="font-semibold text-slate-800 dark:text-slate-100">
-            {reviewed}/{outcome.total}
-          </span>{" "}
-          sudah direview
-        </div>
-      </div>
-      <div
-        className="mt-2 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
-        role="img"
-        aria-label={`Continue ${outcome.continued}, Terminate ${outcome.terminated}, belum diisi ${outcome.pending}`}
-      >
-        {parts.map((p) =>
-          p.value > 0 ? (
-            <div key={p.key} className={`h-full ${p.bar}`} style={{ width: `${(p.value / outcome.total) * 100}%` }} />
-          ) : null
-        )}
-      </div>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
-        {parts.map((p) => (
-          <li key={p.key} className="flex items-center gap-1.5">
-            <span aria-hidden className={`size-2 rounded-full ${p.dot}`} />
-            {p.label} <span className="font-semibold tabular-nums text-slate-800 dark:text-slate-100">{p.value}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 

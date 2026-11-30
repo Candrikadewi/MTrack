@@ -6,10 +6,41 @@ import { Button } from "@/components/ui/Button";
 import { CompositionRowsEditor, emptyCompositionRow, type CompositionRow } from "@/components/takt/CompositionRowsEditor";
 import { ReleaseMappingStep, StepNav, resolvePlanRow } from "@/components/takt/ReleaseMappingStep";
 import { getActiveSnapshot } from "@/lib/repo";
-import { createKaizenSupply } from "@/lib/engine/actions";
+import { saveKaizenPlan } from "@/lib/engine/actions";
 import { pushToast } from "@/lib/toast";
 import { todayKey } from "@/lib/dates";
-import { KAIZEN_LABOR_GROUPS, inKaizenLaborGroup, type KaizenLaborGroup, type TaktDownPerson } from "@/lib/types";
+import {
+  KAIZEN_LABOR_GROUPS,
+  inKaizenLaborGroup,
+  type KaizenLaborGroup,
+  type KaizenPlan,
+  type KaizenPlanRow,
+  type TaktDownPerson,
+} from "@/lib/types";
+
+function fromPlanRow(r: KaizenPlanRow): CompositionRow {
+  return emptyCompositionRow({
+    id: r.id,
+    division: r.division,
+    dept: r.dept,
+    status_mp: r.status_mp,
+    qty: r.qty,
+    date: r.release_date,
+    activity: r.activity,
+  });
+}
+
+function toPlanRow(r: CompositionRow): KaizenPlanRow {
+  return {
+    id: r.id,
+    division: r.division,
+    dept: r.dept,
+    status_mp: r.status_mp,
+    qty: r.qty,
+    activity: (r.activity ?? "").trim(),
+    release_date: r.date,
+  };
+}
 
 const GROUP_DETAIL: Record<KaizenLaborGroup, string> = {
   "A/F": "Labor type A dan F",
@@ -92,11 +123,13 @@ function LaborGroupPicker({ value, onChange }: { value: KaizenLaborGroup | ""; o
  * and release date. The only thing decided up front is the labor group
  * (A/F or B/C), which scopes which shops and people can be picked. Always
  * mounted conditionally by the caller, so state starts fresh on every open. */
-export function KaizenModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [laborGroup, setLaborGroup] = useState<KaizenLaborGroup | "">("");
-  const [step, setStep] = useState<"plan" | "names">("plan");
-  const [planRows, setPlanRows] = useState<CompositionRow[]>(() => [emptyCompositionRow({ date: todayKey(), activity: "" })]);
-  const [selected, setSelected] = useState<TaktDownPerson[]>([]);
+export function KaizenModal({ open, onClose, editing }: { open: boolean; onClose: () => void; editing?: KaizenPlan }) {
+  const [laborGroup, setLaborGroup] = useState<KaizenLaborGroup | "">(editing?.labor_group ?? "");
+  const [step, setStep] = useState<"plan" | "names">(editing ? "names" : "plan");
+  const [planRows, setPlanRows] = useState<CompositionRow[]>(() =>
+    editing?.plan_rows.length ? editing.plan_rows.map(fromPlanRow) : [emptyCompositionRow({ date: todayKey(), activity: "" })]
+  );
+  const [selected, setSelected] = useState<TaktDownPerson[]>(() => (editing?.released_persons ?? []).map((p) => ({ ...p })));
 
   const matchesLabor = laborGroup ? (lt: string) => inKaizenLaborGroup(laborGroup, lt) : undefined;
   const validRows = planRows.filter((r) => r.division && r.dept && r.qty > 0);
@@ -113,33 +146,36 @@ export function KaizenModal({ open, onClose }: { open: boolean; onClose: () => v
 
   const assignments = selected.map((p) => ({ person: p, row: resolvePlanRow(p, validRows) }));
   const unplanned = assignments.filter((a) => !a.row).length;
-  const incompleteRows = Array.from(
-    new Set(assignments.filter((a) => a.row && (!a.row.activity?.trim() || !a.row.date)).map((a) => a.row as CompositionRow))
-  );
-  const canSave = Boolean(laborGroup) && selected.length > 0 && unplanned === 0 && incompleteRows.length === 0;
+  const incompleteRows = validRows.filter((r) => !r.activity?.trim() || !r.date);
+  const planned = validRows.reduce((sum, r) => sum + r.qty, 0);
+  const needName = Math.max(0, planned - (selected.length - unplanned));
+  const canSave = Boolean(laborGroup) && validRows.length > 0 && unplanned === 0 && incompleteRows.length === 0;
 
   function submit() {
     if (!laborGroup || !canSave) return;
-    createKaizenSupply({
+    saveKaizenPlan({
+      id: editing?.id,
       laborGroup,
-      persons: assignments.map(({ person: p, row }) => ({
-        noreg: p.noreg,
-        nama: p.nama,
-        type: p.type,
-        div: p.div,
-        dept: p.dept,
-        activity: row!.activity!.trim(),
-        releaseDate: row!.date,
-      })),
+      plan_rows: validRows.map(toPlanRow),
+      released_persons: assignments.map(({ person, row }) => ({ ...person, plan_row_id: row?.id })),
     });
-    pushToast(`${selected.length} personil dari Kaizen Labor ${laborGroup} masuk ke Supply Pool.`, "success");
+    pushToast(
+      `Kaizen Labor ${laborGroup} disimpan: ${selected.length} dari ${planned} MP sudah ada nama` +
+        (needName > 0 ? `, ${needName} need name.` : "."),
+      "success"
+    );
     onClose();
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Kaizen: Tambah Supply dari Hasil Improvement" width="max-w-5xl">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={editing ? `Edit Kaizen Labor ${editing.labor_group}` : "Kaizen: Tambah Supply dari Hasil Improvement"}
+      width="max-w-5xl"
+    >
       <div className="space-y-5">
-        <LaborGroupPicker value={laborGroup} onChange={changeLaborGroup} />
+        {!editing && <LaborGroupPicker value={laborGroup} onChange={changeLaborGroup} />}
 
         {!laborGroup ? (
           <p className="text-sm text-slate-600 dark:text-slate-400">
@@ -166,7 +202,10 @@ export function KaizenModal({ open, onClose }: { open: boolean; onClose: () => v
                   dateLabel="Tanggal Rilis"
                   withActivity
                 />
-                <div className="flex justify-end pt-2">
+                <div className="flex flex-wrap justify-end gap-2 pt-2">
+                  <Button variant="secondary" onClick={submit} disabled={!canSave}>
+                    Simpan jumlah dulu, nama menyusul
+                  </Button>
                   <Button variant="primary" onClick={() => setStep("names")}>
                     Lanjut ke Mapping Name-by-Name →
                   </Button>
@@ -182,6 +221,12 @@ export function KaizenModal({ open, onClose }: { open: boolean; onClose: () => v
                   onChange={setSelected}
                   laborTypeFilter={matchesLabor}
                 />
+                {needName > 0 && unplanned === 0 && (
+                  <p className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">
+                    {needName} MP belum ada nama. Boleh disimpan dulu: slot ini dihitung sebagai potential supply (need name) dan
+                    belum bisa diusulkan ke demand sampai namanya diisi.
+                  </p>
+                )}
                 {(unplanned > 0 || incompleteRows.length > 0) && (
                   <div
                     role="status"
@@ -210,7 +255,7 @@ export function KaizenModal({ open, onClose }: { open: boolean; onClose: () => v
                       Batal
                     </Button>
                     <Button variant="primary" onClick={submit} disabled={!canSave}>
-                      Simpan Kaizen ({selected.length} orang)
+                      Simpan Kaizen ({selected.length}/{planned} ada nama)
                     </Button>
                   </div>
                 </div>

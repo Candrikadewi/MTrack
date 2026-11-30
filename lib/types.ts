@@ -399,6 +399,29 @@ export interface TaktDownPerson {
   plan_row_id?: string;
 }
 
+/** A Kaizen release plan (migration_18): rows per shop / status MP with
+ * their activity and release date, and the people named so far. A row's
+ * qty beyond the people named for it is "need name" — potential supply
+ * that can't be proposed for a demand yet. */
+export interface KaizenPlanRow {
+  id: string;
+  division: string;
+  dept: string;
+  status_mp: MpStatusKategori;
+  qty: number;
+  activity: string;
+  release_date: string;
+}
+
+export interface KaizenPlan {
+  id: string;
+  labor_group: KaizenLaborGroup;
+  plan_rows: KaizenPlanRow[];
+  released_persons: TaktDownPerson[];
+  released_pool_ids: string[];
+  created_at: string;
+}
+
 export interface TaktCase {
   id: string;
   plant: Plant;

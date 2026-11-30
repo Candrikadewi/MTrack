@@ -85,6 +85,10 @@ select
   and exists (select 1 from pg_proc where proname = 'reject_demand_candidate')
 union all
 select
+  'migration_18 (Kaizen plans: numbers first, names later)',
+  exists (select 1 from information_schema.tables where table_name = 'kaizen_plans')
+union all
+select
   'migration_19 (snapshot employee_count)',
   exists (select 1 from information_schema.columns where table_name = 'zpar_snapshots' and column_name = 'employee_count')
 union all

@@ -3,6 +3,7 @@
 import { format, parseISO, subBusinessDays } from "date-fns";
 import { pkwtReviewStore } from "../repo";
 import { fulfillmentDeadline, supplyDemandStatus, type SupplyStatus } from "./compute";
+import { isAvailableSupply } from "./supply";
 import type { Demand, DemandCategory, UtilPoolEntry } from "../types";
 
 /** Supply-Demand: "Arrival to Shop" — the target date the replacement must
@@ -117,6 +118,6 @@ function poolMatchRank(entry: UtilPoolEntry, demand: Demand): number {
  * the candidate picker on the Demand Pool page. */
 export function eligiblePoolEntriesForDemand(poolEntries: UtilPoolEntry[], demand: Demand): UtilPoolEntry[] {
   return poolEntries
-    .filter((e) => e.status === "Open" || e.noreg === demand.replacement_noreg)
+    .filter((e) => isAvailableSupply(e) || e.noreg === demand.replacement_noreg)
     .sort((a, b) => poolMatchRank(a, demand) - poolMatchRank(b, demand));
 }
