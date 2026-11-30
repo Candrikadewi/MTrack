@@ -1,4 +1,5 @@
 "use client";
+import { MpName } from "@/components/mp-profile/MpName";
 import { useState, type ReactNode } from "react";
 import { CheckCircle2, XCircle, Eraser } from "lucide-react";
 import { Card } from "@/components/ui/Card";
@@ -200,7 +201,7 @@ export function ReviewSection({
                       )}
                     </Td>
                     <Td freeze="nama" className="font-medium text-slate-800 dark:text-slate-100">
-                      {r.nama}
+                      <MpName noreg={r.noreg}>{r.nama}</MpName>
                     </Td>
                     <Td>
                       <Badge tone={r.status_kontrak === "Permanen" ? "green" : "amber"}>{r.status_kontrak}</Badge>
@@ -389,7 +390,7 @@ export function VokasiEndedSection({
                 <tr key={v.id}>
                   <Td freeze="noreg">{v.noreg}</Td>
                   <Td freeze="nama" className="font-medium text-slate-800 dark:text-slate-100">
-                    {v.nama}
+                    <MpName noreg={v.noreg}>{v.nama}</MpName>
                   </Td>
                   <Td>{v.div}</Td>
                   <Td>{v.dept}</Td>

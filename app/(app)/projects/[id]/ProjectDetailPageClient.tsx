@@ -1,4 +1,5 @@
 "use client";
+import { MpName } from "@/components/mp-profile/MpName";
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { BackButton } from "@/components/ui/BackButton";
@@ -127,7 +128,9 @@ function DemandKeteranganRow({ demand: d }: { demand: Demand }) {
       <div>
         {d.replacement_nama ? (
           <>
-            <span className="font-medium text-slate-700 dark:text-slate-200">{d.replacement_nama}</span>{" "}
+            <MpName noreg={d.replacement_noreg} className="font-medium text-slate-700 dark:text-slate-200">
+              {d.replacement_nama}
+            </MpName>{" "}
             <span className="text-slate-400">({d.replacement_noreg})</span>
           </>
         ) : (

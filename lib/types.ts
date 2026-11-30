@@ -267,6 +267,12 @@ export interface Demand {
    * shown on the Supply-Demand page (see `supplyDemandStatus` in compute.ts). */
   shop_confirmed_date: string;
 
+  /** Why a candidate this department refused before is being proposed
+   * again (migration_17). Only applies while `candidate_note_noreg` is the
+   * current `replacement_noreg`. Optional: absent before migration_17. */
+  candidate_note?: string;
+  candidate_note_noreg?: string;
+
   created_at: string;
 }
 
@@ -427,6 +433,34 @@ export interface UtilPoolEntry {
   contract_end: string | null; // null if Permanen
   status: UtilPoolStatus;
   action_note: string;
+}
+
+// ---------------------------------------------------------------------------
+// Candidate rejection (migration_17) — a department refused the candidate
+// proposed for one of its demands.
+// ---------------------------------------------------------------------------
+
+export const REJECTION_REASONS = [
+  "Skill tidak sesuai",
+  "Kondisi fisik / kesehatan",
+  "Kedisiplinan / attitude",
+  "Lainnya",
+] as const;
+
+export interface CandidateRejection {
+  id: string;
+  noreg: string;
+  nama: string;
+  div: string;
+  dept: string;
+  demand_id: string | null;
+  demand_origin: string;
+  reason: string;
+  note: string;
+  rejected_by: string | null;
+  rejected_by_name: string;
+  rejected_by_role: string;
+  created_at: string;
 }
 
 // ---------------------------------------------------------------------------

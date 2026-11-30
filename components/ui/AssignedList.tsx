@@ -1,3 +1,4 @@
+import { MpName } from "@/components/mp-profile/MpName";
 import { Badge } from "@/components/ui/Badge";
 import type { Demand } from "@/lib/types";
 
@@ -17,7 +18,9 @@ export function AssignedList({ demands }: { demands: Demand[] }) {
             key={d.id}
             className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
           >
-            {d.replacement_nama} ({d.replacement_noreg})
+            <MpName noreg={d.replacement_noreg}>
+              {d.replacement_nama} ({d.replacement_noreg})
+            </MpName>
             <Badge tone={d.status === "Fulfilled" ? "green" : "amber"}>{d.status}</Badge>
           </span>
         ) : (
