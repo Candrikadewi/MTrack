@@ -86,4 +86,20 @@ select
 union all
 select
   'migration_18 (Kaizen plans: numbers first, names later)',
-  exists (select 1 from information_schema.tables where table_name = 'kaizen_plans');
+  exists (select 1 from information_schema.tables where table_name = 'kaizen_plans')
+union all
+select
+  'migration_19 (snapshot employee_count)',
+  exists (select 1 from information_schema.columns where table_name = 'zpar_snapshots' and column_name = 'employee_count')
+union all
+select
+  'migration_20 (server jobs act as admin)',
+  exists (select 1 from app_migrations where name = 'migration_20')
+union all
+select
+  'migration_21 (error log)',
+  exists (select 1 from information_schema.tables where table_name = 'app_errors')
+union all
+select
+  'migration_22 (working sets for large tables)',
+  exists (select 1 from pg_proc where proname = 'demands_working_set');
