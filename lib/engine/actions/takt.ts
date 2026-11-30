@@ -1,4 +1,5 @@
 // Takt Time: Takt Up opens demands, Takt Down releases people to the Supply Pool.
+import { planRowOf } from "../planRows";
 import { genId, transaction } from "../../storage";
 import { demandStore, taktStore, utilPoolStore } from "../../repo";
 import type { ProjectMpNeedRow, TaktCase, TaktDownPerson, TaktDownPlanRow, UtilPoolEntry } from "../../types";
@@ -84,7 +85,7 @@ export function createTaktUp(input: {
  * back to the case's own date when a person doesn't line up with any row
  * (e.g. added via bulk/search without a matching plan entry). */
 function releaseDateFor(person: TaktDownPerson, planRows: TaktDownPlanRow[], fallbackDate: string): string {
-  const row = planRows.find((r) => r.division === person.div && r.dept === person.dept && r.status_mp === person.type);
+  const row = planRowOf(person, planRows);
   return row?.release_date || fallbackDate;
 }
 
@@ -93,10 +94,10 @@ export function createTaktDown(input: {
   date: string;
   takt_before: number;
   takt_after: number;
-  plan_rows: Omit<TaktDownPlanRow, "id">[];
+  plan_rows: (Omit<TaktDownPlanRow, "id"> & { id?: string })[];
   released_persons: TaktDownPerson[];
 }): TaktCase {
-  const planRowsWithIds = input.plan_rows.map((r) => ({ ...r, id: genId("plan") }));
+  const planRowsWithIds = input.plan_rows.map((r) => ({ ...r, id: r.id || genId("plan") }));
   const takt: TaktCase = {
     id: genId("takt"),
     plant: input.plant,

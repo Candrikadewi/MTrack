@@ -9,8 +9,8 @@ import { TaktSecondsField } from "@/components/takt/TaktSecondsField";
 import { createTaktDown, updateTaktDown } from "@/lib/engine/actions";
 import type { Plant, TaktCase, TaktDownPerson, TaktDownPlanRow, UtilPoolEntry } from "@/lib/types";
 
-function toPlanRow(row: CompositionRow): Omit<TaktDownPlanRow, "id"> {
-  return { division: row.division, dept: row.dept, status_mp: row.status_mp, qty: row.qty, release_date: row.date };
+function toPlanRow(row: CompositionRow): TaktDownPlanRow {
+  return { id: row.id, division: row.division, dept: row.dept, status_mp: row.status_mp, qty: row.qty, release_date: row.date };
 }
 
 function fromPlanRow(row: TaktDownPlanRow): CompositionRow {
@@ -76,16 +76,19 @@ export function TaktDownModal({
   );
   const isRemovable = (noreg: string) => (poolStatusByNoreg.get(noreg) ?? "Open") === "Open";
 
+  const validRows = planRows.filter((r) => r.division && r.dept && r.qty > 0);
+  const planned = validRows.reduce((sum, r) => sum + r.qty, 0);
+  const canSave = validRows.length > 0 || selected.length > 0;
+
   function submit() {
-    if (selected.length === 0) return;
-    const validRows = planRows.filter((r) => r.division && r.dept && r.qty > 0);
+    if (!canSave) return;
     if (isEditing && editing) {
       updateTaktDown(editing.id, {
         plant,
         date,
         takt_before: taktBefore,
         takt_after: taktAfter,
-        plan_rows: validRows.map((r) => ({ ...toPlanRow(r), id: r.id })),
+        plan_rows: validRows.map(toPlanRow),
         released_persons: selected,
       });
     } else {
@@ -129,7 +132,10 @@ export function TaktDownModal({
             </p>
             <h4 className="text-xs font-semibold text-slate-500">Rencana Rilis per Shop</h4>
             <CompositionRowsEditor rows={planRows} onChange={setPlanRows} dateLabel="Tanggal Release" laborTypeFilter="A" />
-            <div className="flex justify-end pt-2">
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button variant="secondary" onClick={submit} disabled={validRows.length === 0}>
+                Simpan jumlah dulu, nama menyusul
+              </Button>
               <Button variant="primary" onClick={() => setStep("names")}>
                 Lanjut ke Mapping Name-by-Name →
               </Button>
@@ -149,8 +155,8 @@ export function TaktDownModal({
                 <Button variant="secondary" onClick={onClose}>
                   Batal
                 </Button>
-                <Button variant="primary" onClick={submit} disabled={selected.length === 0}>
-                  {isEditing ? "Simpan Perubahan" : "Simpan Takt Down"} ({selected.length} orang)
+                <Button variant="primary" onClick={submit} disabled={!canSave}>
+                  {isEditing ? "Simpan Perubahan" : "Simpan Takt Down"} ({selected.length}/{planned} ada nama)
                 </Button>
               </div>
             </div>

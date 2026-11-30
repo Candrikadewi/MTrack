@@ -855,3 +855,74 @@ export function ageMovementForecast(employees: EmployeeRecord[], today: Date = n
   }
   return result;
 }
+
+// ---------------------------------------------------------------------------
+// PKWT terminate forecast
+// ---------------------------------------------------------------------------
+
+export interface TerminateRate {
+  /** Terminate out of reviews filled in, over the months looked back on (0–1). */
+  rate: number;
+  /** Terminates per month on average over those months. */
+  perMonth: number;
+  /** Reviews filled in over those months (what the rate rests on). */
+  basis: number;
+  months: number;
+}
+
+/** Terminate rate over the `months` full months before `refMonth`
+ * (yyyy-MM): Terminate ÷ (Continue + Terminate) of reviews dated then. */
+export function terminateRate(reviews: PkwtReview[], refMonth: string, months = 6): TerminateRate {
+  const ref = parseISO(`${refMonth}-01`);
+  const from = format(subMonths(ref, months), "yyyy-MM");
+  const inWindow = reviews.filter((r) => {
+    const m = r.tgl_review?.slice(0, 7) ?? "";
+    return m >= from && m < refMonth && (r.review_result === "Continue" || r.review_result === "Terminate");
+  });
+  const terminated = inWindow.filter((r) => r.review_result === "Terminate").length;
+  return {
+    rate: inWindow.length ? terminated / inWindow.length : 0,
+    perMonth: terminated / months,
+    basis: inWindow.length,
+    months,
+  };
+}
+
+export interface ReviewMonth {
+  month: string;
+  label: string;
+  isCurrent: boolean;
+  continued: number;
+  terminated: number;
+  /** Not filled in yet, minus the forecast part. */
+  pending: number;
+  /** Expected terminates among the reviews not filled in yet (from the
+   * current month on): pending × rate, rounded. */
+  forecast: number;
+  total: number;
+}
+
+/** Per review month: Continue / Terminate / not filled in, with the
+ * expected terminates split out of the not-filled-in part from `refMonth`
+ * on. Earlier months' unfilled reviews stay plain grey (overdue). */
+export function reviewMonths(
+  buckets: MonthBucket[],
+  byMonth: Map<string, PkwtReview[]>,
+  rate: number,
+  refMonth: string
+): ReviewMonth[] {
+  return buckets.map((b) => {
+    const o = reviewOutcome(byMonth.get(b.month) ?? []);
+    const forecast = b.month >= refMonth ? Math.min(o.pending, Math.round(o.pending * rate)) : 0;
+    return {
+      month: b.month,
+      label: b.label,
+      isCurrent: b.isCurrent,
+      continued: o.continued,
+      terminated: o.terminated,
+      pending: o.pending - forecast,
+      forecast,
+      total: o.total,
+    };
+  });
+}
