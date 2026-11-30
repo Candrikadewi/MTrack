@@ -91,10 +91,7 @@ describe("buildMpProfile", () => {
   });
 
   it("keeps the last known place for someone no longer in the active snapshot", () => {
-    const profile = buildMpProfile(
-      "026001",
-      data({ snapshots: [snap("2026-08", [rizky()]), snap("2026-10", [], true)] })
-    )!;
+    const profile = buildMpProfile("026001", data({ snapshots: [snap("2026-08", [rizky()]), snap("2026-10", [], true)] }))!;
     expect(profile.current).toBeNull();
     expect(profile.latest?.period).toBe("2026-08");
   });

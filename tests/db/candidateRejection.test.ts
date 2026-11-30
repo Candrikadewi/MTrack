@@ -49,7 +49,12 @@ describe("reject_demand_candidate", () => {
     const d = await db.query<Record<string, unknown>>(
       "select replacement_noreg, fulfillment_confirmed_date, status, replacement_status from demands"
     );
-    expect(d.rows[0]).toEqual({ replacement_noreg: "", fulfillment_confirmed_date: null, status: "Open", replacement_status: "MP Excess" });
+    expect(d.rows[0]).toEqual({
+      replacement_noreg: "",
+      fulfillment_confirmed_date: null,
+      status: "Open",
+      replacement_status: "MP Excess",
+    });
     expect((await db.query("select status from util_pool")).rows).toEqual([{ status: "Open" }]);
   }, 60000);
 
