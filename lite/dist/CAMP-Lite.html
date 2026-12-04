@@ -1108,6 +1108,219 @@
           scroll-behavior: auto !important;
         }
       }
+      /* --- Tambahan: data folder, demand/supply, modal --- */
+      .nav .cnt {
+        margin-left: auto;
+        min-width: 24px;
+        border-radius: 999px;
+        padding: 1px 6px;
+        text-align: center;
+        font-size: 11px;
+        font-weight: 700;
+        background: var(--b-amber);
+        color: var(--b-amber-t);
+      }
+      .nav button.on .cnt {
+        background: rgba(255, 255, 255, 0.2);
+        color: #fff;
+      }
+      .head-ctrls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: flex-end;
+      }
+      .head-ctrls .field {
+        width: 170px;
+      }
+      .btn.sm {
+        padding: 4px 10px;
+        font-size: 12px;
+        border-radius: 10px;
+      }
+      .btn.ok {
+        background: var(--b-green);
+        color: var(--b-green-t);
+        border-color: transparent;
+      }
+      .btn.warn {
+        background: var(--b-amber);
+        color: var(--b-amber-t);
+        border-color: transparent;
+      }
+      .btn.danger {
+        background: var(--b-red);
+        color: var(--b-red-t);
+        border-color: transparent;
+      }
+      .btn.sel {
+        outline: 2px solid currentColor;
+        outline-offset: -2px;
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .acts {
+        display: flex;
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+      .steps {
+        display: grid;
+        gap: 24px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+      }
+      .step-n {
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        background: var(--blue);
+        color: #fff;
+        display: inline-grid;
+        place-items: center;
+        font-size: 12px;
+        font-weight: 700;
+        margin-right: 8px;
+      }
+      .formgrid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+      }
+      input[type="date"],
+      input[type="number"],
+      textarea {
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid var(--field-border);
+        background: var(--surface);
+        padding: 8px 12px;
+        font: inherit;
+        color: var(--ink-2);
+      }
+      textarea {
+        min-height: 64px;
+        resize: vertical;
+      }
+      .tree {
+        font:
+          12px/1.6 ui-monospace,
+          Consolas,
+          monospace;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px 14px;
+        white-space: pre;
+        overflow-x: auto;
+        color: var(--text);
+      }
+      .timeline {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        font-size: 13px;
+      }
+      .timeline li {
+        padding: 6px 0 6px 16px;
+        border-left: 2px solid var(--border);
+        position: relative;
+        white-space: normal;
+      }
+      .timeline li::before {
+        content: "";
+        position: absolute;
+        left: -5px;
+        top: 12px;
+        width: 8px;
+        height: 8px;
+        border-radius: 99px;
+        background: var(--blue);
+      }
+      tr.detail td {
+        background: var(--surface-2);
+        white-space: normal;
+      }
+      .pick {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        margin-top: 6px;
+      }
+      .pick.best {
+        border-color: var(--t-emerald-b);
+        background: var(--t-emerald);
+      }
+      .modal-bg {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background: rgba(15, 23, 42, 0.45);
+        display: grid;
+        place-items: center;
+        padding: 16px;
+      }
+      .modal {
+        width: min(640px, 100%);
+        max-height: calc(100vh - 32px);
+        overflow: auto;
+        border-radius: 24px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      }
+      .modal .card-h {
+        position: sticky;
+        top: 0;
+        background: var(--surface);
+        z-index: 1;
+      }
+      .modal-f {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 0 20px 20px;
+      }
+      .x {
+        border: 0;
+        background: transparent;
+        font-size: 22px;
+        line-height: 1;
+        color: var(--faint);
+        cursor: pointer;
+      }
+      .toasts {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 200;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-width: min(420px, calc(100vw - 32px));
+      }
+      .toast {
+        border-radius: 14px;
+        padding: 10px 14px;
+        font-size: 13px;
+        background: #0f172a;
+        color: #fff;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+      }
+      .toast.err {
+        background: #b91c1c;
+      }
+      .savestate {
+        margin-top: 6px;
+      }
+      .savestate.err {
+        color: var(--b-red-t);
+      }
     </style>
   </head>
   <body>
@@ -1120,10 +1333,7 @@
         </div>
       </div>
       <nav class="nav" data-nav></nav>
-      <div class="side-foot">
-        <span class="badge">Read-only</span>
-        <div class="file" id="sideFile">Belum ada file ZPAR.</div>
-      </div>
+      <div class="side-foot" id="sideFoot"></div>
     </aside>
 
     <div class="shell">
@@ -1138,55 +1348,14 @@
       <main class="stack">
         <div class="page-head">
           <div>
-            <h1 id="pageTitle">Upload Data</h1>
-            <p id="pageSub">Pilih file ZPAR untuk mulai.</p>
+            <h1 id="pageTitle">Data</h1>
+            <p id="pageSub"></p>
           </div>
-          <div id="headAction"></div>
+          <div class="head-ctrls" id="headCtrls"></div>
         </div>
 
-        <!-- Upload -->
-        <section id="view-upload" class="stack">
-          <div class="drop" id="drop">
-            <div class="big" data-icon="upload" data-size="24"></div>
-            <h2>Pilih file ZPAR</h2>
-            <p>Format .xlsx, .xls, atau .csv (export ZPAR bulanan). Tarik file ke sini atau klik tombol di bawah.</p>
-            <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden" />
-            <button class="btn primary" id="pickFile" type="button">
-              <span data-icon="upload" data-size="16"></span>Pilih file
-            </button>
-            <p class="xs" style="margin: 18px auto 0">
-              File dibaca di perangkat ini saja: tidak di-upload ke server mana pun dan hilang saat halaman ditutup.
-            </p>
-            <p class="xs" id="parseStatus" style="margin: 8px auto 0"></p>
-          </div>
-          <div class="card">
-            <div class="card-h">
-              <div>
-                <h2>Isi CAMP Lite</h2>
-                <p>
-                  Versi ringan, hanya membaca satu file ZPAR. Keputusan review, Demand/Supply, Vokasi, Project/Takt dan Handover
-                  tetap di aplikasi CAMP utama.
-                </p>
-              </div>
-            </div>
-            <div class="card-b grid2">
-              <div>
-                <b>Dashboard</b>
-                <div class="muted xs">Total MP, rasio Permanen : Kontrak, komposisi, per unit, Age Movement.</div>
-              </div>
-              <div>
-                <b>Monitoring PKWT</b>
-                <div class="muted xs">Jadwal review Kontrak 1.1 / 1.2 / 2 dan pensiun mendatang.</div>
-              </div>
-              <div>
-                <b>Pencarian MP</b>
-                <div class="muted xs">Cari noreg / nama, lihat profil MP.</div>
-              </div>
-            </div>
-          </div>
-        </section>
+        <section id="view-data" class="stack"></section>
 
-        <!-- App -->
         <section id="view-app" class="stack hidden">
           <div id="warnings"></div>
           <div class="filterbar" id="filterBar">
@@ -1215,13 +1384,15 @@
           </div>
           <div id="tab-dash" class="stack"></div>
           <div id="tab-pkwt" class="stack hidden"></div>
+          <div id="tab-demand" class="stack hidden"></div>
+          <div id="tab-supply" class="stack hidden"></div>
           <div id="tab-search" class="hidden">
             <div class="searchgrid">
               <div class="card">
                 <div class="card-h">
                   <div>
                     <h2>Cari MP</h2>
-                    <p>Mencari di seluruh data file ini (tidak terpengaruh filter).</p>
+                    <p>Mencari di semua bulan ZPAR yang termuat (tidak terpengaruh filter).</p>
                   </div>
                 </div>
                 <div class="card-b">
@@ -1229,14 +1400,16 @@
                   <div class="results" id="results" style="margin-top: 10px"></div>
                 </div>
               </div>
-              <div class="card" id="profileCard">
-                <div class="card-b" id="profile"></div>
-              </div>
+              <div class="card"><div class="card-b" id="profile"></div></div>
             </div>
           </div>
         </section>
       </main>
     </div>
+    <div id="modalRoot"></div>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+    <input type="file" id="pickFolderRO" webkitdirectory multiple class="hidden" />
+    <input type="file" id="addZparInput" accept=".xlsx,.xls,.csv" multiple class="hidden" />
 
     <script>
 /*! xlsx.js (C) 2013-present SheetJS -- http://sheetjs.com */
@@ -1540,6 +1713,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         const skipped = {};
         const warnings = {};
         const periods = {};
+        const byPeriod = {};
         const skip = (r) => (skipped[r] = (skipped[r] || 0) + 1);
         const warn = (r) => (warnings[r] = (warnings[r] || 0) + 1);
         const thisYear = new Date().getFullYear();
@@ -1571,8 +1745,8 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
           const plant = plantOf(persArea);
           if (!plant) warn("Pers Area kosong");
           const period = toPeriodKey(get(row, "period"));
-          if (period) periods[period] = (periods[period] || 0) + 1;
-          employees.push({
+          periods[period] = (periods[period] || 0) + 1;
+          const emp = {
             noreg,
             nama: get(row, "nama").trim(),
             labor_type: get(row, "laborType").trim().toUpperCase(),
@@ -1592,9 +1766,14 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
             posisi: get(row, "posisi").trim(),
             esg: get(row, "esg").trim(),
             pendidikan: get(row, "pendidikan").trim(),
-          });
+          };
+          employees.push(emp);
+          (byPeriod[period] ??= []).push(emp);
         }
-        const period = Object.entries(periods).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+        const period =
+          Object.entries(periods)
+            .filter(([p]) => p)
+            .sort((a, b) => b[1] - a[1])[0]?.[0] || "";
         return {
           employees,
           totalRows: rows.length,
@@ -1602,30 +1781,91 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
           warnings,
           missing,
           period,
-          periodCount: Object.keys(periods).length,
+          periodCount: Object.keys(periods).filter(Boolean).length,
+          byPeriod,
         };
       }
 
       // ------------------------------------------------------------------
-      // State & util tampilan
+      // State
       // ------------------------------------------------------------------
-      const state = {
-        data: null,
-        fileName: "",
-        tab: "upload",
+      const DATA_DIR = "CAMP-Lite-data";
+      const MAX_MONTHS = 24;
+      const ROLES = { hr: "HR", shop: "Shop", pad: "PAD", admin: "Admin", view: "Lihat saja" };
+      const ROLE_TONE = { hr: "green", shop: "blue", pad: "violet", admin: "violet", view: "slate" };
+      const CAN = {
+        review: ["hr", "admin"],
+        demand: ["hr", "pad", "admin"],
+        cand: ["shop", "pad", "admin"],
+        verify: ["pad", "admin"],
+        recv: ["shop", "admin"],
+        supply: ["shop", "pad", "admin"],
+        zpar: ["admin"],
+      };
+      const DEMAND_ORIGINS = [
+        "Resign",
+        "Pensiun",
+        "Pensiun Dini",
+        "Meninggal",
+        "Sakit",
+        "Mutasi",
+        "GST",
+        "Unfit",
+        "Project",
+        "Takt Up",
+        "Lainnya",
+      ];
+      const SUPPLY_SOURCES = ["Takt Down", "Project selesai", "Kaizen", "Excess lainnya"];
+      const CAND_SOURCES = ["MP Internal (mutasi)", "Vokasi New Hire", "PKWT New Hire", "Lainnya"];
+      const DSTATUS = {
+        open: { t: "Open", c: "blue" },
+        candidate: { t: "Menunggu verifikasi", c: "amber" },
+        rejected: { t: "Kandidat ditolak", c: "red" },
+        verified: { t: "Terverifikasi", c: "violet" },
+        received: { t: "Diterima", c: "green" },
+        closed: { t: "Ditutup", c: "slate" },
+      };
+
+      const S = {
+        me: loadMe(),
+        dir: null,
+        writable: false,
+        folderName: "",
+        savedHandle: null,
+        loading: "",
+        months: [],
+        sel: "",
+        zparInfo: [],
+        dataFiles: [],
+        events: [],
+        myEvents: [],
+        derived: null,
+        tab: "data",
+        lastSave: "",
+        saveErr: "",
         pkwtMonth: "",
         pkwtWindow: "3",
         pkwtStatus: "",
+        pkwtDec: "",
         pkwtQ: "",
         retireMonths: "12",
+        dem: { status: "active", origin: "", div: "", q: "", exitPeriod: "" },
+        sup: { status: "", q: "" },
+        expanded: "",
         selected: "",
       };
+
       const $ = (id) => document.getElementById(id);
       const esc = (s) =>
         String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
       const fmtN = (n) => n.toLocaleString("id-ID");
       const pct = (a, b) => (b ? `${((a / b) * 100).toFixed(1).replace(".", ",")}%` : "0%");
       const uniq = (arr) => Array.from(new Set(arr.filter(Boolean))).sort((a, b) => a.localeCompare(b));
+      const todayIso = () => toIso(todayDate());
+      const fmtTs = (ts) => {
+        const d = new Date(ts);
+        return `${pad(d.getDate())} ${MONTHS_ID[d.getMonth()]} ${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      };
       function countBy(items, keyOf) {
         const m = new Map();
         for (const it of items) {
@@ -1634,12 +1874,46 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         }
         return m;
       }
+      function loadMe() {
+        try {
+          return JSON.parse(localStorage.getItem("camp-lite-user") || "null") || { name: "", role: "view" };
+        } catch {
+          return { name: "", role: "view" };
+        }
+      }
+      function saveMe() {
+        try {
+          localStorage.setItem("camp-lite-user", JSON.stringify(S.me));
+        } catch {
+          /* tanpa localStorage: berlaku sampai halaman ditutup */
+        }
+      }
+      const slug = (s) =>
+        s
+          .toLowerCase()
+          .normalize("NFKD")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "")
+          .slice(0, 40) || "pengguna";
+      const myFileName = () => `${slug(S.me.name)}-${S.me.role}.json`;
+      const can = (act) => S.writable && S.me.name && CAN[act].includes(S.me.role);
+      const month = () => S.months.find((m) => m.period === S.sel) || S.months[S.months.length - 1];
+      const prevMonth = (m) => S.months[S.months.indexOf(m) - 1] || null;
+      function byNoreg(m) {
+        if (!m._map) m._map = new Map(m.employees.map((e) => [e.noreg, e]));
+        return m._map;
+      }
 
       // Ikon (lucide, seperti di CAMP)
       const ICONS = {
         upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
+        folder:
+          '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
         dash: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
         pkwt: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
+        demand: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+        supply:
+          '<path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/>',
         search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
         users:
           '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.74"/>',
@@ -1651,6 +1925,12 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         sliders:
           '<path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>',
         file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
+        refresh:
+          '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+        plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+        in: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/>',
+        out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+        move: '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>',
       };
       const ic = (name, size = 17) =>
         `<svg class="i" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -1661,6 +1941,10 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         `<div class="card"><div class="card-h"><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ""}</div>${action}</div><div class="card-b">${body}</div></div>`;
       const tile = (label, value, sub = "", tone = "", icon = "") =>
         `<div class="tile ${tone}"><div class="top"><span>${esc(label)}</span>${icon ? `<span class="ic">${ic(icon, 14)}</span>` : ""}</div><div class="v">${value}</div>${sub ? `<div class="s">${sub}</div>` : ""}</div>`;
+      const badge = (t, c = "") => `<span class="badge ${c}">${esc(t)}</span>`;
+      const opts = (values, cur, all) =>
+        (all !== undefined ? `<option value="">${esc(all)}</option>` : "") +
+        values.map((v) => `<option ${v === cur ? "selected" : ""}>${esc(v)}</option>`).join("");
       function barList(rows, color = "var(--c1)") {
         if (!rows.length) return '<div class="empty">Tidak ada data.</div>';
         const max = Math.max(1, ...rows.map((r) => r.count));
@@ -1673,9 +1957,485 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
           )
           .join("")}</div>`;
       }
+      function toast(msg, err = false) {
+        const el = document.createElement("div");
+        el.className = `toast ${err ? "err" : ""}`;
+        el.textContent = msg;
+        $("toasts").appendChild(el);
+        setTimeout(() => el.remove(), err ? 8000 : 3500);
+      }
+
+      // Modal sederhana (alert/confirm/prompt tidak dipakai)
+      let modalSubmit = null;
+      function openModal(title, body, submitLabel, onSubmit, sub = "") {
+        modalSubmit = onSubmit;
+        $("modalRoot").innerHTML =
+          `<div class="modal-bg" id="modalBg"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+          <div class="card-h"><div><h2>${esc(title)}</h2>${sub ? `<p>${sub}</p>` : ""}</div><button class="x" type="button" data-close aria-label="Tutup">×</button></div>
+          <form id="modalForm"><div class="card-b">${body}</div>
+          <div class="modal-f"><button class="btn" type="button" data-close>Batal</button>${submitLabel ? `<button class="btn primary" type="submit">${esc(submitLabel)}</button>` : ""}</div></form></div></div>`;
+        const first = $("modalRoot").querySelector("input:not([type=hidden]),select,textarea,button[type=submit]");
+        if (first) first.focus();
+      }
+      const closeModal = () => {
+        $("modalRoot").innerHTML = "";
+        modalSubmit = null;
+      };
 
       // ------------------------------------------------------------------
-      // Filter organisasi (berlaku untuk Dashboard & Monitoring PKWT)
+      // IndexedDB: folder terakhir + cache ZPAR yang sudah dibaca
+      // ------------------------------------------------------------------
+      let dbp = null;
+      function idb() {
+        if (!dbp)
+          dbp = new Promise((ok, no) => {
+            const r = indexedDB.open("camp-lite", 1);
+            r.onupgradeneeded = () => {
+              r.result.createObjectStore("kv");
+              r.result.createObjectStore("zpar");
+            };
+            r.onsuccess = () => ok(r.result);
+            r.onerror = () => no(r.error);
+          });
+        return dbp;
+      }
+      async function idbGet(store, key) {
+        try {
+          const db = await idb();
+          return await new Promise((ok, no) => {
+            const r = db.transaction(store).objectStore(store).get(key);
+            r.onsuccess = () => ok(r.result);
+            r.onerror = () => no(r.error);
+          });
+        } catch {
+          return undefined;
+        }
+      }
+      async function idbPut(store, key, val) {
+        try {
+          const db = await idb();
+          await new Promise((ok, no) => {
+            const t = db.transaction(store, "readwrite");
+            t.objectStore(store).put(val, key);
+            t.oncomplete = ok;
+            t.onerror = () => no(t.error);
+          });
+        } catch {
+          /* cache opsional */
+        }
+      }
+      async function idbPrune(keep) {
+        try {
+          const db = await idb();
+          const t = db.transaction("zpar", "readwrite");
+          const st = t.objectStore("zpar");
+          const r = st.getAllKeys();
+          r.onsuccess = () => r.result.filter((k) => !keep.has(k)).forEach((k) => st.delete(k));
+        } catch {
+          /* cache opsional */
+        }
+      }
+
+      // ------------------------------------------------------------------
+      // Membaca folder CAMP Data
+      //   ZPAR/                 file ZPAR per bulan (.xlsx/.xls/.csv)
+      //   CAMP-Lite-data/*.json input tiap pengguna (satu file per orang)
+      // ------------------------------------------------------------------
+      const inFrame = (() => {
+        try {
+          return window.self !== window.top;
+        } catch {
+          return true;
+        }
+      })();
+      const hasPicker = () => typeof window.showDirectoryPicker === "function" && !inFrame;
+      const isZpar = (name) => /\.(xlsx|xls|csv)$/i.test(name) && !name.startsWith("~$");
+      async function scanHandle(dir) {
+        let zdir = null;
+        try {
+          zdir = await dir.getDirectoryHandle("ZPAR");
+        } catch {
+          /* ZPAR di akar folder */
+        }
+        const zpar = [];
+        for await (const [name, h] of (zdir || dir).entries())
+          if (h.kind === "file" && isZpar(name)) zpar.push({ path: (zdir ? "ZPAR/" : "") + name, file: await h.getFile() });
+        const data = [];
+        let ddir = null;
+        try {
+          ddir = await dir.getDirectoryHandle(DATA_DIR, { create: S.writable });
+        } catch {
+          /* belum ada input */
+        }
+        if (ddir)
+          for await (const [name, h] of ddir.entries())
+            if (h.kind === "file" && name.endsWith(".json")) data.push({ name, file: await h.getFile() });
+        return { zpar, data };
+      }
+      function scanFileList(files) {
+        const zpar = [];
+        const data = [];
+        for (const f of files) {
+          const parts = (f.webkitRelativePath || f.name).split("/");
+          const rel = parts.slice(1).join("/");
+          if (parts.length >= 2 && parts[parts.length - 2] === DATA_DIR && f.name.endsWith(".json"))
+            data.push({ name: f.name, file: f });
+          else if (isZpar(f.name) && (parts.length <= 2 || parts[parts.length - 2] === "ZPAR"))
+            zpar.push({ path: rel || f.name, file: f });
+        }
+        return { zpar, data };
+      }
+
+      async function loadZpar(list) {
+        const months = new Map();
+        const info = [];
+        const keep = new Set();
+        list.sort((a, b) => a.file.lastModified - b.file.lastModified);
+        for (let i = 0; i < list.length; i++) {
+          const { path, file } = list[i];
+          setLoading(`Membaca ${file.name} (${i + 1}/${list.length})…`);
+          const key = `${path}|${file.size}|${file.lastModified}`;
+          keep.add(key);
+          let parsed = await idbGet("zpar", key);
+          if (!parsed) {
+            await new Promise((r) => setTimeout(r, 15));
+            try {
+              const d = parseWorkbook(await file.arrayBuffer());
+              const fallback = toIso(new Date(file.lastModified)).slice(0, 7);
+              parsed = {
+                periods: Object.entries(d.byPeriod).map(([p, employees]) => ({ period: p || fallback, guessed: !p, employees })),
+                totalRows: d.totalRows,
+                skipped: d.skipped,
+                warnings: d.warnings,
+                missing: d.missing,
+              };
+              await idbPut("zpar", key, parsed);
+            } catch (err) {
+              info.push({ path, error: String(err && err.message ? err.message : err) });
+              continue;
+            }
+          }
+          info.push({
+            path,
+            totalRows: parsed.totalRows,
+            periods: parsed.periods.map((p) => p.period),
+            skipped: parsed.skipped,
+            warnings: parsed.warnings,
+            missing: parsed.missing,
+          });
+          for (const p of parsed.periods) {
+            const prev = months.get(p.period);
+            // Period sama di dua file: pakai file yang lebih baru.
+            months.set(p.period, {
+              period: p.period,
+              guessed: p.guessed,
+              file: file.name,
+              employees: p.employees,
+              replaced: prev ? prev.file : "",
+            });
+          }
+        }
+        idbPrune(keep);
+        const all = [...months.values()].sort((a, b) => a.period.localeCompare(b.period));
+        return { months: all.slice(-MAX_MONTHS), dropped: Math.max(0, all.length - MAX_MONTHS), info };
+      }
+
+      async function loadData(list) {
+        const files = [];
+        const seen = new Set();
+        const events = [];
+        let mine = [];
+        for (const { name, file } of list) {
+          try {
+            const j = JSON.parse(await file.text());
+            const evs = Array.isArray(j.events) ? j.events.filter((e) => e && e.id && e.kind && e.ts) : [];
+            files.push({ name, user: j.user || "?", role: j.role || "", count: evs.length, updated: j.updated || "" });
+            if (name === myFileName()) mine = evs;
+            for (const e of evs) {
+              if (seen.has(e.id)) continue;
+              seen.add(e.id);
+              events.push(e);
+            }
+          } catch {
+            files.push({ name, user: "?", role: "", count: 0, error: true });
+          }
+        }
+        events.sort((a, b) => a.ts.localeCompare(b.ts) || a.id.localeCompare(b.id));
+        return { files, events, mine };
+      }
+
+      function setLoading(msg) {
+        S.loading = msg;
+        const el = $("loadingMsg");
+        if (el) el.textContent = msg;
+      }
+
+      async function loadAll(source) {
+        setLoading("Membaca folder…");
+        if (S.tab === "data") renderData();
+        try {
+          const scan = source.handle ? await scanHandle(source.handle) : scanFileList(source.files);
+          if (!scan.zpar.length)
+            throw new Error('Tidak ada file ZPAR (.xlsx/.xls/.csv) di folder ini atau di sub-folder "ZPAR".');
+          if (typeof XLSX === "undefined")
+            throw new Error("Pembaca Excel (SheetJS) tidak termuat. Pakai file hasil build (lite/dist).");
+          const z = await loadZpar(scan.zpar);
+          if (!z.months.length) throw new Error("Tidak ada MP aktif yang terbaca dari file ZPAR.");
+          const d = await loadData(scan.data);
+          const first = !S.months.length;
+          const keepSel = S.months.some((m) => m.period === S.sel) && z.months.some((m) => m.period === S.sel);
+          S.months = z.months;
+          S.zparInfo = z.info;
+          S.dropped = z.dropped;
+          S.dataFiles = d.files;
+          S.events = d.events;
+          S.myEvents = d.mine;
+          S.derived = null;
+          if (!keepSel) S.sel = S.months[S.months.length - 1].period;
+          setLoading("");
+          refreshFilterOptions();
+          if (first && S.tab === "data") setTab("dash");
+          else setTab(S.tab);
+          toast(`Termuat: ${S.months.length} bulan ZPAR, ${fmtN(S.events.length)} input dari ${S.dataFiles.length} pengguna.`);
+        } catch (err) {
+          setLoading("");
+          S.loadErr = String(err && err.message ? err.message : err);
+          renderData();
+        }
+      }
+
+      async function pickFolder() {
+        if (!S.me.name && S.me.role !== "view") return toast("Isi nama dulu (atau pilih peran Lihat saja).", true);
+        if (!hasPicker()) return $("pickFolderRO").click();
+        try {
+          const h = await window.showDirectoryPicker({ id: "camp-data", mode: "readwrite" });
+          await useDirectory(h, true);
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          // Browser menolak akses folder (mis. di dalam frame): pakai mode lihat saja.
+          toast(`Akses folder ditolak browser (${err && err.name ? err.name : err}). Memakai mode lihat saja.`, true);
+          $("pickFolderRO").click();
+        }
+      }
+      async function useDirectory(handle, writable) {
+        S.dir = handle;
+        S.folderName = handle.name;
+        S.writable = writable && S.me.role !== "view";
+        S.loadErr = "";
+        await idbPut("kv", "dir", handle);
+        await loadAll({ handle });
+      }
+      async function reopenFolder() {
+        const h = S.savedHandle;
+        if (!h) return;
+        try {
+          const p = await h.requestPermission({ mode: "readwrite" });
+          if (p !== "granted") return toast("Izin folder tidak diberikan.", true);
+          await useDirectory(h, true);
+        } catch (err) {
+          toast(`Folder tidak bisa dibuka lagi: ${err && err.message ? err.message : err}. Pilih folder lagi.`, true);
+        }
+      }
+      async function reload() {
+        if (S.dir) {
+          try {
+            if (
+              (await S.dir.queryPermission({ mode: "readwrite" })) !== "granted" &&
+              (await S.dir.requestPermission({ mode: "readwrite" })) !== "granted"
+            ) {
+              return toast("Izin folder tidak diberikan.", true);
+            }
+          } catch {
+            /* handle lama: coba saja */
+          }
+          await loadAll({ handle: S.dir });
+        } else if (S.roFiles) await loadAll({ files: S.roFiles });
+      }
+
+      // ------------------------------------------------------------------
+      // Menyimpan input: satu file per pengguna di CAMP-Lite-data/
+      // (tidak ada dua orang yang menulis file yang sama → tidak bentrok di OneDrive)
+      // ------------------------------------------------------------------
+      async function addEvents(list) {
+        if (!S.writable) return (toast("Mode lihat saja: input tidak bisa disimpan.", true), false);
+        const now = new Date().toISOString();
+        const evs = list.map(([kind, key, data], i) => ({
+          id: `${slug(S.me.name)}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}-${i}`,
+          ts: now,
+          by: S.me.name,
+          role: S.me.role,
+          kind,
+          key,
+          data,
+        }));
+        try {
+          const ddir = await S.dir.getDirectoryHandle(DATA_DIR, { create: true });
+          const fh = await ddir.getFileHandle(myFileName(), { create: true });
+          // Gabung dengan isi file saat ini (kalau orang yang sama juga mengisi dari laptop lain).
+          let onDisk = [];
+          try {
+            const j = JSON.parse(await (await fh.getFile()).text());
+            if (Array.isArray(j.events)) onDisk = j.events;
+          } catch {
+            /* file baru */
+          }
+          const ids = new Set(S.myEvents.map((e) => e.id));
+          const merged = [...S.myEvents, ...onDisk.filter((e) => e && e.id && !ids.has(e.id)), ...evs].sort((a, b) =>
+            a.ts.localeCompare(b.ts)
+          );
+          const w = await fh.createWritable();
+          await w.write(
+            JSON.stringify(
+              { app: "camp-lite", version: 1, user: S.me.name, role: S.me.role, updated: now, events: merged },
+              null,
+              1
+            )
+          );
+          await w.close();
+          S.myEvents = merged;
+          const all = new Set(S.events.map((e) => e.id));
+          for (const e of merged) if (!all.has(e.id)) S.events.push(e);
+          S.events.sort((a, b) => a.ts.localeCompare(b.ts) || a.id.localeCompare(b.id));
+          S.derived = null;
+          S.lastSave = now;
+          S.saveErr = "";
+          if (!S.dataFiles.some((f) => f.name === myFileName()))
+            S.dataFiles.push({ name: myFileName(), user: S.me.name, role: S.me.role, count: 0 });
+          S.dataFiles.find((f) => f.name === myFileName()).count = merged.length;
+          renderChrome();
+          return true;
+        } catch (err) {
+          S.saveErr = String(err && err.message ? err.message : err);
+          renderChrome();
+          toast(`Gagal menyimpan: ${S.saveErr}. Input tidak tersimpan.`, true);
+          return false;
+        }
+      }
+
+      // ------------------------------------------------------------------
+      // Menurunkan review, demand dan supply dari semua input
+      // ------------------------------------------------------------------
+      function derive() {
+        if (S.derived) return S.derived;
+        const latest = new Map();
+        const byKey = new Map();
+        for (const e of S.events) {
+          latest.set(`${e.kind}|${e.key}`, e);
+          if (!byKey.has(e.key)) byKey.set(e.key, []);
+          byKey.get(e.key).push(e);
+        }
+        const L = (kind, key) => latest.get(`${kind}|${key}`);
+        const reviews = new Map();
+        const demands = [];
+        const exitsHandled = new Map();
+        const supplies = [];
+        for (const [k, e] of latest) {
+          if (e.kind === "review") {
+            reviews.set(e.key, e);
+            if (e.data && e.data.result === "Terminate") {
+              const o = e.data.out || {};
+              demands.push({
+                id: `pkwt|${e.key}`,
+                origin: "PKWT Terminate",
+                out: o,
+                end: o.tgl_review,
+                target: o.tgl_review ? toIso(addBusinessDays(parseIso(o.tgl_review), -10)) : "",
+                created: e,
+              });
+            }
+          } else if (e.kind === "exit") {
+            exitsHandled.set(e.key, e);
+            if (e.data && e.data.action === "demand")
+              demands.push({
+                id: `exit|${e.key}`,
+                origin: e.data.origin,
+                out: e.data.out || {},
+                end: e.data.end,
+                target: e.data.end,
+                created: e,
+              });
+          } else if (e.kind === "demand") {
+            const d = e.data || {};
+            demands.push({
+              id: e.key,
+              origin: d.origin,
+              out: d.out || {},
+              end: d.target,
+              target: d.target,
+              note: d.note,
+              created: e,
+            });
+          } else if (e.kind === "supply") {
+            const del = L("supplyDel", e.key);
+            if (!del || del.ts < e.ts) supplies.push({ id: e.key, ...(e.data || {}), created: e });
+          }
+          void k;
+        }
+        const today = todayIso();
+        for (const d of demands) {
+          const cand = L("cand", d.id);
+          const ver = L("verify", d.id);
+          const recv = L("recv", d.id);
+          const close = L("close", d.id);
+          d.cand = cand && cand.data ? cand : null;
+          d.verify = d.cand && ver && ver.ts >= d.cand.ts ? ver : null;
+          d.recv = d.verify && d.verify.data.ok && recv && recv.ts >= d.verify.ts ? recv : null;
+          d.close = close && close.data && close.data.closed ? close : null;
+          d.status = d.close
+            ? "closed"
+            : d.recv
+              ? "received"
+              : d.verify
+                ? d.verify.data.ok
+                  ? "verified"
+                  : "rejected"
+                : d.cand
+                  ? "candidate"
+                  : "open";
+          d.late = !["received", "closed"].includes(d.status) && d.target && d.target < today;
+          d.history = (byKey.get(d.id) || [])
+            .concat(d.created.kind === "demand" ? [] : [d.created])
+            .sort((a, b) => a.ts.localeCompare(b.ts));
+          d.div = d.out.division || "";
+          d.dept = d.out.dept || "";
+        }
+        demands.sort((a, b) => (a.target || "9").localeCompare(b.target || "9"));
+        const active = demands.filter((d) => !["received", "closed"].includes(d.status));
+        for (const s of supplies) {
+          const used = demands.find(
+            (d) => d.cand && d.cand.data.supply_id === s.id && d.status !== "closed" && d.status !== "rejected"
+          );
+          s.usedBy = used || null;
+          s.status = !used ? "available" : used.status === "received" ? "used" : "proposed";
+        }
+        S.derived = { reviews, demands, active, exitsHandled, supplies, byKey };
+        return S.derived;
+      }
+
+      /** MP yang hilang dari ZPAR bulan ke bulan (semua bulan yang termuat). */
+      function exitsAll() {
+        const out = [];
+        for (let i = 1; i < S.months.length; i++) {
+          const prev = byNoreg(S.months[i - 1]);
+          const cur = byNoreg(S.months[i]);
+          for (const [noreg, e] of prev)
+            if (!cur.has(noreg))
+              out.push({ key: `${noreg}|${S.months[i].period}`, e, period: S.months[i].period, from: S.months[i - 1].period });
+        }
+        return out;
+      }
+      const isTerminated = (D, e) => {
+        const r = D.reviews.get(`${e.noreg}|${reviewDate(e)}`);
+        return !!(r && r.data && r.data.result === "Terminate");
+      };
+      function exitSuggestion(x) {
+        const rd = retirementDate(x.e);
+        if (rd && toIso(rd).slice(0, 7) <= x.period) return "Pensiun";
+        return "Resign";
+      }
+
+      // ------------------------------------------------------------------
+      // Filter organisasi (Dashboard & Monitoring PKWT)
       // ------------------------------------------------------------------
       function fillSelect(sel, values, label) {
         const cur = sel.value;
@@ -1684,7 +2444,8 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         sel.value = values.includes(cur) ? cur : "";
       }
       function refreshFilterOptions() {
-        const all = state.data.employees;
+        if (!S.months.length) return;
+        const all = month().employees;
         fillSelect($("fDir"), uniq(all.map((e) => e.directorat)), "Directorat");
         const d1 = $("fDir").value ? all.filter((e) => e.directorat === $("fDir").value) : all;
         fillSelect($("fDiv"), uniq(d1.map((e) => e.division)), "Division");
@@ -1710,7 +2471,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
           plant: $("fPlant").value,
           labor: $("fLabor").value,
         };
-        return state.data.employees.filter(
+        return month().employees.filter(
           (e) =>
             (!f.dir || e.directorat === f.dir) &&
             (!f.div || e.division === f.div) &&
@@ -1718,6 +2479,87 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
             (!f.plant || e.plant === f.plant) &&
             (!f.labor || e.labor_type === f.labor)
         );
+      }
+
+      // ------------------------------------------------------------------
+      // Halaman Data (folder, identitas, isi folder)
+      // ------------------------------------------------------------------
+      function renderData() {
+        const picker = hasPicker();
+        const loaded = S.months.length > 0;
+        const idCard = card(
+          `<span class="step-n">1</span>Siapa kamu?`,
+          "Dipakai untuk mencatat siapa mengisi apa. Peran menentukan tombol yang muncul (HR: review PKWT & demand · Shop: kandidat, MP diterima, supply · PAD: verifikasi · Admin: semua).",
+          `<div class="formgrid">
+            <label class="field"><span>Nama</span><input type="text" id="meName" value="${esc(S.me.name)}" placeholder="Nama lengkap" maxlength="60"></label>
+            <label class="field"><span>Peran</span><select id="meRole">${Object.entries(ROLES)
+              .map(([k, v]) => `<option value="${k}" ${S.me.role === k ? "selected" : ""}>${v}</option>`)
+              .join("")}</select></label>
+          </div>
+          <p class="xs muted" style="margin:10px 0 0">Input kamu disimpan di <code>${DATA_DIR}/${esc(S.me.name ? myFileName() : "nama-peran.json")}</code> di dalam folder.</p>`
+        );
+        const folderBody = `
+          ${
+            S.loading
+              ? `<div class="notice" style="background:var(--b-blue);color:var(--b-blue-t);border-color:var(--t-blue-b)" id="loadingMsg">${esc(S.loading)}</div>`
+              : `<div class="ctrls">
+                  <button class="btn primary" type="button" id="btnPick">${ic("folder", 16)}Pilih folder CAMP Data</button>
+                  ${S.savedHandle && !S.dir ? `<button class="btn" type="button" id="btnReopen">${ic("refresh", 15)}Buka lagi "${esc(S.savedHandle.name)}"</button>` : ""}
+                  ${loaded ? `<button class="btn" type="button" data-reload>${ic("refresh", 15)}Muat ulang</button>` : ""}
+                </div>`
+          }
+          ${S.loadErr ? `<div class="notice" style="margin-top:12px;background:var(--b-red);color:var(--b-red-t);border-color:var(--t-rose-b)">${esc(S.loadErr)}</div>` : ""}
+          ${
+            picker
+              ? `<p class="xs muted" style="margin:12px 0 0">Browser akan meminta izin <b>melihat dan menyimpan</b> ke folder itu. Pilih folder OneDrive yang muncul di File Explorer.</p>`
+              : `<div class="notice" style="margin-top:12px">Browser ini tidak mengizinkan menyimpan ke folder, jadi CAMP Lite berjalan <b>lihat saja</b> (data bisa dibaca, input tidak bisa disimpan). Untuk mengisi, buka file CAMP-Lite.html dari laptop dengan Edge atau Chrome.</div>`
+          }
+          <p class="xs" style="margin:14px 0 6px;font-weight:600;color:var(--muted)">Susunan folder (di OneDrive, dibagikan ke tim):</p>
+          <div class="tree">CAMP Data/
+  ZPAR/
+    Zpar_Okt_System.xlsx      ← tambah satu file tiap bulan (admin)
+    Zpar_Nov_System.xlsx
+  ${DATA_DIR}/              ← dibuat otomatis, jangan diedit manual
+    andi-hr.json              ← input tiap orang, satu file per orang
+    budi-shop.json</div>`;
+        const folderCard = card(
+          `<span class="step-n">2</span>Pilih folder data`,
+          "Folder OneDrive/SharePoint yang sudah muncul di File Explorer (Add shortcut to My files / Sync).",
+          folderBody
+        );
+
+        let loadedCard = "";
+        if (loaded) {
+          const errs = S.zparInfo.filter((i) => i.error);
+          loadedCard = card(
+            `Isi folder: ${esc(S.folderName || "folder")}`,
+            `${S.writable ? "Bisa menyimpan" : "Lihat saja"} · ${S.months.length} bulan ZPAR${S.dropped ? ` (${S.dropped} bulan tertua tidak dimuat, maksimal ${MAX_MONTHS})` : ""} · ${fmtN(S.events.length)} input`,
+            `<div class="grid2">
+              <div><h3 class="xs" style="margin:0 0 8px;color:var(--muted)">Bulan ZPAR</h3><div class="tw" style="max-height:320px"><table><thead><tr><th>Period</th><th>File</th><th class="r">MP aktif</th></tr></thead><tbody>${S.months
+                .slice()
+                .reverse()
+                .map(
+                  (m) =>
+                    `<tr><td><b>${monthLabel(m.period)}</b>${m.guessed ? ' <span class="badge amber" title="Kolom Period kosong; bulan diambil dari tanggal file">tebakan</span>' : ""}</td><td>${esc(m.file)}${m.replaced ? ` <span class="xs muted">(menggantikan ${esc(m.replaced)})</span>` : ""}</td><td class="r">${fmtN(m.employees.length)}</td></tr>`
+                )
+                .join("")}</tbody></table></div>
+                ${errs.length ? `<div class="notice" style="margin-top:10px">${errs.map((e) => `${esc(e.path)}: ${esc(e.error)}`).join("<br>")}</div>` : ""}
+                ${can("zpar") ? `<button class="btn" style="margin-top:12px" type="button" id="btnAddZpar">${ic("plus", 15)}Tambah file ZPAR ke folder</button>` : ""}
+              </div>
+              <div><h3 class="xs" style="margin:0 0 8px;color:var(--muted)">Input pengguna (${DATA_DIR})</h3>${
+                S.dataFiles.length
+                  ? `<div class="tw" style="max-height:320px"><table><thead><tr><th>Pengguna</th><th>Peran</th><th class="r">Input</th></tr></thead><tbody>${S.dataFiles
+                      .map(
+                        (f) =>
+                          `<tr><td>${esc(f.user)}${f.name === myFileName() ? " " + badge("kamu", "blue") : ""}${f.error ? " " + badge("file rusak", "red") : ""}<div class="xs muted">${esc(f.name)}</div></td><td>${esc(ROLES[f.role] || f.role)}</td><td class="r">${fmtN(f.count)}</td></tr>`
+                      )
+                      .join("")}</tbody></table></div>`
+                  : '<div class="empty">Belum ada input. Input pertama membuat foldernya.</div>'
+              }</div>
+            </div>`
+          );
+        }
+        $("view-data").innerHTML = `<div class="steps">${idCard}${folderCard}</div>${loadedCard}`;
       }
 
       // ------------------------------------------------------------------
@@ -1745,6 +2587,42 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
           return { key, buckets, total: Object.values(buckets).reduce((a, b) => a + b, 0), retired: retired.size, baru };
         });
       }
+      function movement(emps) {
+        const m = month();
+        const pm = prevMonth(m);
+        if (!pm) return null;
+        const inScope = new Set(emps.map((e) => e.noreg));
+        const prevMap = byNoreg(pm);
+        const curMap = byNoreg(m);
+        const masuk = emps.filter((e) => !prevMap.has(e.noreg));
+        const mutasi = emps.filter((e) => prevMap.has(e.noreg) && prevMap.get(e.noreg).dept !== e.dept);
+        // Keluar: pakai filter org yang sama, dibaca dari data bulan sebelumnya.
+        const f = {
+          dir: $("fDir").value,
+          div: $("fDiv").value,
+          dept: $("fDept").value,
+          plant: $("fPlant").value,
+          labor: $("fLabor").value,
+        };
+        const keluar = pm.employees.filter(
+          (e) =>
+            !curMap.has(e.noreg) &&
+            (!f.dir || e.directorat === f.dir) &&
+            (!f.div || e.division === f.div) &&
+            (!f.dept || e.dept === f.dept) &&
+            (!f.plant || e.plant === f.plant) &&
+            (!f.labor || e.labor_type === f.labor)
+        );
+        void inScope;
+        return { pm, masuk, keluar, mutasi };
+      }
+      const nameList = (arr, line) =>
+        arr.length
+          ? `<details><summary>Lihat ${fmtN(arr.length)}</summary><div class="xs" style="max-height:200px;overflow:auto;margin-top:6px">${arr
+              .slice(0, 300)
+              .map(line)
+              .join("<br>")}${arr.length > 300 ? "<br>…" : ""}</div></details>`
+          : "";
 
       function renderDash() {
         const emps = filtered();
@@ -1756,7 +2634,6 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         const ages = emps.filter((e) => e.tgl_lahir).map((e) => diffYears(now, parseIso(e.tgl_lahir)));
         const avgAge = ages.length ? (ages.reduce((a, b) => a + b, 0) / ages.length).toFixed(1).replace(".", ",") : "-";
         const retire12 = upcomingRetirees(emps, 12).length;
-
         const statusCounts = countBy(emps, (e) => e.status_kontrak);
         const statusRows = STATUS_ORDER.filter((s) => statusCounts.get(s)).map((s) => ({
           label: s,
@@ -1775,8 +2652,6 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         const plantRows = [...PLANTS, "(Pers Area kosong)"]
           .filter((p) => plantCounts.get(p))
           .map((p) => ({ label: p, count: plantCounts.get(p) }));
-
-        // Breakdown per unit: satu level di bawah filter yang sedang aktif.
         const level = $("fDept").value ? "section" : $("fDiv").value ? "dept" : $("fDir").value ? "division" : "directorat";
         const levelLabel = { directorat: "Directorat", division: "Division", dept: "Department", section: "Section" }[level];
         const units = new Map();
@@ -1789,23 +2664,23 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
           units.set(k, u);
         }
         const unitRows = [...units.entries()].sort((a, b) => b[1].total - a[1].total);
-
         const fc = ageForecast(emps);
         const fcMax = Math.max(1, ...fc.flatMap((c) => AGE_BUCKETS.map((b) => c.buckets[b])));
+        const mv = movement(emps);
+        const D = derive();
+        const dActive = D.active.length;
+        const dLate = D.active.filter((d) => d.late).length;
+        const sAvail = D.supplies.filter((s) => s.status === "available").length;
 
         $("tab-dash").innerHTML = `
           <div class="tm">
             <div class="head">
               <span class="ic">${ic("users", 18)}</span>
-              <div><div class="xs" style="font-weight:500;color:var(--muted)">Total Manpower</div><div class="v num">${fmtN(total)}</div><div class="xs" style="color:var(--muted)">L: ${fmtN(L)} · P: ${fmtN(total - L)}</div></div>
+              <div><div class="xs" style="font-weight:500;color:var(--muted)">Total Manpower · ${monthLabel(month().period)}</div><div class="v num">${fmtN(total)}</div><div class="xs" style="color:var(--muted)">L: ${fmtN(L)} · P: ${fmtN(total - L)}</div></div>
             </div>
             <div class="pos">
               <div class="xs" style="font-weight:600;color:var(--muted);margin-bottom:6px">Breakdown Posisi (Struktural)</div>
-              ${
-                posRows.length
-                  ? `<div class="pos-grid">${posRows.map((r) => `<div><span>${esc(r.label)}</span><b class="num">${fmtN(r.count)}</b></div>`).join("")}</div>`
-                  : '<span class="muted">Tidak ada data posisi struktural.</span>'
-              }
+              ${posRows.length ? `<div class="pos-grid">${posRows.map((r) => `<div><span>${esc(r.label)}</span><b class="num">${fmtN(r.count)}</b></div>`).join("")}</div>` : '<span class="muted">Tidak ada data posisi struktural.</span>'}
             </div>
           </div>
           <div class="tiles">
@@ -1814,6 +2689,28 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
             ${tile("Rata-rata usia", avgAge, "tahun", "cyan", "clock")}
             ${tile("Pensiun 12 bln ke depan", fmtN(retire12), "Permanen, usia 55", "rose", "cal")}
           </div>
+          ${
+            mv
+              ? card(
+                  `Pergerakan MP: ${monthLabel(mv.pm.period)} → ${monthLabel(month().period)}`,
+                  "Dibandingkan dengan file ZPAR bulan sebelumnya, mengikuti filter.",
+                  `<div class="tiles">
+                    <div>${tile("MP masuk", fmtN(mv.masuk.length), "baru muncul di ZPAR", "emerald", "in")}${nameList(mv.masuk, (e) => `${esc(e.nama)} (${esc(e.noreg)}) · ${esc(e.dept)} · ${esc(e.status_kontrak)}`)}</div>
+                    <div>${tile("MP keluar", fmtN(mv.keluar.length), "tidak ada lagi di ZPAR", "rose", "out")}${nameList(mv.keluar, (e) => `<a href="#" data-noreg="${esc(e.noreg)}">${esc(e.nama)}</a> (${esc(e.noreg)}) · ${esc(e.dept)} · ${esc(e.status_kontrak)}`)}</div>
+                    <div>${tile("Mutasi department", fmtN(mv.mutasi.length), "pindah department", "cyan", "move")}${nameList(mv.mutasi, (e) => `${esc(e.nama)}: ${esc(byNoreg(mv.pm).get(e.noreg).dept)} → ${esc(e.dept)}`)}</div>
+                  </div>`
+                )
+              : ""
+          }
+          ${
+            S.events.length || S.writable
+              ? card(
+                  "Demand & Supply",
+                  "Dari semua input di folder (tidak mengikuti filter).",
+                  `<div class="tiles">${tile("Demand aktif", fmtN(dActive), "belum diterima / belum ditutup", "blue", "demand")}${tile("Demand terlambat", fmtN(dLate), "lewat target hadir", "rose", "alert")}${tile("Supply tersedia", fmtN(sAvail), "MP excess yang bisa dipakai", "emerald", "supply")}</div>`
+                )
+              : ""
+          }
           ${card(
             "Rasio Permanen : Kontrak",
             "Kontrak Profesi, Prolongation, Expatriate dan ICT dihitung Permanen; hanya Kontrak 1.1/1.2/2 dan AKTI yang dihitung Kontrak.",
@@ -1836,8 +2733,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
                   ([k, u]) =>
                     `<tr><td>${esc(k)}</td><td class="r"><b>${fmtN(u.total)}</b></td><td class="r">${fmtN(u.perm)}</td><td class="r">${fmtN(u.kont)}</td><td class="r">${pct(u.kont, u.total)}</td><td class="r">${fmtN(u.L)}</td><td class="r">${fmtN(u.P)}</td></tr>`
                 )
-                .join("")}</tbody>
-            </table></div>`
+                .join("")}</tbody></table></div>`
           )}
           ${card(
             "Age Movement",
@@ -1846,11 +2742,9 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
               <thead><tr><th>Titik waktu</th>${AGE_BUCKETS.map((b) => `<th class="r">${b === "55" ? "55+" : b}</th>`).join("")}<th class="r">Total aktif</th><th class="r">Pensiun (kumulatif)</th><th>Pensiun tahun itu</th></tr></thead>
               <tbody>${fc
                 .map(
-                  (c, i) => `<tr>
-                    <td><b>${esc(c.key)}</b></td>
+                  (c, i) => `<tr><td><b>${esc(c.key)}</b></td>
                     ${AGE_BUCKETS.map((b) => `<td class="r" style="background:rgba(var(--heat),${((c.buckets[b] / fcMax) * 0.28).toFixed(3)})">${fmtN(c.buckets[b])}</td>`).join("")}
-                    <td class="r"><b>${fmtN(c.total)}</b></td>
-                    <td class="r">${fmtN(c.retired)}</td>
+                    <td class="r"><b>${fmtN(c.total)}</b></td><td class="r">${fmtN(c.retired)}</td>
                     <td>${
                       i === 0 || !c.baru.length
                         ? '<span class="muted">-</span>'
@@ -1863,13 +2757,12 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
                             .join("<br>")}</div></details>`
                     }</td></tr>`
                 )
-                .join("")}</tbody>
-            </table></div>`
+                .join("")}</tbody></table></div>`
           )}`;
       }
 
       // ------------------------------------------------------------------
-      // Monitoring Kontrak PKWT
+      // Monitoring PKWT (+ isi Continue / Terminate)
       // ------------------------------------------------------------------
       function reviewRows(emps) {
         const now = todayDate();
@@ -1885,7 +2778,7 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
           else if (diffDays(parseIso(deadline), now) < 0) ket = { t: "Batas isi review lewat", c: "amber", rank: 1 };
           else if (diffDays(parseIso(reminder), now) <= 0) ket = { t: "Waktunya review", c: "blue", rank: 2 };
           else ket = { t: "Mendatang", c: "green", rank: 3 };
-          out.push({ e, tgl, reminder, deadline, sisa, ket });
+          out.push({ e, tgl, key: `${e.noreg}|${tgl}`, reminder, deadline, sisa, ket });
         }
         return out.sort((a, b) => a.tgl.localeCompare(b.tgl));
       }
@@ -1900,52 +2793,58 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         }
         return out.sort((a, b) => a.rd - b.rd);
       }
+      const resultOf = (key) => {
+        const r = derive().reviews.get(key);
+        return r && r.data && r.data.result ? r : null;
+      };
 
       function renderPkwt() {
         const emps = filtered();
         const kontrakEmps = emps.filter((e) => KONTRAK_REVIEW.includes(e.status_kontrak));
         const noTgl = kontrakEmps.filter((e) => !e.tgl_masuk).length;
         const all = reviewRows(kontrakEmps);
+        for (const r of all) r.res = resultOf(r.key);
         const now = todayDate();
         const thisMonth = toIso(now).slice(0, 7);
-
-        // Grafik: 3 bulan ke belakang s/d 12 bulan ke depan, per bulan tgl review.
         const months = [];
         for (let i = -3; i <= 12; i++)
           months.push(toIso(addMonths(new Date(now.getFullYear(), now.getMonth(), 1), i)).slice(0, 7));
-        const byMonth = new Map(months.map((m) => [m, { "Kontrak 1.1": 0, "Kontrak 1.2": 0, "Kontrak 2": 0 }]));
+        const byMonth = new Map(months.map((m) => [m, { "Kontrak 1.1": 0, "Kontrak 1.2": 0, "Kontrak 2": 0, done: 0 }]));
         for (const r of all) {
           const m = byMonth.get(r.tgl.slice(0, 7));
-          if (m) m[r.e.status_kontrak]++;
+          if (m) {
+            m[r.e.status_kontrak]++;
+            if (r.res) m.done++;
+          }
         }
         const maxM = Math.max(1, ...[...byMonth.values()].map((v) => v["Kontrak 1.1"] + v["Kontrak 1.2"] + v["Kontrak 2"]));
-
-        const overdue = all.filter((r) => r.sisa < 0).length;
-        const actionable = all.filter((r) => r.ket.rank <= 2 && r.sisa >= 0).length;
-        const inMonth = all.filter((r) => r.tgl.slice(0, 7) === thisMonth).length;
-        const next3 = all.filter((r) => r.sisa >= 0 && parseIso(r.tgl) <= addMonths(now, 3)).length;
+        const open = all.filter((r) => !r.res);
+        const overdue = open.filter((r) => r.sisa < 0).length;
+        const actionable = open.filter((r) => r.ket.rank <= 2 && r.sisa >= 0).length;
+        const inMonth = all.filter((r) => r.tgl.slice(0, 7) === thisMonth);
+        const terminates = all.filter((r) => r.res && r.res.data.result === "Terminate").length;
 
         let rows = all;
-        if (state.pkwtMonth) rows = rows.filter((r) => r.tgl.slice(0, 7) === state.pkwtMonth);
-        else if (state.pkwtWindow !== "all") {
-          // Yang sudah lewat: 90 hari terakhir saja; yang mendatang: s/d akhir rentang.
+        if (S.pkwtMonth) rows = rows.filter((r) => r.tgl.slice(0, 7) === S.pkwtMonth);
+        else if (S.pkwtWindow !== "all") {
           const until =
-            state.pkwtWindow === "0"
-              ? new Date(now.getFullYear(), now.getMonth() + 1, 0)
-              : addMonths(now, Number(state.pkwtWindow));
-          rows = rows.filter((r) => (r.sisa < 0 ? r.sisa >= -90 : parseIso(r.tgl) <= until));
+            S.pkwtWindow === "0" ? new Date(now.getFullYear(), now.getMonth() + 1, 0) : addMonths(now, Number(S.pkwtWindow));
+          rows = rows.filter((r) => (r.sisa < 0 ? r.sisa >= -90 || !r.res : parseIso(r.tgl) <= until));
         }
-        if (state.pkwtStatus) rows = rows.filter((r) => r.e.status_kontrak === state.pkwtStatus);
-        const q = state.pkwtQ.trim().toLowerCase();
+        if (S.pkwtStatus) rows = rows.filter((r) => r.e.status_kontrak === S.pkwtStatus);
+        if (S.pkwtDec === "none") rows = rows.filter((r) => !r.res);
+        else if (S.pkwtDec) rows = rows.filter((r) => r.res && r.res.data.result === S.pkwtDec);
+        const q = S.pkwtQ.trim().toLowerCase();
         if (q) rows = rows.filter((r) => r.e.noreg.toLowerCase().includes(q) || r.e.nama.toLowerCase().includes(q));
         const LIMIT = 1000;
-        const retire = upcomingRetirees(emps, Number(state.retireMonths));
+        const retire = upcomingRetirees(emps, Number(S.retireMonths));
+        const canRev = can("review");
 
         const chart = `<div class="cols">${months
           .map((m) => {
             const v = byMonth.get(m);
             const sum = v["Kontrak 1.1"] + v["Kontrak 1.2"] + v["Kontrak 2"];
-            return `<div class="col ${state.pkwtMonth === m ? "sel" : ""}" data-month="${m}" title="${monthLabel(m)}: ${sum} MP" role="button" tabindex="0" aria-label="${monthLabel(m)}: ${sum} MP">
+            return `<div class="col ${S.pkwtMonth === m ? "sel" : ""}" data-month="${m}" title="${monthLabel(m)}: ${sum} MP, ${v.done} sudah direview" role="button" tabindex="0" aria-label="${monthLabel(m)}: ${sum} MP">
               <div class="cap">${sum || ""}</div>
               <div class="stackbar" style="height:${(sum / maxM) * 100}%">${KONTRAK_REVIEW.map((s) => (v[s] ? `<span style="flex:${v[s]};background:${STATUS_COLORS[s]};min-height:2px"></span>` : "")).join("")}</div>
             </div>`;
@@ -1956,46 +2855,51 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
 
         const ctrls = `<div class="ctrls">
             ${
-              state.pkwtMonth
-                ? `<span class="badge blue" style="margin-bottom:9px">Bulan ${monthLabel(state.pkwtMonth)}</span><button class="btn sm" type="button" id="pkClearMonth" style="margin-bottom:5px">Lepas pilihan bulan</button>`
+              S.pkwtMonth
+                ? `<span class="badge blue" style="margin-bottom:9px">Bulan ${monthLabel(S.pkwtMonth)}</span><button class="btn sm" type="button" id="pkClearMonth" style="margin-bottom:5px">Lepas pilihan bulan</button>`
                 : `<label class="field"><span>Rentang</span><select id="pkWindow">
                     <option value="0">Lewat + bulan ini</option><option value="3">Lewat + 3 bulan ke depan</option><option value="6">Lewat + 6 bulan ke depan</option><option value="12">Lewat + 12 bulan ke depan</option><option value="all">Semua</option></select></label>`
             }
             <label class="field"><span>Status</span><select id="pkStatus"><option value="">Semua</option>${KONTRAK_REVIEW.map((s) => `<option>${s}</option>`).join("")}</select></label>
-            <label class="field"><span>Cari</span><input type="search" id="pkQ" placeholder="Noreg / nama" value="${esc(state.pkwtQ)}"></label>
+            <label class="field"><span>Keputusan</span><select id="pkDec"><option value="">Semua</option><option value="none">Belum diisi</option><option>Continue</option><option>Terminate</option></select></label>
+            <label class="field"><span>Cari</span><input type="search" id="pkQ" placeholder="Noreg / nama" value="${esc(S.pkwtQ)}"></label>
           </div>`;
 
+        const decCell = (r) => {
+          const res = r.res ? r.res.data.result : "";
+          const info = r.res ? `<div class="xs muted">${esc(r.res.by)} · ${fmtTs(r.res.ts)}</div>` : "";
+          if (!canRev)
+            return res
+              ? `${badge(res, res === "Continue" ? "green" : "amber")}${info}`
+              : '<span class="muted">Belum diisi</span>';
+          return `<div class="acts"><button class="btn sm ok ${res === "Continue" ? "sel" : ""}" type="button" data-rev="Continue" data-key="${esc(r.key)}">Continue</button><button class="btn sm warn ${res === "Terminate" ? "sel" : ""}" type="button" data-rev="Terminate" data-key="${esc(r.key)}">Terminate</button>${res ? `<button class="btn sm" type="button" data-rev="" data-key="${esc(r.key)}" title="Kosongkan">×</button>` : ""}</div>${info}`;
+        };
         const table = `<div class="tw"><table>
-            <thead><tr><th>Noreg</th><th>Nama</th><th>Status</th><th>Division</th><th>Department</th><th>Labor</th><th>Tgl Masuk</th><th>Pengingat</th><th>Batas isi review</th><th>Tgl Review</th><th class="r">Sisa hari</th><th>Keterangan</th></tr></thead>
+            <thead><tr><th>Noreg</th><th>Nama</th><th>Status</th><th>Division</th><th>Department</th><th>Tgl Masuk</th><th>Batas isi review</th><th>Tgl Review</th><th class="r">Sisa hari</th><th>Keterangan</th><th>Keputusan</th></tr></thead>
             <tbody>${
               rows.length
                 ? rows
                     .slice(0, LIMIT)
                     .map(
                       (r) =>
-                        `<tr><td>${esc(r.e.noreg)}</td><td><a href="#" data-noreg="${esc(r.e.noreg)}">${esc(r.e.nama)}</a></td><td>${esc(r.e.status_kontrak)}</td><td>${esc(r.e.division)}</td><td>${esc(r.e.dept)}</td><td>${esc(r.e.labor_type)}</td><td>${fmtDate(r.e.tgl_masuk)}</td><td>${fmtDate(r.reminder)}</td><td>${fmtDate(r.deadline)}</td><td><b>${fmtDate(r.tgl)}</b></td><td class="r">${r.sisa}</td><td><span class="badge ${r.ket.c}">${r.ket.t}</span></td></tr>`
+                        `<tr><td>${esc(r.e.noreg)}</td><td><a href="#" data-noreg="${esc(r.e.noreg)}">${esc(r.e.nama)}</a></td><td>${esc(r.e.status_kontrak)}</td><td>${esc(r.e.division)}</td><td>${esc(r.e.dept)}</td><td>${fmtDate(r.e.tgl_masuk)}</td><td>${fmtDate(r.deadline)}</td><td><b>${fmtDate(r.tgl)}</b></td><td class="r">${r.sisa}</td><td>${r.res ? badge("Sudah direview", "slate") : badge(r.ket.t, r.ket.c)}</td><td>${decCell(r)}</td></tr>`
                     )
                     .join("")
-                : '<tr><td colspan="12" class="muted">Tidak ada review pada rentang ini.</td></tr>'
-            }</tbody>
-          </table></div>`;
+                : '<tr><td colspan="11" class="muted">Tidak ada review pada rentang ini.</td></tr>'
+            }</tbody></table></div>`;
 
         $("tab-pkwt").innerHTML = `
           <div class="tiles">
-            ${tile("MP Kontrak 1.1 / 1.2 / 2", fmtN(kontrakEmps.length), noTgl ? `${fmtN(noTgl)} tanpa Tgl Masuk` : "masuk siklus review PKWT", "blue", "users")}
-            ${tile("Lewat tgl review", fmtN(overdue), "tgl review sudah lewat", "rose", "alert")}
-            ${tile("Perlu direview sekarang", fmtN(actionable), "pengingat H-40 hari kerja sudah muncul", "amber", "clock")}
-            ${tile("Review bulan ini", fmtN(inMonth), monthLabel(thisMonth), "cyan", "cal")}
-            ${tile("Review 3 bulan ke depan", fmtN(next3), "termasuk bulan ini", "emerald", "pkwt")}
+            ${tile("MP Kontrak 1.1 / 1.2 / 2", fmtN(kontrakEmps.length), noTgl ? `${fmtN(noTgl)} tanpa Tgl Masuk` : `ZPAR ${monthLabel(month().period)}`, "blue", "users")}
+            ${tile("Lewat tgl review, belum diisi", fmtN(overdue), "perlu segera diisi", "rose", "alert")}
+            ${tile("Perlu direview sekarang", fmtN(actionable), "pengingat H-40 hari kerja, belum diisi", "amber", "clock")}
+            ${tile("Review bulan ini", `${fmtN(inMonth.filter((r) => r.res).length)}/${fmtN(inMonth.length)}`, `sudah diisi · ${monthLabel(thisMonth)}`, "cyan", "cal")}
+            ${tile("Terminate", fmtN(terminates), "otomatis membuka Demand", "emerald", "demand")}
           </div>
-          ${card(
-            "Jadwal Review PKWT per Bulan",
-            "Tgl review = Tgl Masuk + 24 bulan − 1 hari (Kontrak 1.1/1.2) atau + 36 bulan − 1 hari (Kontrak 2). Klik batang untuk melihat daftar bulan itu.",
-            chart
-          )}
+          ${card("Jadwal Review PKWT per Bulan", "Tgl review = Tgl Masuk + 24 bulan − 1 hari (Kontrak 1.1/1.2) atau + 36 bulan − 1 hari (Kontrak 2). Klik batang untuk melihat daftar bulan itu.", chart)}
           ${card(
             "Daftar Review PKWT",
-            `${fmtN(rows.length)} MP${rows.length > LIMIT ? `, ditampilkan ${fmtN(LIMIT)} pertama` : ""}. Yang lewat lebih dari 90 hari hanya tampil di rentang "Semua" atau saat memilih bulannya. Keputusan Continue/Terminate tetap diisi di aplikasi CAMP utama.`,
+            `${fmtN(rows.length)} MP${rows.length > LIMIT ? `, ditampilkan ${fmtN(LIMIT)} pertama` : ""}. ${canRev ? "Klik Continue / Terminate untuk menyimpan keputusan; Terminate membuka Demand pengganti." : S.writable ? "Keputusan diisi oleh HR / Admin." : "Mode lihat saja."}`,
             ctrls + `<div style="margin-top:14px">${table}</div>`
           )}
           ${card(
@@ -2012,38 +2916,479 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
                       )
                       .join("")
                   : '<tr><td colspan="8" class="muted">Tidak ada.</td></tr>'
-              }</tbody>
-            </table></div>`,
+              }</tbody></table></div>`,
             `<label class="field" style="width:150px"><span>Rentang</span><select id="rtMonths"><option value="6">6 bulan</option><option value="12">12 bulan</option><option value="24">24 bulan</option><option value="60">5 tahun</option></select></label>`
           )}`;
+        if ($("pkWindow")) $("pkWindow").value = S.pkwtWindow;
+        $("pkStatus").value = S.pkwtStatus;
+        $("pkDec").value = S.pkwtDec;
+        $("rtMonths").value = S.retireMonths;
+      }
 
-        if ($("pkWindow")) $("pkWindow").value = state.pkwtWindow;
-        $("pkStatus").value = state.pkwtStatus;
-        $("rtMonths").value = state.retireMonths;
+      async function setReview(key, result) {
+        const e = byNoreg(month()).get(key.split("|")[0]);
+        const tgl = key.split("|")[1];
+        const out = e
+          ? {
+              noreg: e.noreg,
+              nama: e.nama,
+              status_kontrak: e.status_kontrak,
+              division: e.division,
+              dept: e.dept,
+              labor_type: e.labor_type,
+              tgl_review: tgl,
+            }
+          : (resultOf(key) && resultOf(key).data.out) || { noreg: key.split("|")[0], tgl_review: tgl };
+        if (await addEvents([["review", key, { result, out }]])) {
+          toast(
+            result === "Terminate"
+              ? `Terminate tersimpan: demand pengganti untuk ${out.nama || out.noreg} dibuka.`
+              : result
+                ? `${result} tersimpan.`
+                : "Keputusan dikosongkan."
+          );
+          renderActive();
+        }
+      }
+
+      // ------------------------------------------------------------------
+      // Demand
+      // ------------------------------------------------------------------
+      const lastSeen = (noreg) => {
+        for (let i = S.months.length - 1; i >= 0; i--) {
+          const e = byNoreg(S.months[i]).get(noreg);
+          if (e) return { e, period: S.months[i].period };
+        }
+        return null;
+      };
+      const outLabel = (o) =>
+        o.nama || o.noreg
+          ? `${o.noreg && o.nama ? `<a href="#" data-noreg="${esc(o.noreg)}">${esc(o.nama)}</a>` : esc(o.nama || o.noreg)}<div class="xs muted">${esc(o.noreg || "")} ${o.status_kontrak ? "· " + esc(o.status_kontrak) : ""}</div>`
+          : '<span class="muted">-</span>';
+      const KIND_TEXT = {
+        review: (e) => (e.data.result ? `Review PKWT: <b>${esc(e.data.result)}</b>` : "Keputusan review dikosongkan"),
+        exit: (e) =>
+          e.data.action === "demand" ? `Demand dibuka dari MP keluar (${esc(e.data.origin)})` : "MP keluar: tidak perlu diganti",
+        demand: (e) => `Demand manual dibuat (${esc(e.data.origin)})${e.data.note ? `: ${esc(e.data.note)}` : ""}`,
+        cand: (e) =>
+          e.data
+            ? `Kandidat diusulkan: <b>${esc(e.data.nama || e.data.noreg)}</b> (${esc(e.data.source)})${e.data.note ? ` · ${esc(e.data.note)}` : ""}`
+            : "Kandidat dihapus",
+        verify: (e) => `${e.data.ok ? "<b>Diverifikasi</b>" : "<b>Ditolak</b>"}${e.data.note ? `: ${esc(e.data.note)}` : ""}`,
+        recv: (e) => `MP diterima di shop: ${fmtDate(e.data.date)}`,
+        close: (e) =>
+          e.data.closed ? `Ditutup: ${esc(e.data.reason)}${e.data.note ? ` · ${esc(e.data.note)}` : ""}` : "Dibuka lagi",
+      };
+      const histItem = (e) =>
+        `<li>${(KIND_TEXT[e.kind] || (() => esc(e.kind)))(e)}<div class="xs muted">${esc(e.by)} (${esc(ROLES[e.role] || e.role)}) · ${fmtTs(e.ts)}</div></li>`;
+
+      function demandActions(d) {
+        const b = [];
+        if (d.status === "closed") {
+          if (can("demand"))
+            b.push(`<button class="btn sm" type="button" data-dact="reopen" data-id="${esc(d.id)}">Buka lagi</button>`);
+          return b.join("");
+        }
+        if (d.status === "received") return "";
+        if (["open", "rejected", "candidate"].includes(d.status) && can("cand"))
+          b.push(
+            `<button class="btn sm primary" type="button" data-dact="cand" data-id="${esc(d.id)}">${d.cand ? "Ganti kandidat" : "Usulkan kandidat"}</button>`
+          );
+        if (d.status === "candidate" && can("verify"))
+          b.push(`<button class="btn sm ok" type="button" data-dact="verify" data-id="${esc(d.id)}">Verifikasi</button>`);
+        if (d.status === "verified" && can("recv"))
+          b.push(`<button class="btn sm ok" type="button" data-dact="recv" data-id="${esc(d.id)}">MP diterima</button>`);
+        if (can("demand")) b.push(`<button class="btn sm" type="button" data-dact="close" data-id="${esc(d.id)}">Tutup</button>`);
+        return b.join("");
+      }
+
+      function renderDemand() {
+        const D = derive();
+        const today = todayIso();
+        const ds = D.demands;
+        const cnt = (st) => ds.filter((d) => d.status === st).length;
+        const exits = exitsAll().filter((x) => !D.exitsHandled.has(x.key) && !isTerminated(D, x.e));
+        const exitPeriods = uniq(exits.map((x) => x.period)).reverse();
+        const exPer = exitPeriods.includes(S.dem.exitPeriod) ? S.dem.exitPeriod : exitPeriods[0] || "";
+        const exShown = exits.filter((x) => x.period === exPer);
+
+        let rows = ds;
+        if (S.dem.status === "active") rows = rows.filter((d) => !["received", "closed"].includes(d.status));
+        else if (S.dem.status === "late") rows = rows.filter((d) => d.late);
+        else if (S.dem.status) rows = rows.filter((d) => d.status === S.dem.status);
+        if (S.dem.origin) rows = rows.filter((d) => d.origin === S.dem.origin);
+        if (S.dem.div) rows = rows.filter((d) => d.div === S.dem.div);
+        const q = S.dem.q.trim().toLowerCase();
+        if (q)
+          rows = rows.filter((d) =>
+            [d.out.noreg, d.out.nama, d.dept, d.cand && d.cand.data.nama, d.cand && d.cand.data.noreg].some(
+              (v) => v && String(v).toLowerCase().includes(q)
+            )
+          );
+
+        const exitCard = exits.length
+          ? card(
+              "MP keluar dari ZPAR, belum ditindaklanjuti",
+              "Terdeteksi dari selisih file ZPAR antar bulan (yang sudah punya keputusan Terminate tidak ditampilkan). Buka demand kalau perlu diganti.",
+              `<div class="ctrls" style="margin-bottom:12px"><label class="field"><span>Bulan</span><select id="exPeriod">${exitPeriods.map((p) => `<option value="${p}" ${p === exPer ? "selected" : ""}>${monthLabel(p)} (${exits.filter((x) => x.period === p).length})</option>`).join("")}</select></label>
+                ${can("demand") && exShown.length > 1 ? `<button class="btn sm" type="button" id="exSkipAll" style="margin-bottom:6px">Tandai ${fmtN(exShown.length)} ini tidak perlu diganti</button>` : ""}</div>
+              <div class="tw" style="max-height:380px"><table><thead><tr><th>Noreg</th><th>Nama</th><th>Status</th><th>Division</th><th>Department</th><th>Labor</th><th>Terakhir di ZPAR</th><th>Dugaan</th><th></th></tr></thead><tbody>${exShown
+                .slice(0, 300)
+                .map(
+                  (x) =>
+                    `<tr><td>${esc(x.e.noreg)}</td><td><a href="#" data-noreg="${esc(x.e.noreg)}">${esc(x.e.nama)}</a></td><td>${esc(x.e.status_kontrak)}</td><td>${esc(x.e.division)}</td><td>${esc(x.e.dept)}</td><td>${esc(x.e.labor_type)}</td><td>${monthLabel(x.from)}</td><td>${badge(exitSuggestion(x), "slate")}</td><td>${
+                      can("demand")
+                        ? `<div class="acts"><button class="btn sm primary" type="button" data-exit="demand" data-key="${esc(x.key)}">Buka demand</button><button class="btn sm" type="button" data-exit="skip" data-key="${esc(x.key)}">Tidak perlu diganti</button></div>`
+                        : ""
+                    }</td></tr>`
+                )
+                .join("")}</tbody></table></div>`
+            )
+          : "";
+
+        const table = `<div class="tw" style="max-height:640px"><table>
+          <thead><tr><th>Asal</th><th>MP keluar</th><th>Department</th><th>Target hadir</th><th>Kandidat</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody>${
+            rows.length
+              ? rows
+                  .slice(0, 800)
+                  .map((d) => {
+                    const c = d.cand && d.cand.data;
+                    const open = S.expanded === d.id;
+                    return `<tr><td>${esc(d.origin)}<div class="xs muted">${esc(d.created.by)}</div></td><td>${outLabel(d.out)}</td><td>${esc(d.dept || "-")}<div class="xs muted">${esc(d.div)}${d.out.labor_type ? ` · Labor ${esc(d.out.labor_type)}` : ""}</div></td>
+                      <td>${d.target ? `<b>${fmtDate(d.target)}</b>` : "-"}${d.late ? `<div>${badge("Terlambat", "red")}</div>` : d.target && !["received", "closed"].includes(d.status) ? `<div class="xs muted">${diffDays(parseIso(d.target), parseIso(today))} hari lagi</div>` : ""}</td>
+                      <td>${c ? `${c.noreg ? `<a href="#" data-noreg="${esc(c.noreg)}">${esc(c.nama || c.noreg)}</a>` : esc(c.nama)}<div class="xs muted">${esc(c.source)}${c.dept ? ` · ${esc(c.dept)}` : ""}</div>` : '<span class="muted">-</span>'}</td>
+                      <td>${badge(d.status === "closed" ? `Ditutup: ${d.close.data.reason}` : DSTATUS[d.status].t, DSTATUS[d.status].c)}</td>
+                      <td><div class="acts">${demandActions(d)}<button class="btn sm" type="button" data-hist="${esc(d.id)}" aria-expanded="${open}">${open ? "Tutup riwayat" : "Riwayat"}</button></div></td></tr>
+                      ${open ? `<tr class="detail"><td colspan="7"><ul class="timeline">${d.history.map(histItem).join("")}</ul></td></tr>` : ""}`;
+                  })
+                  .join("")
+              : '<tr><td colspan="7" class="muted">Tidak ada demand dengan filter ini.</td></tr>'
+          }</tbody></table></div>`;
+
+        $("tab-demand").innerHTML = `
+          <div class="tiles">
+            ${tile("Open", fmtN(cnt("open") + cnt("rejected")), "belum ada kandidat / ditolak", "blue", "demand")}
+            ${tile("Menunggu verifikasi", fmtN(cnt("candidate")), "kandidat diusulkan shop", "amber", "clock")}
+            ${tile("Terverifikasi", fmtN(cnt("verified")), "menunggu MP diterima", "cyan", "check")}
+            ${tile("Diterima", fmtN(cnt("received")), "selesai", "emerald", "in")}
+            ${tile("Terlambat", fmtN(ds.filter((d) => d.late).length), "lewat target hadir", "rose", "alert")}
+          </div>
+          ${exitCard}
+          ${card(
+            "Daftar Demand",
+            `${fmtN(rows.length)} demand. Asal: PKWT Terminate (dari Monitoring PKWT), MP keluar, atau demand manual. Alur: Open → kandidat diusulkan (Shop) → verifikasi (PAD) → MP diterima (Shop).`,
+            `<div class="ctrls">
+              <label class="field"><span>Status</span><select id="dmStatus"><option value="active">Aktif</option><option value="late">Terlambat</option>${Object.entries(
+                DSTATUS
+              )
+                .map(([k, v]) => `<option value="${k}">${v.t}</option>`)
+                .join("")}<option value="">Semua</option></select></label>
+              <label class="field"><span>Asal</span><select id="dmOrigin">${opts(uniq(ds.map((d) => d.origin)), S.dem.origin, "Semua")}</select></label>
+              <label class="field"><span>Division</span><select id="dmDiv">${opts(uniq(ds.map((d) => d.div)), S.dem.div, "Semua")}</select></label>
+              <label class="field"><span>Cari</span><input type="search" id="dmQ" placeholder="Nama / noreg / dept" value="${esc(S.dem.q)}"></label>
+            </div><div style="margin-top:14px">${table}</div>`,
+            can("demand")
+              ? `<button class="btn primary" type="button" id="btnNewDemand">${ic("plus", 15)}Demand manual</button>`
+              : ""
+          )}`;
+        $("dmStatus").value = S.dem.status;
+      }
+
+      // Form & aksi demand
+      function deptOptions() {
+        const m = S.months[S.months.length - 1];
+        return { divs: uniq(m.employees.map((e) => e.division)), depts: uniq(m.employees.map((e) => e.dept)) };
+      }
+      function newDemandModal() {
+        const { divs, depts } = deptOptions();
+        openModal(
+          "Demand manual",
+          `<div class="formgrid">
+            <label class="field"><span>Asal / alasan</span><select name="origin">${opts(DEMAND_ORIGINS, "Resign")}</select></label>
+            <label class="field"><span>Noreg MP yang keluar (opsional)</span><input type="text" name="noreg" placeholder="mis. 100245"></label>
+            <label class="field"><span>Division</span><select name="division">${opts(divs, "", "-")}</select></label>
+            <label class="field"><span>Department</span><select name="dept">${opts(depts, "", "-")}</select></label>
+            <label class="field"><span>Labor Type</span><select name="labor">${opts(LABOR_TYPES, "", "-")}</select></label>
+            <label class="field"><span>Target hadir</span><input type="date" name="target" required value="${toIso(addMonths(todayDate(), 1))}"></label>
+            <label class="field"><span>Jumlah MP</span><input type="number" name="qty" min="1" max="50" value="1" required></label>
+          </div>
+          <label class="field" style="margin-top:12px"><span>Catatan</span><textarea name="note" maxlength="300"></textarea></label>
+          <p class="xs muted" id="noregHint" style="margin:8px 0 0">Isi noreg untuk mengambil nama dan department dari ZPAR.</p>`,
+          "Simpan demand",
+          async (f) => {
+            const noreg = f.noreg.value.trim();
+            const hit = noreg ? lastSeen(noreg) : null;
+            const e = hit && hit.e;
+            const out = e
+              ? {
+                  noreg: e.noreg,
+                  nama: e.nama,
+                  status_kontrak: e.status_kontrak,
+                  division: f.division.value || e.division,
+                  dept: f.dept.value || e.dept,
+                  labor_type: f.labor.value || e.labor_type,
+                }
+              : { noreg, division: f.division.value, dept: f.dept.value, labor_type: f.labor.value };
+            if (!out.dept && !out.division) return toast("Pilih Division atau Department.", true);
+            const qty = Math.min(50, Math.max(1, Number(f.qty.value) || 1));
+            const base = `dm|${slug(S.me.name)}|${Date.now().toString(36)}`;
+            const list = Array.from({ length: qty }, (_, i) => [
+              "demand",
+              `${base}|${i + 1}`,
+              {
+                origin: f.origin.value,
+                out: i === 0 ? out : { ...out, noreg: "", nama: "" },
+                target: f.target.value,
+                note: f.note.value.trim(),
+              },
+            ]);
+            if (await addEvents(list)) {
+              closeModal();
+              toast(`${qty} demand tersimpan.`);
+              renderActive();
+            }
+          }
+        );
+      }
+      function supplyRank(s, d) {
+        return (s.dept === d.dept ? 0 : 2) + (s.labor_type && s.labor_type === d.out.labor_type ? 0 : 1);
+      }
+      function candModal(d) {
+        const avail = derive()
+          .supplies.filter((s) => s.status === "available")
+          .sort((a, b) => supplyRank(a, d) - supplyRank(b, d));
+        openModal(
+          d.cand ? "Ganti kandidat" : "Usulkan kandidat",
+          `<p class="xs" style="margin:0 0 6px;font-weight:600;color:var(--muted)">Dari Supply Pool (MP excess dipakai dulu sebelum new hire)</p>
+          ${
+            avail.length
+              ? avail
+                  .slice(0, 8)
+                  .map(
+                    (s, i) =>
+                      `<div class="pick ${i === 0 && supplyRank(s, d) === 0 ? "best" : ""}"><div><b>${esc(s.nama || s.noreg)}</b> <span class="xs muted">${esc(s.noreg || "")}</span><div class="xs muted">${esc(s.source)} · ${esc(s.dept || "-")} · Labor ${esc(s.labor_type || "-")}${s.dept === d.dept ? " · " + badge("same shop", "green") : ""}</div></div><button class="btn sm primary" type="button" data-pick-supply="${esc(s.id)}">Pilih</button></div>`
+                  )
+                  .join("")
+              : '<div class="empty" style="padding:14px">Tidak ada MP tersedia di Supply Pool.</div>'
+          }
+          <p class="xs" style="margin:16px 0 6px;font-weight:600;color:var(--muted)">Atau kandidat lain</p>
+          <div class="formgrid">
+            <label class="field"><span>Sumber</span><select name="source">${opts(CAND_SOURCES, "Vokasi New Hire")}</select></label>
+            <label class="field"><span>Noreg (kalau ada)</span><input type="text" name="noreg"></label>
+            <label class="field"><span>Nama</span><input type="text" name="nama" maxlength="80"></label>
+          </div>
+          <label class="field" style="margin-top:12px"><span>Catatan</span><input type="text" name="note" maxlength="200"></label>`,
+          "Simpan kandidat",
+          async (f, picked) => {
+            let data;
+            if (picked) {
+              const s = derive().supplies.find((x) => x.id === picked);
+              data = {
+                noreg: s.noreg,
+                nama: s.nama,
+                dept: s.dept,
+                source: `Supply Pool: ${s.source}`,
+                supply_id: s.id,
+                note: f.note.value.trim(),
+              };
+            } else {
+              const noreg = f.noreg.value.trim();
+              const hit = noreg ? lastSeen(noreg) : null;
+              const nama = f.nama.value.trim() || (hit ? hit.e.nama : "");
+              if (!nama && !noreg) return toast("Isi nama atau noreg kandidat, atau pilih dari Supply Pool.", true);
+              data = { noreg, nama, dept: hit ? hit.e.dept : "", source: f.source.value, note: f.note.value.trim() };
+            }
+            if (await addEvents([["cand", d.id, data]])) {
+              closeModal();
+              toast("Kandidat tersimpan, menunggu verifikasi PAD.");
+              renderActive();
+            }
+          },
+          `Demand ${esc(d.origin)} · ${esc(d.dept || d.div)}${d.out.nama ? ` · menggantikan ${esc(d.out.nama)}` : ""}`
+        );
+      }
+      function verifyModal(d) {
+        const c = d.cand.data;
+        openModal(
+          "Verifikasi kandidat",
+          `<div class="hl" style="margin-top:0"><b>${esc(c.nama || c.noreg)}</b> <span class="xs muted">${esc(c.noreg || "")}</span><div class="xs muted">${esc(c.source)}${c.dept ? ` · dari ${esc(c.dept)}` : ""} · diusulkan ${esc(d.cand.by)}, ${fmtTs(d.cand.ts)}</div></div>
+          <p class="xs muted">Cek dulu apakah ada MP excess / under-utilized di shop itu yang seharusnya dipakai lebih dulu (Supply Pool: ${fmtN(derive().supplies.filter((s) => s.status === "available" && s.dept === d.dept).length)} tersedia di ${esc(d.dept || "department ini")}).</p>
+          <label class="field"><span>Hasil</span><select name="ok"><option value="1">Verifikasi (setuju)</option><option value="0">Tolak</option></select></label>
+          <label class="field" style="margin-top:12px"><span>Catatan</span><input type="text" name="note" maxlength="200"></label>`,
+          "Simpan",
+          async (f) => {
+            if (await addEvents([["verify", d.id, { ok: f.ok.value === "1", note: f.note.value.trim() }]])) {
+              closeModal();
+              renderActive();
+            }
+          }
+        );
+      }
+      function recvModal(d) {
+        openModal(
+          "Konfirmasi MP diterima",
+          `<p style="margin-top:0"><b>${esc(d.cand.data.nama || d.cand.data.noreg)}</b> diterima di ${esc(d.dept || d.div)}.</p><label class="field"><span>Tanggal diterima</span><input type="date" name="date" required value="${todayIso()}"></label>`,
+          "Konfirmasi",
+          async (f) => {
+            if (await addEvents([["recv", d.id, { date: f.date.value }]])) {
+              closeModal();
+              renderActive();
+            }
+          }
+        );
+      }
+      function closeDemandModal(d) {
+        openModal(
+          "Tutup demand",
+          `<label class="field"><span>Alasan</span><select name="reason">${opts(["Tidak perlu diganti", "Batal / salah input", "Lainnya"], "Tidak perlu diganti")}</select></label><label class="field" style="margin-top:12px"><span>Catatan</span><input type="text" name="note" maxlength="200"></label>`,
+          "Tutup demand",
+          async (f) => {
+            if (await addEvents([["close", d.id, { closed: true, reason: f.reason.value, note: f.note.value.trim() }]])) {
+              closeModal();
+              renderActive();
+            }
+          }
+        );
+      }
+      function exitDemandModal(x) {
+        openModal(
+          "Buka demand dari MP keluar",
+          `<p style="margin-top:0"><b>${esc(x.e.nama)}</b> (${esc(x.e.noreg)}) · ${esc(x.e.dept)} · terakhir di ZPAR ${monthLabel(x.from)}</p>
+          <div class="formgrid"><label class="field"><span>Alasan keluar</span><select name="origin">${opts(DEMAND_ORIGINS, exitSuggestion(x))}</select></label>
+          <label class="field"><span>Target hadir pengganti</span><input type="date" name="target" required value="${x.period}-01"></label></div>`,
+          "Buka demand",
+          async (f) => {
+            const e = x.e;
+            const out = {
+              noreg: e.noreg,
+              nama: e.nama,
+              status_kontrak: e.status_kontrak,
+              division: e.division,
+              dept: e.dept,
+              labor_type: e.labor_type,
+            };
+            if (await addEvents([["exit", x.key, { action: "demand", origin: f.origin.value, out, end: f.target.value }]])) {
+              closeModal();
+              renderActive();
+            }
+          }
+        );
+      }
+
+      // ------------------------------------------------------------------
+      // Supply Pool
+      // ------------------------------------------------------------------
+      function renderSupply() {
+        const D = derive();
+        let rows = D.supplies;
+        if (S.sup.status) rows = rows.filter((s) => s.status === S.sup.status);
+        const q = S.sup.q.trim().toLowerCase();
+        if (q)
+          rows = rows.filter((s) => [s.noreg, s.nama, s.dept, s.source].some((v) => v && String(v).toLowerCase().includes(q)));
+        const today = todayDate();
+        const ST = {
+          available: ["Tersedia", "green"],
+          proposed: ["Diusulkan ke demand", "amber"],
+          used: ["Sudah dipakai", "slate"],
+        };
+        $("tab-supply").innerHTML = `
+          <div class="tiles">
+            ${tile("Tersedia", fmtN(D.supplies.filter((s) => s.status === "available").length), "bisa dipakai untuk demand", "emerald", "supply")}
+            ${tile("Diusulkan", fmtN(D.supplies.filter((s) => s.status === "proposed").length), "sedang jadi kandidat", "amber", "clock")}
+            ${tile("Sudah dipakai", fmtN(D.supplies.filter((s) => s.status === "used").length), "MP diterima di demand", "blue", "check")}
+          </div>
+          ${card(
+            "Supply Pool",
+            "MP excess / under-utilized (Takt Down, Project selesai, Kaizen) yang dipakai lebih dulu sebelum membuka new hire. Muncul paling atas saat shop memilih kandidat.",
+            `<div class="ctrls"><label class="field"><span>Status</span><select id="spStatus"><option value="">Semua</option><option value="available">Tersedia</option><option value="proposed">Diusulkan</option><option value="used">Sudah dipakai</option></select></label>
+              <label class="field"><span>Cari</span><input type="search" id="spQ" placeholder="Nama / noreg / dept" value="${esc(S.sup.q)}"></label></div>
+            <div class="tw" style="margin-top:14px;max-height:640px"><table><thead><tr><th>Noreg</th><th>Nama</th><th>Department asal</th><th>Labor</th><th>Status kontrak</th><th>Sumber</th><th>Tersedia sejak</th><th class="r">Lama di pool</th><th>Status</th><th></th></tr></thead><tbody>${
+              rows.length
+                ? rows
+                    .map((s) => {
+                      const cur = s.noreg ? lastSeen(s.noreg) : null;
+                      return `<tr><td>${esc(s.noreg || "-")}</td><td>${s.noreg ? `<a href="#" data-noreg="${esc(s.noreg)}">${esc(s.nama)}</a>` : esc(s.nama)}<div class="xs muted">oleh ${esc(s.created.by)}</div></td><td>${esc(s.dept || "-")}</td><td>${esc(s.labor_type || "-")}</td><td>${cur ? esc(cur.e.status_kontrak) : "-"}</td><td>${esc(s.source)}${s.note ? `<div class="xs muted">${esc(s.note)}</div>` : ""}</td><td>${fmtDate(s.from)}</td><td class="r">${s.from ? `${Math.max(0, diffDays(today, parseIso(s.from)))} hari` : "-"}</td>
+                        <td>${badge(ST[s.status][0], ST[s.status][1])}${s.usedBy ? `<div class="xs muted">${esc(s.usedBy.dept || s.usedBy.div)} · ${esc(s.usedBy.origin)}</div>` : ""}</td>
+                        <td>${can("supply") && s.status === "available" ? `<button class="btn sm danger" type="button" data-sdel="${esc(s.id)}">Hapus</button>` : ""}</td></tr>`;
+                    })
+                    .join("")
+                : '<tr><td colspan="10" class="muted">Belum ada MP di Supply Pool.</td></tr>'
+            }</tbody></table></div>`,
+            can("supply") ? `<button class="btn primary" type="button" id="btnNewSupply">${ic("plus", 15)}Tambah MP</button>` : ""
+          )}`;
+        $("spStatus").value = S.sup.status;
+      }
+      function newSupplyModal() {
+        openModal(
+          "Tambah MP ke Supply Pool",
+          `<div class="formgrid">
+            <label class="field"><span>Noreg (dari ZPAR)</span><input type="text" name="noreg" id="supNoreg" placeholder="Ketik noreg / nama" autocomplete="off"></label>
+            <label class="field"><span>Sumber</span><select name="source">${opts(SUPPLY_SOURCES, "Takt Down")}</select></label>
+            <label class="field"><span>Tersedia mulai</span><input type="date" name="from" required value="${todayIso()}"></label>
+          </div>
+          <div id="supHits"></div>
+          <p class="xs muted" id="supPicked" style="margin:10px 0 0">Ketik noreg atau nama lalu pilih MP-nya.</p>
+          <label class="field" style="margin-top:12px"><span>Catatan</span><input type="text" name="note" maxlength="200" placeholder="mis. Takt Down Line 3, 12 Des"></label>`,
+          "Tambah",
+          async (f) => {
+            const hit = lastSeen(f.noreg.value.trim());
+            if (!hit) return toast("Noreg tidak ditemukan di ZPAR. Pilih dari hasil pencarian.", true);
+            const e = hit.e;
+            if (derive().supplies.some((s) => s.noreg === e.noreg && s.status !== "used"))
+              return toast(`${e.nama} sudah ada di Supply Pool.`, true);
+            const data = {
+              noreg: e.noreg,
+              nama: e.nama,
+              division: e.division,
+              dept: e.dept,
+              labor_type: e.labor_type,
+              source: f.source.value,
+              from: f.from.value,
+              note: f.note.value.trim(),
+            };
+            if (await addEvents([["supply", `sp|${slug(S.me.name)}|${Date.now().toString(36)}`, data]])) {
+              closeModal();
+              toast(`${e.nama} ditambahkan ke Supply Pool.`);
+              renderActive();
+            }
+          }
+        );
       }
 
       // ------------------------------------------------------------------
       // Pencarian MP
       // ------------------------------------------------------------------
-      function searchPeople(query, limit = 25) {
+      let peopleCache = null;
+      function people() {
+        if (peopleCache && peopleCache.n === S.months.length && peopleCache.p === S.months.map((m) => m.period).join())
+          return peopleCache.list;
+        const map = new Map();
+        for (const m of S.months) for (const e of m.employees) map.set(e.noreg, { e, period: m.period });
+        const last = S.months[S.months.length - 1].period;
+        const list = [...map.values()].map((x) => ({ ...x, active: x.period === last }));
+        peopleCache = { n: S.months.length, p: S.months.map((m) => m.period).join(), list };
+        return list;
+      }
+      function searchPeople(query, limit = 12) {
         const q = query.trim().toLowerCase();
         if (q.length < 2) return [];
         const scored = [];
-        for (const e of state.data.employees) {
-          const nama = e.nama.toLowerCase();
-          const noreg = e.noreg.toLowerCase();
+        for (const x of people()) {
+          const nama = x.e.nama.toLowerCase();
+          const noreg = x.e.noreg.toLowerCase();
           let s = -1;
           if (noreg === q) s = 0;
           else if (noreg.startsWith(q)) s = 1;
           else if (nama.startsWith(q)) s = 2;
           else if (nama.split(/\s+/).some((w) => w.startsWith(q))) s = 3;
           else if (nama.includes(q)) s = 4;
-          if (s >= 0) scored.push({ e, s });
+          if (s >= 0) scored.push({ x, s: s + (x.active ? 0 : 10) });
         }
         return scored
-          .sort((a, b) => a.s - b.s || a.e.nama.localeCompare(b.e.nama))
+          .sort((a, b) => a.s - b.s || a.x.e.nama.localeCompare(b.x.e.nama))
           .slice(0, limit)
-          .map((x) => x.e);
+          .map((r) => r.x);
       }
       const statusTone = (s) =>
         s === "Permanen" ? "blue" : KONTRAK_REVIEW.includes(s) ? "amber" : s === "AKTI" ? "violet" : "slate";
@@ -2056,8 +3401,8 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
             : hits.length
               ? hits
                   .map(
-                    (e) =>
-                      `<button type="button" data-noreg="${esc(e.noreg)}" class="${state.selected === e.noreg ? "on" : ""}"><span><b>${esc(e.nama)}</b><br><span class="xs muted">${esc(e.noreg)} · ${esc(e.dept || e.division)}</span></span><span class="badge ${statusTone(e.status_kontrak)}">${esc(e.status_kontrak)}</span></button>`
+                    ({ e, active, period }) =>
+                      `<button type="button" data-noreg="${esc(e.noreg)}" class="${S.selected === e.noreg ? "on" : ""}"><span><b>${esc(e.nama)}</b><br><span class="xs muted">${esc(e.noreg)} · ${esc(e.dept || e.division)}${active ? "" : ` · terakhir ${monthLabel(period)}`}</span></span>${badge(active ? e.status_kontrak : "Tidak aktif", active ? statusTone(e.status_kontrak) : "red")}</button>`
                   )
                   .join("")
               : '<div class="empty" style="padding:20px">Tidak ditemukan.</div>';
@@ -2068,18 +3413,23 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         return m < 0 ? "-" : `${Math.floor(m / 12)} th ${m % 12} bln`;
       }
       function renderProfile() {
-        const e = state.data && state.data.employees.find((x) => x.noreg === state.selected);
-        if (!e) {
+        const hit = S.selected ? lastSeen(S.selected) : null;
+        if (!hit) {
           $("profile").innerHTML = '<div class="empty">Pilih nama dari hasil pencarian untuk melihat profil MP.</div>';
           return;
         }
+        const e = hit.e;
+        const active = hit.period === S.months[S.months.length - 1].period;
         const now = todayDate();
         const tglRev = reviewDate(e);
         const rd = retirementDate(e);
         let hl = "";
-        if (tglRev) {
+        if (!active)
+          hl = `<div class="hl" style="background:var(--b-red);border-color:var(--t-rose-b)"><b style="color:var(--b-red-t)">Tidak ada di ZPAR terbaru.</b> <span class="xs muted">Terakhir muncul di ZPAR ${monthLabel(hit.period)}.</span></div>`;
+        else if (tglRev) {
           const [r] = reviewRows([e]);
-          hl = `<div class="hl"><div class="xs muted">Tgl review PKWT</div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:2px"><b style="font-size:18px;color:var(--blue-t)">${fmtDate(tglRev)}</b><span class="badge ${r.ket.c}">${r.ket.t}</span></div><div class="xs muted" style="margin-top:4px">Pengingat ${fmtDate(r.reminder)} · batas isi review ${fmtDate(r.deadline)} · sisa ${r.sisa} hari</div></div>`;
+          const res = resultOf(r.key);
+          hl = `<div class="hl"><div class="xs muted">Tgl review PKWT</div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:2px"><b style="font-size:18px;color:var(--blue-t)">${fmtDate(tglRev)}</b>${res ? badge(res.data.result, res.data.result === "Continue" ? "green" : "amber") : badge(r.ket.t, r.ket.c)}</div><div class="xs muted" style="margin-top:4px">${res ? `Diisi ${esc(res.by)}, ${fmtTs(res.ts)}` : `Pengingat ${fmtDate(r.reminder)} · batas isi review ${fmtDate(r.deadline)} · sisa ${r.sisa} hari`}</div></div>`;
         } else if (rd) {
           const d = diffDays(rd, now);
           hl = `<div class="hl"><div class="xs muted">Efektif pensiun</div><b style="font-size:18px;color:var(--blue-t)">${fmtDate(toIso(rd))}</b> <span class="xs muted">(${d >= 0 ? `${fmtN(d)} hari lagi` : "sudah lewat"})</span></div>`;
@@ -2092,11 +3442,24 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
           .map((w) => w[0])
           .join("")
           .toUpperCase();
+        const hist = S.months.map((m) => ({ m, x: byNoreg(m).get(e.noreg) })).filter((h) => h.x);
+        const D = derive();
+        const rel = [
+          ...D.demands
+            .filter((d) => d.out.noreg === e.noreg)
+            .map((d) => `Demand pengganti (${esc(d.origin)}): ${badge(DSTATUS[d.status].t, DSTATUS[d.status].c)}`),
+          ...D.demands
+            .filter((d) => d.cand && d.cand.data.noreg === e.noreg)
+            .map((d) => `Kandidat untuk demand ${esc(d.dept || d.div)}: ${badge(DSTATUS[d.status].t, DSTATUS[d.status].c)}`),
+          ...D.supplies
+            .filter((s) => s.noreg === e.noreg)
+            .map((s) => `Di Supply Pool (${esc(s.source)}) sejak ${fmtDate(s.from)}`),
+        ];
         $("profile").innerHTML = `
           <div class="prof-head">
             <div class="avatar">${esc(initials || "?")}</div>
             <div><h2 style="margin:0;font-size:18px;color:var(--ink-2)">${esc(e.nama)}</h2>
-              <div style="display:flex;gap:8px;align-items:center;margin-top:4px" class="muted">${esc(e.noreg)} <span class="badge ${statusTone(e.status_kontrak)}">${esc(e.status_kontrak)}</span>${e.labor_type ? `<span class="badge">Labor ${esc(e.labor_type)}</span>` : ""}</div></div>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap" class="muted">${esc(e.noreg)} ${badge(e.status_kontrak, statusTone(e.status_kontrak))}${e.labor_type ? badge(`Labor ${e.labor_type}`) : ""}</div></div>
           </div>
           ${hl}
           <dl class="kv">
@@ -2108,123 +3471,155 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
             ${kv("Department", esc(e.dept || "-"))}
             ${kv("Section", esc(e.section || "-"))}
             ${kv("Line", esc(e.line || "-"))}
-            ${e.group ? kv("Group", esc(e.group)) : ""}
             ${kv("Area", `${esc(e.plant || "-")}${e.pers_area ? ` <span class="xs muted">(${esc(e.pers_area)})</span>` : ""}`)}
             ${kv("Gender", e.gender === "L" ? "Laki-laki" : "Perempuan")}
             ${kv("Tgl Lahir", `${fmtDate(e.tgl_lahir)}${e.tgl_lahir ? ` <span class="xs muted">(usia ${diffYears(now, parseIso(e.tgl_lahir))} th)</span>` : ""}`)}
             ${e.pendidikan ? kv("Pendidikan", esc(e.pendidikan)) : ""}
             ${kv("Tgl Masuk", `${fmtDate(e.tgl_masuk)}${e.tgl_masuk ? ` <span class="xs muted">(masa kerja ${yearsMonths(parseIso(e.tgl_masuk), now)})</span>` : ""}`)}
           </dl>
-          <p class="xs muted" style="margin:16px 0 0">Data dari snapshot ZPAR ${state.data.period ? monthLabel(state.data.period) : "ini"}. Riwayat posisi lintas bulan hanya ada di aplikasi CAMP utama.</p>`;
+          ${rel.length ? `<h3 class="xs" style="margin:20px 0 6px;color:var(--muted)">Demand & Supply</h3><ul class="timeline">${rel.map((t) => `<li>${t}</li>`).join("")}</ul>` : ""}
+          <h3 class="xs" style="margin:20px 0 6px;color:var(--muted)">Riwayat di ZPAR (${hist.length} dari ${S.months.length} bulan termuat)</h3>
+          <div class="tw" style="max-height:300px"><table><thead><tr><th>Period</th><th>Status</th><th>Department</th><th>Section</th><th>Posisi (struktural)</th><th>Labor</th></tr></thead><tbody>${hist
+            .slice()
+            .reverse()
+            .map(({ m, x }, i, arr) => {
+              const older = arr[i + 1] && arr[i + 1].x;
+              const ch = (f) => (older && older[f] !== x[f] ? ' style="color:var(--blue-t);font-weight:600"' : "");
+              return `<tr><td>${monthLabel(m.period)}</td><td${ch("status_kontrak")}>${esc(x.status_kontrak)}</td><td${ch("dept")}>${esc(x.dept)}</td><td${ch("section")}>${esc(x.section)}</td><td${ch("posisi_struktural")}>${esc(x.posisi_struktural)}</td><td${ch("labor_type")}>${esc(x.labor_type)}</td></tr>`;
+            })
+            .join("")}</tbody></table></div>
+          <p class="xs muted" style="margin:10px 0 0">Teks biru: berubah dibanding bulan sebelumnya.</p>`;
       }
       function openProfile(noreg) {
-        state.selected = noreg;
-        const e = state.data.employees.find((x) => x.noreg === noreg);
-        if (e) $("q").value = e.noreg;
+        S.selected = noreg;
+        const x = lastSeen(noreg);
+        if (x) $("q").value = x.e.noreg;
+        closeModal();
         setTab("search");
         renderResults();
         window.scrollTo({ top: 0 });
       }
 
       // ------------------------------------------------------------------
-      // Navigasi (sidebar seperti CAMP)
+      // Navigasi & kerangka (sidebar seperti CAMP)
       // ------------------------------------------------------------------
       const NAV = [
         {
-          key: "upload",
-          label: "Upload Data",
-          icon: "upload",
-          sub: "Pilih file ZPAR untuk mulai. File hanya dibaca di perangkat ini.",
+          key: "data",
+          label: "Data",
+          icon: "folder",
+          sub: "Pilih folder CAMP Data di OneDrive. Semua orang membaca folder yang sama.",
         },
-        { key: "dash", label: "Dashboard", icon: "dash", sub: "Ringkasan demografi manpower dari file ZPAR, read-only." },
+        { key: "dash", label: "Dashboard", icon: "dash", sub: "Ringkasan demografi manpower, read-only." },
         {
           key: "pkwt",
           label: "Monitoring PKWT",
           icon: "pkwt",
-          sub: "Jadwal review Kontrak 1.1 / 1.2 / 2 dan pensiun mendatang.",
+          sub: "Jadwal review Kontrak 1.1 / 1.2 / 2, keputusan Continue / Terminate, dan pensiun mendatang.",
         },
-        { key: "search", label: "Pencarian MP", icon: "search", sub: "Cari MP berdasarkan noreg atau nama dan lihat profilnya." },
+        {
+          key: "demand",
+          label: "Demand",
+          icon: "demand",
+          sub: "Kebutuhan MP pengganti: PKWT Terminate, MP keluar, dan demand manual.",
+        },
+        {
+          key: "supply",
+          label: "Supply",
+          icon: "supply",
+          sub: "Supply Pool: MP excess yang dipakai lebih dulu sebelum new hire.",
+        },
+        {
+          key: "search",
+          label: "Pencarian MP",
+          icon: "search",
+          sub: "Cari MP berdasarkan noreg atau nama, lihat profil dan riwayatnya.",
+        },
       ];
       function renderNav() {
+        const loaded = S.months.length > 0;
+        const D = loaded ? derive() : null;
+        const counts = D ? { demand: D.active.length, supply: D.supplies.filter((s) => s.status === "available").length } : {};
         const html = NAV.map(
           (n) =>
-            `<button type="button" data-tab="${n.key}" class="${state.tab === n.key ? "on" : ""}" ${n.key !== "upload" && !state.data ? 'disabled title="Pilih file ZPAR dulu"' : ""}>${ic(n.icon)}${n.label}</button>`
+            `<button type="button" data-tab="${n.key}" class="${S.tab === n.key ? "on" : ""}" ${n.key !== "data" && !loaded ? 'disabled title="Pilih folder data dulu"' : ""}>${ic(n.icon)}${n.label}${counts[n.key] ? `<span class="cnt">${counts[n.key] > 999 ? "999+" : counts[n.key]}</span>` : ""}</button>`
         ).join("");
         document.querySelectorAll("[data-nav]").forEach((el) => (el.innerHTML = html));
       }
+      function renderChrome() {
+        renderNav();
+        const me = S.me.name
+          ? `<b style="color:var(--text)">${esc(S.me.name)}</b> ${badge(ROLES[S.me.role], ROLE_TONE[S.me.role])}`
+          : '<span class="muted">Belum mengisi nama</span>';
+        const folder = S.months.length
+          ? `<div class="file">${ic("folder", 13)} <b style="color:var(--text)">${esc(S.folderName || "folder")}</b> · ${S.writable ? "bisa menyimpan" : "lihat saja"}<br>${S.months.length} bulan ZPAR · terbaru ${monthLabel(S.months[S.months.length - 1].period)}</div>`
+          : '<div class="file">Belum ada folder data.</div>';
+        const save = S.saveErr
+          ? `<div class="savestate err">Gagal menyimpan: ${esc(S.saveErr)}</div>`
+          : S.lastSave
+            ? `<div class="savestate">Tersimpan ${fmtTs(S.lastSave)}</div>`
+            : "";
+        $("sideFoot").innerHTML = `<div>${me}</div>${folder}${save}`;
+        const showMonth = S.months.length && ["dash", "pkwt"].includes(S.tab);
+        $("headCtrls").innerHTML = S.months.length
+          ? `${
+              showMonth
+                ? `<label class="field"><span>Bulan ZPAR</span><select id="monthSel">${S.months
+                    .slice()
+                    .reverse()
+                    .map(
+                      (m) =>
+                        `<option value="${m.period}" ${m.period === month().period ? "selected" : ""}>${monthLabel(m.period)}</option>`
+                    )
+                    .join("")}</select></label>`
+                : ""
+            }<button class="btn" type="button" data-reload title="Baca ulang folder (input orang lain & file ZPAR baru)">${ic("refresh", 15)}Muat ulang</button>`
+          : "";
+      }
       function renderActive() {
-        if (state.tab === "dash") renderDash();
-        else if (state.tab === "pkwt") renderPkwt();
-        else if (state.tab === "search") renderProfile();
+        S.derived = null;
+        if (S.tab === "data") renderData();
+        else if (S.tab === "dash") renderDash();
+        else if (S.tab === "pkwt") renderPkwt();
+        else if (S.tab === "demand") renderDemand();
+        else if (S.tab === "supply") renderSupply();
+        else if (S.tab === "search") {
+          renderResults();
+          renderProfile();
+        }
+        renderChrome();
       }
       function setTab(tab) {
-        if (tab !== "upload" && !state.data) tab = "upload";
-        state.tab = tab;
+        if (tab !== "data" && !S.months.length) tab = "data";
+        S.tab = tab;
         const n = NAV.find((x) => x.key === tab);
-        $("pageTitle").textContent = n.label === "Upload Data" ? "Upload Data" : n.label;
+        $("pageTitle").textContent = n.label;
         $("pageSub").textContent = n.sub;
-        $("view-upload").classList.toggle("hidden", tab !== "upload");
-        $("view-app").classList.toggle("hidden", tab === "upload");
-        for (const t of ["dash", "pkwt", "search"]) $(`tab-${t}`).classList.toggle("hidden", t !== tab);
-        $("filterBar").classList.toggle("hidden", tab === "search");
-        $("warnings").classList.toggle("hidden", tab === "search");
-        renderNav();
+        $("view-data").classList.toggle("hidden", tab !== "data");
+        $("view-app").classList.toggle("hidden", tab === "data");
+        for (const t of ["dash", "pkwt", "demand", "supply", "search"]) $(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        $("filterBar").classList.toggle("hidden", !["dash", "pkwt"].includes(tab));
+        $("warnings").classList.toggle("hidden", !["dash", "pkwt"].includes(tab));
+        if (S.months.length) renderWarnings();
         renderActive();
       }
       function renderWarnings() {
-        const d = state.data;
+        const m = month();
+        const info = S.zparInfo.find((i) => i.periods && i.periods.includes(m.period));
+        if (!info) return ($("warnings").innerHTML = "");
         const parts = [];
-        if (d.missing.length)
+        if (info.missing && info.missing.length)
           parts.push(
-            `<b>Kolom tidak ditemukan:</b> ${d.missing.map(esc).join(", ")}. Bagian yang memakai kolom ini akan kosong.`
+            `<b>Kolom tidak ditemukan:</b> ${info.missing.map(esc).join(", ")}. Bagian yang memakai kolom ini akan kosong.`
           );
-        const sk = Object.entries(d.skipped);
-        if (sk.length)
-          parts.push(
-            `<b>${fmtN(d.totalRows - d.employees.length)} baris tidak dihitung:</b> ${sk.map(([k, v]) => `${esc(k)} (${fmtN(v)})`).join(", ")}.`
-          );
-        const w = Object.entries(d.warnings);
+        const sk = Object.entries(info.skipped || {});
+        if (sk.length) parts.push(`<b>Baris tidak dihitung:</b> ${sk.map(([k, v]) => `${esc(k)} (${fmtN(v)})`).join(", ")}.`);
+        const w = Object.entries(info.warnings || {});
         if (w.length) parts.push(`<b>Catatan data:</b> ${w.map(([k, v]) => `${esc(k)} (${fmtN(v)})`).join(", ")}.`);
-        if (d.periodCount > 1)
-          parts.push("<b>File berisi lebih dari satu Period.</b> Semua baris dihitung bersama; sebaiknya pakai file satu bulan.");
+        if (m.guessed) parts.push("<b>Kolom Period kosong:</b> bulan diambil dari tanggal file.");
         $("warnings").innerHTML = parts.length
-          ? `<details class="notice"><summary>Info pembacaan file (${parts.length})</summary><p style="margin:8px 0 0">${parts.join("<br>")}</p></details>`
+          ? `<details class="notice"><summary>Info pembacaan ${esc(info.path)} (${parts.length})</summary><p style="margin:8px 0 0">${parts.join("<br>")}</p></details>`
           : "";
-      }
-
-      async function loadFile(file) {
-        const status = $("parseStatus");
-        status.textContent = "Membaca file…";
-        status.style.color = "";
-        try {
-          if (typeof XLSX === "undefined")
-            throw new Error("Pembaca Excel (SheetJS) tidak termuat. Pakai file hasil build (lite/dist).");
-          const buf = await file.arrayBuffer();
-          await new Promise((r) => setTimeout(r, 20)); // biar "Membaca file…" sempat tampil
-          const data = parseWorkbook(buf);
-          if (!data.employees.length)
-            throw new Error(
-              `Tidak ada MP aktif yang terbaca dari ${fmtN(data.totalRows)} baris. Pastikan ini file ZPAR (kolom Noreg, Status, EG).`
-            );
-          state.data = data;
-          state.fileName = file.name;
-          state.selected = "";
-          state.pkwtMonth = "";
-          state.pkwtQ = "";
-          $("q").value = "";
-          $("results").innerHTML = "";
-          $("sideFile").innerHTML =
-            `${ic("file", 13)} <b style="color:var(--text)">${esc(file.name)}</b><br>${data.period ? `Period ${monthLabel(data.period)} · ` : ""}${fmtN(data.employees.length)} MP aktif`;
-          $("headAction").innerHTML = `<button class="btn" type="button" id="changeFile">${ic("upload", 15)}Ganti file</button>`;
-          $("fDir").value = $("fDiv").value = $("fDept").value = $("fPlant").value = $("fLabor").value = "";
-          refreshFilterOptions();
-          renderWarnings();
-          setTab("dash");
-          status.textContent = "";
-        } catch (err) {
-          status.textContent = `Gagal membaca file: ${err && err.message ? err.message : err}`;
-          status.style.color = "var(--b-red-t)";
-        }
       }
 
       // ------------------------------------------------------------------
@@ -2234,24 +3629,68 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
       document
         .querySelectorAll("[data-icon]")
         .forEach((el) => (el.outerHTML = ic(el.dataset.icon, Number(el.dataset.size) || 17)));
-      $("pickFile").addEventListener("click", () => $("fileInput").click());
-      $("fileInput").addEventListener("change", (ev) => {
-        const f = ev.target.files[0];
-        if (f) loadFile(f);
+
+      $("pickFolderRO").addEventListener("change", async (ev) => {
+        const files = [...ev.target.files];
         ev.target.value = "";
+        if (!files.length) return;
+        S.dir = null;
+        S.writable = false;
+        S.roFiles = files;
+        S.folderName = (files[0].webkitRelativePath || "").split("/")[0] || "folder";
+        S.loadErr = "";
+        await loadAll({ files });
       });
-      const drop = $("drop");
-      drop.addEventListener("dragover", (ev) => {
-        ev.preventDefault();
-        drop.classList.add("over");
+      $("addZparInput").addEventListener("change", async (ev) => {
+        const files = [...ev.target.files];
+        ev.target.value = "";
+        if (!files.length || !S.dir) return;
+        try {
+          const z = await S.dir.getDirectoryHandle("ZPAR", { create: true });
+          for (const f of files) {
+            let exists = false;
+            try {
+              await z.getFileHandle(f.name);
+              exists = true;
+            } catch {
+              /* belum ada */
+            }
+            if (exists) {
+              toast(`${f.name} sudah ada di folder ZPAR, tidak ditimpa.`, true);
+              continue;
+            }
+            const w = await (await z.getFileHandle(f.name, { create: true })).createWritable();
+            await w.write(await f.arrayBuffer());
+            await w.close();
+          }
+          await reload();
+        } catch (err) {
+          toast(`Gagal menyalin file ZPAR: ${err && err.message ? err.message : err}`, true);
+        }
       });
-      drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-      drop.addEventListener("drop", (ev) => {
-        ev.preventDefault();
-        drop.classList.remove("over");
-        const f = ev.dataTransfer.files[0];
-        if (f) loadFile(f);
+
+      const view = $("view-data");
+      view.addEventListener("input", (ev) => {
+        if (ev.target.id === "meName") {
+          S.me.name = ev.target.value.trim();
+          saveMe();
+          renderChrome();
+          const p = view.querySelector("code");
+          if (p) p.textContent = `${DATA_DIR}/${S.me.name ? myFileName() : "nama-peran.json"}`;
+        }
       });
+      view.addEventListener("change", (ev) => {
+        if (ev.target.id === "meRole") {
+          S.me.role = ev.target.value;
+          saveMe();
+          if (S.dir) S.writable = S.me.role !== "view";
+          S.myEvents = [];
+          // File milik peran baru dibaca ulang supaya tidak tertimpa.
+          if (S.dir) reload();
+          else renderActive();
+        }
+      });
+
       for (const id of ["fDir", "fDiv", "fDept", "fPlant", "fLabor"]) {
         $(id).addEventListener("change", () => {
           if (id === "fDir") $("fDiv").value = $("fDept").value = "";
@@ -2266,63 +3705,191 @@ format_cell:tn,sheet_new:nn,sheet_add_aoa:sn,sheet_add_json:Wk,sheet_add_dom:Cg,
         renderActive();
       });
 
-      // Monitoring PKWT: elemen dibuat ulang tiap render, jadi pakai event delegation.
-      const pk = $("tab-pkwt");
-      pk.addEventListener("change", (ev) => {
+      document.addEventListener("change", (ev) => {
         const t = ev.target;
-        if (t.id === "pkWindow") state.pkwtWindow = t.value;
-        else if (t.id === "pkStatus") state.pkwtStatus = t.value;
-        else if (t.id === "rtMonths") state.retireMonths = t.value;
-        else return;
-        renderPkwt();
+        const set = {
+          monthSel: () => {
+            S.sel = t.value;
+            refreshFilterOptions();
+            renderWarnings();
+          },
+          pkWindow: () => (S.pkwtWindow = t.value),
+          pkStatus: () => (S.pkwtStatus = t.value),
+          pkDec: () => (S.pkwtDec = t.value),
+          rtMonths: () => (S.retireMonths = t.value),
+          dmStatus: () => (S.dem.status = t.value),
+          dmOrigin: () => (S.dem.origin = t.value),
+          dmDiv: () => (S.dem.div = t.value),
+          exPeriod: () => (S.dem.exitPeriod = t.value),
+          spStatus: () => (S.sup.status = t.value),
+        }[t.id];
+        if (set) {
+          set();
+          renderActive();
+        }
       });
-      let pkTimer;
-      pk.addEventListener("input", (ev) => {
-        if (ev.target.id !== "pkQ") return;
-        state.pkwtQ = ev.target.value;
-        clearTimeout(pkTimer);
-        pkTimer = setTimeout(() => {
-          renderPkwt();
-          const el = $("pkQ");
-          el.focus();
-          el.setSelectionRange(el.value.length, el.value.length);
-        }, 250);
+      let typeTimer;
+      document.addEventListener("input", (ev) => {
+        const t = ev.target;
+        const field = { pkQ: (v) => (S.pkwtQ = v), dmQ: (v) => (S.dem.q = v), spQ: (v) => (S.sup.q = v) }[t.id];
+        if (field) {
+          field(t.value);
+          clearTimeout(typeTimer);
+          typeTimer = setTimeout(() => {
+            renderActive();
+            const el = $(t.id);
+            el.focus();
+            el.setSelectionRange(el.value.length, el.value.length);
+          }, 250);
+          return;
+        }
+        if (t.id === "supNoreg") {
+          const hits = searchPeople(t.value, 6).filter((x) => x.active);
+          $("supHits").innerHTML = hits
+            .map(
+              ({ e }) =>
+                `<div class="pick"><div><b>${esc(e.nama)}</b> <span class="xs muted">${esc(e.noreg)}</span><div class="xs muted">${esc(e.dept)} · ${esc(e.status_kontrak)} · Labor ${esc(e.labor_type || "-")}</div></div><button class="btn sm" type="button" data-sup-pick="${esc(e.noreg)}">Pilih</button></div>`
+            )
+            .join("");
+        }
+        if (t.id === "q") renderResults();
       });
       const pickMonth = (col) => {
-        state.pkwtMonth = state.pkwtMonth === col.dataset.month ? "" : col.dataset.month;
+        S.pkwtMonth = S.pkwtMonth === col.dataset.month ? "" : col.dataset.month;
         renderPkwt();
       };
-      pk.addEventListener("keydown", (ev) => {
-        const col = ev.target.closest(".col[data-month]");
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && $("modalRoot").innerHTML) return closeModal();
+        const col = ev.target.closest && ev.target.closest(".col[data-month]");
         if (col && (ev.key === "Enter" || ev.key === " ")) {
           ev.preventDefault();
           pickMonth(col);
         }
       });
+      document.addEventListener("submit", (ev) => {
+        if (ev.target.id !== "modalForm") return;
+        ev.preventDefault();
+        if (modalSubmit) modalSubmit(ev.target.elements, null);
+      });
       document.addEventListener("click", (ev) => {
-        const nav = ev.target.closest("[data-nav] button[data-tab]");
-        if (nav) return setTab(nav.dataset.tab);
-        if (ev.target.closest("#changeFile")) return setTab("upload");
-        const col = ev.target.closest("#tab-pkwt .col[data-month]");
-        if (col) return pickMonth(col);
-        if (ev.target.id === "pkClearMonth") {
-          state.pkwtMonth = "";
+        const t = ev.target;
+        const at = (sel) => t.closest(sel);
+        let el;
+        if ((el = at("[data-nav] button[data-tab]"))) return setTab(el.dataset.tab);
+        if (at("[data-close]") || t.id === "modalBg") return closeModal();
+        if (at("#btnPick")) return pickFolder();
+        if (at("#btnReopen")) return reopenFolder();
+        if (at("[data-reload]")) return reload();
+        if (at("#btnAddZpar")) return $("addZparInput").click();
+        if ((el = at("[data-pick-supply]"))) return modalSubmit && modalSubmit($("modalForm").elements, el.dataset.pickSupply);
+        if ((el = at("[data-sup-pick]"))) {
+          const x = lastSeen(el.dataset.supPick);
+          $("supNoreg").value = x.e.noreg;
+          $("supHits").innerHTML = "";
+          $("supPicked").innerHTML = `Dipilih: <b>${esc(x.e.nama)}</b> (${esc(x.e.noreg)}) · ${esc(x.e.dept)}`;
+          return;
+        }
+        if ((el = at("#tab-pkwt .col[data-month]"))) return pickMonth(el);
+        if (t.id === "pkClearMonth") {
+          S.pkwtMonth = "";
           return renderPkwt();
         }
-        const a = ev.target.closest("a[data-noreg]");
-        if (a) {
-          ev.preventDefault();
-          return openProfile(a.dataset.noreg);
+        if ((el = at("[data-rev]"))) {
+          const key = el.dataset.key;
+          const result = el.dataset.rev;
+          if (result === "Terminate") {
+            const e = byNoreg(month()).get(key.split("|")[0]);
+            return openModal(
+              "Terminate kontrak?",
+              `<p style="margin-top:0"><b>${esc(e ? e.nama : key)}</b> · ${esc(e ? e.status_kontrak : "")} · tgl review ${fmtDate(key.split("|")[1])}.</p><p class="muted" style="margin-bottom:0">Demand pengganti otomatis dibuka dengan target hadir ${fmtDate(toIso(addBusinessDays(parseIso(key.split("|")[1]), -10)))} (H-10 hari kerja).</p>`,
+              "Ya, Terminate",
+              async () => {
+                closeModal();
+                await setReview(key, "Terminate");
+              }
+            );
+          }
+          return setReview(key, result);
         }
-        const r = ev.target.closest("#results button[data-noreg]");
-        if (r) {
-          state.selected = r.dataset.noreg;
+        if ((el = at("[data-exit]"))) {
+          const x = exitsAll().find((y) => y.key === el.dataset.key);
+          if (!x) return;
+          if (el.dataset.exit === "demand") return exitDemandModal(x);
+          return addEvents([["exit", x.key, { action: "skip" }]]).then((ok) => ok && renderActive());
+        }
+        if (t.id === "exSkipAll") {
+          const D = derive();
+          const per = $("exPeriod").value;
+          const list = exitsAll().filter((x) => x.period === per && !D.exitsHandled.has(x.key) && !isTerminated(D, x.e));
+          return openModal(
+            "Tandai tidak perlu diganti?",
+            `<p style="margin:0">${fmtN(list.length)} MP keluar di ${monthLabel(per)} akan ditandai tidak perlu diganti.</p>`,
+            "Tandai semua",
+            async () => {
+              if (await addEvents(list.map((x) => ["exit", x.key, { action: "skip" }]))) {
+                closeModal();
+                renderActive();
+              }
+            }
+          );
+        }
+        if (t.id === "btnNewDemand" || at("#btnNewDemand")) return newDemandModal();
+        if (t.id === "btnNewSupply" || at("#btnNewSupply")) return newSupplyModal();
+        if ((el = at("[data-dact]"))) {
+          const d = derive().demands.find((x) => x.id === el.dataset.id);
+          if (!d) return;
+          const a = el.dataset.dact;
+          if (a === "cand") return candModal(d);
+          if (a === "verify") return verifyModal(d);
+          if (a === "recv") return recvModal(d);
+          if (a === "close") return closeDemandModal(d);
+          if (a === "reopen") return addEvents([["close", d.id, { closed: false }]]).then((ok) => ok && renderActive());
+        }
+        if ((el = at("[data-hist]"))) {
+          S.expanded = S.expanded === el.dataset.hist ? "" : el.dataset.hist;
+          return renderDemand();
+        }
+        if ((el = at("[data-sdel]"))) {
+          const s = derive().supplies.find((x) => x.id === el.dataset.sdel);
+          return openModal(
+            "Hapus dari Supply Pool?",
+            `<p style="margin:0"><b>${esc(s.nama)}</b> (${esc(s.source)}) dihapus dari Supply Pool.</p>`,
+            "Hapus",
+            async () => {
+              if (await addEvents([["supplyDel", s.id, {}]])) {
+                closeModal();
+                renderActive();
+              }
+            }
+          );
+        }
+        if ((el = at("a[data-noreg]"))) {
+          ev.preventDefault();
+          return openProfile(el.dataset.noreg);
+        }
+        if ((el = at("#results button[data-noreg]"))) {
+          S.selected = el.dataset.noreg;
           renderResults();
           renderProfile();
         }
       });
-      $("q").addEventListener("input", renderResults);
-      setTab("upload");
+
+      // Mulai: buka lagi folder terakhir kalau izinnya masih ada.
+      window.CAMP = { useDirectory };
+      (async () => {
+        setTab("data");
+        const h = await idbGet("kv", "dir");
+        if (h && typeof h.queryPermission === "function") {
+          S.savedHandle = h;
+          try {
+            if ((S.me.name || S.me.role === "view") && (await h.queryPermission({ mode: "readwrite" })) === "granted")
+              return useDirectory(h, true);
+          } catch {
+            /* izin perlu diminta lagi */
+          }
+        }
+        renderData();
+      })();
     </script>
   </body>
 </html>

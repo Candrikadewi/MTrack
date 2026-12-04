@@ -1,55 +1,94 @@
 # CAMP Lite
 
-Versi ringan CAMP dalam **satu file HTML**, dengan tampilan yang sama seperti aplikasi CAMP (sidebar, card, stat tile, tabel, badge) — tanpa server, tanpa login, tanpa Supabase.
-File siap pakai: [`dist/CAMP-Lite.html`](dist/CAMP-Lite.html) (± 580 KB, sudah termasuk
-pembaca Excel SheetJS, jadi jalan tanpa internet).
+Versi ringan CAMP dalam **satu file HTML** dengan tampilan yang sama seperti aplikasi CAMP. Tidak butuh
+server, login, atau Supabase. Datanya disimpan di **folder OneDrive / SharePoint yang di-sync**, sehingga
+HTML ini berfungsi seperti penampil (mirip Power BI) sekaligus tempat input.
 
-## Isi
+File siap pakai: [`dist/CAMP-Lite.html`](dist/CAMP-Lite.html) (± 650 KB). File ini sudah berisi
+pembaca Excel SheetJS, jadi bisa jalan tanpa internet.
 
-1. **Dashboard Demografi** — total MP, rasio Permanen : Kontrak, gender, rata-rata usia,
-   komposisi status kontrak / labor type / posisi struktural / area, tabel per unit organisasi,
-   dan proyeksi Age Movement (pensiun 55, efektif tgl 1 bulan berikutnya, hanya Permanen).
-2. **Monitoring Kontrak PKWT** — jadwal review Kontrak 1.1 / 1.2 / 2 per bulan (klik batang
-   untuk daftar bulan itu), daftar review dengan tanggal pengingat (H-40 hari kerja), batas
-   isi review (H-30 hari kerja) dan sisa hari, plus daftar pensiun mendatang.
-3. **Pencarian MP** — cari noreg / nama, lihat profil (organisasi, usia, masa kerja, tgl
-   review atau tgl pensiun). Klik nama di tabel mana pun untuk membuka profilnya.
+## Menu
 
-Filter Directorat → Division → Department, Area dan Labor Type berlaku untuk tab 1 dan 2.
-Aturan bisnisnya sama dengan aplikasi utama (`lib/parseFile.ts`, `lib/engine/compute.ts`,
-`lib/engine/dashboard.ts`): hanya EG Active yang dihitung, status dan Pers Area dinormalisasi
-dengan cara yang sama.
+1. **Dashboard Demografi**: total MP, Permanen : Kontrak, gender, usia, komposisi per status /
+   labor type / posisi / area, pergerakan MP dibanding bulan sebelumnya (masuk, keluar, mutasi),
+   tabel per unit, dan proyeksi pensiun (55 tahun, efektif tgl 1 bulan berikutnya, khusus Permanen).
+2. **Monitoring Kontrak PKWT**: jadwal review Kontrak 1.1 / 1.2 / 2, pengingat H-40 hari kerja,
+   batas isi H-30 hari kerja, dan **keputusan Continue / Terminate** (diisi HR).
+3. **Demand**: kebutuhan MP pengganti yang berasal dari tiga sumber:
+   - PKWT yang di-Terminate,
+   - MP keluar (terdeteksi otomatis dari selisih ZPAR antar bulan),
+   - input manual.
+
+   Alurnya: Open → Kandidat diusulkan → Verifikasi PAD → Diterima → Selesai. Demand yang sudah
+   lewat target hadir ditandai *Terlambat*.
+4. **Supply**: pool kandidat dari karyawan di ZPAR. Status *tersedia / diusulkan / terpakai*
+   dihitung otomatis dari demand.
+5. **Pencarian MP**: cari noreg / nama di semua bulan ZPAR, lalu lihat profil beserta riwayat
+   lintas bulan.
+
+Aturan bisnisnya sama dengan aplikasi utama (`lib/parseFile.ts`, `lib/engine/*`).
+
+## Struktur folder
+
+Buat satu folder di SharePoint/OneDrive, misalnya `CAMP Data`, lalu bagikan ke tim:
+
+```
+CAMP Data/
+├─ CAMP-Lite.html          (boleh juga ditaruh di tempat lain)
+├─ ZPAR/
+│  ├─ Zpar_2026-10.xlsx    1 file per bulan (maks. 24 bulan terbaru dibaca)
+│  └─ Zpar_2026-11.xlsx
+└─ CAMP-Lite-data/         dibuat otomatis
+   ├─ andi-hr.json         input milik Andi (HR)
+   └─ budi-pad.json        input milik Budi (PAD)
+```
+
+- **Setiap pengguna hanya menulis ke file miliknya sendiri** (`<nama>-<peran>.json`), jadi
+  tidak ada yang saling menimpa. Saat dibuka, semua file dibaca dan digabung. Salinan konflik
+  OneDrive (`... -LAPTOP.json`) juga ikut dibaca.
+- Bulan ZPAR diambil dari isi kolom tanggal di file, bukan dari nama file. Admin bisa menambah
+  ZPAR lewat tombol di aplikasi (file otomatis disalin ke `ZPAR/`) atau dengan langsung menaruh
+  file di folder itu.
+- Hasil parsing ZPAR di-cache di browser (IndexedDB), jadi pembukaan berikutnya lebih cepat.
 
 ## Cara pakai
 
-Buka file, pilih / tarik file ZPAR (.xlsx, .xls, .csv). Data dibaca di browser saja — tidak
-dikirim ke mana pun dan **tidak disimpan**: setelah halaman ditutup, pilih file lagi.
+1. Di SharePoint, klik **Add shortcut to My files** (atau **Sync**) pada folder `CAMP Data`
+   supaya folder muncul di File Explorer laptop.
+2. Buka `CAMP-Lite.html` dengan **Microsoft Edge atau Google Chrome** di laptop.
+3. Isi nama dan peran, lalu klik **Pilih folder CAMP Data** dan izinkan akses *edit*. Browser
+   akan mengingat folder itu. Pada pembukaan berikutnya cukup klik sekali untuk memberi izin lagi.
 
-Yang **tidak** ada di versi lite: keputusan Continue/Terminate, Demand/Supply, Vokasi,
-Project/Takt, Handover, dan riwayat lintas bulan. Semua itu tetap di aplikasi CAMP utama.
+| Peran   | Bisa                                                                       |
+| ------- | -------------------------------------------------------------------------- |
+| HR      | Keputusan review PKWT, buka demand (dari Terminate / MP keluar / manual)   |
+| Shop    | Usulkan kandidat, konfirmasi kandidat diterima, kelola supply              |
+| PAD     | Buat demand, usulkan & verifikasi kandidat, kelola supply                  |
+| Admin   | Semua, termasuk menambah file ZPAR                                         |
+| Lihat   | Hanya melihat                                                              |
 
-## Menaruh di SharePoint
+Peran dipilih sendiri oleh pengguna, jadi ini **bukan kontrol keamanan**. Hak tulis yang
+sebenarnya mengikuti izin folder di SharePoint. Setiap input tercatat dengan nama dan waktu
+(lihat *Riwayat* di tabel demand).
 
-SharePoint Online, secara default, **tidak menampilkan** file `.html` dari document library —
-file akan ter-download, bukan terbuka di browser (kebijakan keamanan Microsoft untuk custom
-script). Pilihan yang berjalan:
+**Mode lihat saja**: di Firefox/Safari, di HP, atau saat HTML dibuka di dalam halaman lain
+(iframe), folder dibaca lewat dialog pilih folder biasa. Semua data tampil, tetapi input
+tidak bisa disimpan.
 
-- **Simpan di document library / OneDrive, buka setelah di-download** (paling mudah, selalu
-  bisa). Pengguna klik *Download*, lalu buka file dari folder Downloads di Edge/Chrome.
-  Sync folder SharePoint ke OneDrive di laptop juga bisa: file dibuka langsung dari folder itu.
-- **Tampil langsung di halaman SharePoint** hanya bisa kalau admin SharePoint mengizinkan
-  custom script di site tersebut, atau file di-host di domain yang diizinkan untuk web part
-  *Embed*. Ini keputusan admin IT, bukan setelan file.
+## Batasan
 
-Saat memperbarui, cukup upload ulang `CAMP-Lite.html` dengan nama yang sama supaya
-SharePoint menyimpan riwayat versinya.
+- Perubahan dari orang lain baru terlihat setelah OneDrive selesai sync dan pengguna menekan
+  **Muat ulang**. Tidak real-time.
+- Hanya untuk Edge/Chrome di desktop (butuh File System Access API).
+- SharePoint Online tidak menampilkan file `.html` langsung di browser; file akan ter-download.
+  Karena itu, buka file dari folder yang di-sync.
 
 ## Mengubah & membuat ulang
 
-Edit `camp-lite.src.html` (HTML + CSS + JavaScript biasa, tanpa framework), lalu:
+Edit `camp-lite.src.html` (HTML + CSS + JavaScript biasa, tanpa framework), lalu jalankan:
 
 ```
 npm run build:lite
 ```
 
-Hasilnya `dist/CAMP-Lite.html` (SheetJS dari `node_modules/xlsx` disisipkan ke dalamnya).
+Hasilnya `dist/CAMP-Lite.html`, dengan SheetJS dari `node_modules/xlsx` disisipkan ke dalamnya.
