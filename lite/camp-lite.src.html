@@ -1,0 +1,1522 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CAMP Lite: Manpower Planning</title>
+    <!--
+      CAMP Lite: satu file HTML mandiri, tanpa server, tanpa login.
+      Data ZPAR dibaca di browser dan TIDAK dikirim ke mana pun, juga tidak
+      disimpan: menutup / me-refresh halaman menghapusnya.
+      Sumber: lite/camp-lite.src.html. File siap pakai dibuat dengan
+      `npm run build:lite` (menyisipkan SheetJS supaya jalan tanpa internet).
+    -->
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --card: #ffffff;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #64748b;
+        --soft: #f1f5f9;
+        --accent: #2563eb;
+        --accent-soft: #dbeafe;
+        --brand: #f0a93b;
+        --c1: #2563eb;
+        --c2: #0d9488;
+        --c3: #d97706;
+        --c4: #7c3aed;
+        --red: #dc2626;
+        --red-soft: #fee2e2;
+        --orange: #c2410c;
+        --orange-soft: #ffedd5;
+        --amber-soft: #fef3c7;
+        --green: #15803d;
+        --green-soft: #dcfce7;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1120;
+          --card: #111a2e;
+          --border: #1e293b;
+          --text: #e2e8f0;
+          --muted: #94a3b8;
+          --soft: #16213a;
+          --accent: #60a5fa;
+          --accent-soft: #1e3a5f;
+          --c1: #60a5fa;
+          --c2: #2dd4bf;
+          --c3: #fbbf24;
+          --c4: #a78bfa;
+          --red: #f87171;
+          --red-soft: #3b1518;
+          --orange: #fb923c;
+          --orange-soft: #3a2010;
+          --amber-soft: #3a2e10;
+          --green: #4ade80;
+          --green-soft: #0f2e1b;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.45 "Segoe UI",
+          system-ui,
+          -apple-system,
+          Arial,
+          sans-serif;
+      }
+      .wrap {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 20px 16px 48px;
+      }
+      header.top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .mark {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: #0f172a;
+        display: grid;
+        place-items: center;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 0 0 10px;
+      }
+      h3 {
+        font-size: 13px;
+        margin: 0 0 8px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .small {
+        font-size: 12px;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+      }
+      .grid {
+        display: grid;
+        gap: 14px;
+      }
+      .g2 {
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      }
+      .tiles {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      }
+      .tile .label {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .tile .value {
+        font-size: 26px;
+        font-weight: 700;
+        margin-top: 2px;
+      }
+      .tile .sub {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .stack > * + * {
+        margin-top: 14px;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      .btn {
+        border: 1px solid var(--border);
+        background: var(--card);
+        border-radius: 10px;
+        padding: 7px 12px;
+        cursor: pointer;
+      }
+      .btn:hover {
+        background: var(--soft);
+      }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      select,
+      input[type="search"],
+      input[type="text"] {
+        border: 1px solid var(--border);
+        background: var(--card);
+        border-radius: 10px;
+        padding: 7px 10px;
+        min-width: 0;
+      }
+      label.field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .filters {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        align-items: end;
+      }
+      .sticky {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        padding: 10px 0;
+        background: var(--bg);
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        background: var(--soft);
+        border-radius: 12px;
+        padding: 4px;
+        margin-bottom: 14px;
+        overflow-x: auto;
+      }
+      .tabs button {
+        flex: 1;
+        border: 0;
+        background: transparent;
+        padding: 8px 12px;
+        border-radius: 9px;
+        cursor: pointer;
+        white-space: nowrap;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .tabs button.on {
+        background: var(--card);
+        color: var(--text);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      }
+      .drop {
+        border: 2px dashed var(--border);
+        border-radius: 16px;
+        padding: 40px 20px;
+        text-align: center;
+        background: var(--card);
+      }
+      .drop.over {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .bars .row {
+        display: grid;
+        grid-template-columns: minmax(90px, 160px) 1fr 110px;
+        gap: 10px;
+        align-items: center;
+        padding: 3px 0;
+      }
+      .bars .name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .bar {
+        height: 12px;
+        background: var(--soft);
+        border-radius: 6px;
+        overflow: hidden;
+        display: flex;
+      }
+      .bar > span {
+        display: block;
+        height: 100%;
+      }
+      .bars .val {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .ratio {
+        height: 18px;
+        border-radius: 9px;
+        overflow: hidden;
+        display: flex;
+        background: var(--soft);
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .dot {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 3px;
+        margin-right: 5px;
+        vertical-align: -1px;
+      }
+      .cols {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        height: 180px;
+        padding-top: 18px;
+      }
+      .cols .col {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        height: 100%;
+        justify-content: flex-end;
+        cursor: pointer;
+      }
+      .cols .col .stackbar {
+        display: flex;
+        flex-direction: column-reverse;
+        border-radius: 6px 6px 0 0;
+        overflow: hidden;
+      }
+      .cols .col .cap {
+        text-align: center;
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        margin-bottom: 2px;
+      }
+      .cols .col.sel .stackbar {
+        outline: 2px solid var(--text);
+      }
+      .colx {
+        display: flex;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .colx span {
+        flex: 1;
+        min-width: 0;
+        text-align: center;
+        font-size: 11px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .tablewrap {
+        overflow: auto;
+        max-height: 560px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th,
+      td {
+        padding: 7px 10px;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+      }
+      th {
+        position: sticky;
+        top: 0;
+        background: var(--soft);
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+        z-index: 1;
+      }
+      td.r,
+      th.r {
+        text-align: right;
+      }
+      tbody tr:hover {
+        background: var(--soft);
+      }
+      .badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--soft);
+        color: var(--muted);
+      }
+      .b-red {
+        background: var(--red-soft);
+        color: var(--red);
+      }
+      .b-orange {
+        background: var(--orange-soft);
+        color: var(--orange);
+      }
+      .b-amber {
+        background: var(--amber-soft);
+        color: var(--orange);
+      }
+      .b-green {
+        background: var(--green-soft);
+        color: var(--green);
+      }
+      .b-blue {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      .notice {
+        border-radius: 10px;
+        padding: 10px 12px;
+        background: var(--amber-soft);
+        font-size: 13px;
+      }
+      .results button {
+        display: flex;
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+        text-align: left;
+        border: 0;
+        border-bottom: 1px solid var(--border);
+        background: transparent;
+        padding: 9px 4px;
+        cursor: pointer;
+      }
+      .results button:hover,
+      .results button.on {
+        background: var(--soft);
+      }
+      dl.kv {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 6px 16px;
+        margin: 0;
+      }
+      dl.kv dt {
+        color: var(--muted);
+      }
+      dl.kv dd {
+        margin: 0;
+      }
+      details > summary {
+        cursor: pointer;
+        color: var(--accent);
+        font-size: 12px;
+      }
+      .hidden {
+        display: none !important;
+      }
+      .row-flex {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: end;
+      }
+      .spacer {
+        flex: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div class="brand">
+          <div class="mark">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+              <circle
+                cx="12"
+                cy="12"
+                r="8"
+                stroke="#f0a93b"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-dasharray="40.5 9.8"
+                transform="rotate(45 12 12)"
+              />
+            </svg>
+          </div>
+          <div>
+            <h1>CAMP Lite</h1>
+            <div class="small muted" id="subtitle">Centralized Access for Manpower Planning, versi ringan</div>
+          </div>
+        </div>
+        <div class="row-flex hidden" id="fileInfo">
+          <span class="small muted" id="fileLabel"></span>
+          <button class="btn" id="changeFile" type="button">Ganti file</button>
+        </div>
+      </header>
+
+      <!-- Upload -->
+      <section id="uploadView">
+        <div class="drop" id="drop">
+          <h2>Pilih file ZPAR</h2>
+          <p class="muted">Format .xlsx, .xls, atau .csv (export ZPAR bulanan). Tarik file ke sini atau klik tombol di bawah.</p>
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden" />
+          <button class="btn primary" id="pickFile" type="button">Pilih file</button>
+          <p class="small muted" style="margin-top: 16px">
+            File dibaca di komputer ini saja: tidak di-upload ke server mana pun dan hilang saat halaman ditutup.
+          </p>
+          <p class="small" id="parseStatus"></p>
+        </div>
+      </section>
+
+      <!-- App -->
+      <section id="appView" class="hidden">
+        <div id="warnings"></div>
+        <nav class="tabs" role="tablist">
+          <button type="button" data-tab="dash" class="on">Dashboard Demografi</button>
+          <button type="button" data-tab="pkwt">Monitoring Kontrak PKWT</button>
+          <button type="button" data-tab="search">Pencarian MP</button>
+        </nav>
+
+        <div class="sticky" id="filterBar">
+          <div class="card filters">
+            <label class="field">Directorat<select id="fDir"></select></label>
+            <label class="field">Division<select id="fDiv"></select></label>
+            <label class="field">Department<select id="fDept"></select></label>
+            <label class="field">Area<select id="fPlant"></select></label>
+            <label class="field">Labor Type<select id="fLabor"></select></label>
+            <button class="btn" id="resetFilter" type="button">Reset filter</button>
+          </div>
+        </div>
+
+        <div id="tab-dash" class="stack"></div>
+        <div id="tab-pkwt" class="stack hidden"></div>
+        <div id="tab-search" class="stack hidden">
+          <div class="grid g2">
+            <div class="card">
+              <h2>Cari MP</h2>
+              <input
+                type="search"
+                id="q"
+                placeholder="Ketik noreg atau nama (min. 2 huruf)"
+                style="width: 100%"
+                autocomplete="off"
+              />
+              <p class="small muted">Mencari di seluruh data file ini (tidak terpengaruh filter).</p>
+              <div class="results" id="results"></div>
+            </div>
+            <div class="card" id="profile">
+              <p class="muted">Pilih nama dari hasil pencarian untuk melihat profilnya.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- SHEETJS -->
+
+    <script>
+      "use strict";
+
+      // ------------------------------------------------------------------
+      // Konstanta & aturan bisnis (sama dengan aplikasi CAMP, lib/types.ts
+      // dan lib/engine/*.ts)
+      // ------------------------------------------------------------------
+      const KONTRAK_REVIEW = ["Kontrak 1.1", "Kontrak 1.2", "Kontrak 2"];
+      const STATUS_ORDER = [
+        "Permanen",
+        "Kontrak 1.1",
+        "Kontrak 1.2",
+        "Kontrak 2",
+        "AKTI",
+        "Kontrak Profesi",
+        "Prolongation",
+        "Expatriate",
+        "Incoming ICT",
+        "Outgoing ICT",
+      ];
+      const LABOR_TYPES = ["A", "B1", "B2", "B3", "B4", "C1", "C2", "D", "E1", "E2", "F", "T"];
+      const PLANTS = ["Vehicle Plant", "Unit KRW Plant", "Unit STR Plant", "Head Office"];
+      const POSISI_GROUPS = [
+        { match: "department head", label: "DpH" },
+        { match: "master", label: "Master" },
+        { match: "senior officer", label: "SO" },
+        { match: "section head", label: "SH" },
+        { match: "staff", label: "Staff" },
+        { match: "group leader", label: "GL" },
+        { match: "team leader", label: "TL" },
+        { match: "group expert", label: "GX" },
+        { match: "team expert", label: "TX" },
+        { match: "team member", label: "TM" },
+      ];
+      const AGE_BUCKETS = ["<20", "21-30", "31-40", "41-50", "51-54", "55"];
+      const MONTHS_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      const STATUS_COLORS = { "Kontrak 1.1": "var(--c1)", "Kontrak 1.2": "var(--c2)", "Kontrak 2": "var(--c3)" };
+
+      /** Kontrak Profesi, Prolongation, Expatriate, ICT dihitung Permanen;
+       * hanya Kontrak 1.1/1.2/2 dan AKTI yang dihitung Kontrak. */
+      const isPermanenGroup = (s) => s !== "AKTI" && !KONTRAK_REVIEW.includes(s);
+
+      // ------------------------------------------------------------------
+      // Tanggal (lokal, tanpa library)
+      // ------------------------------------------------------------------
+      const pad = (n) => String(n).padStart(2, "0");
+      const toIso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const parseIso = (s) => {
+        const [y, m, d] = s.split("-").map(Number);
+        return new Date(y, m - 1, d);
+      };
+      const todayDate = () => new Date(new Date().toDateString());
+      function addMonths(date, n) {
+        const day = date.getDate();
+        const t = new Date(date.getFullYear(), date.getMonth() + n, 1);
+        const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+        t.setDate(Math.min(day, last));
+        return t;
+      }
+      function addDays(date, n) {
+        const r = new Date(date);
+        r.setDate(r.getDate() + n);
+        return r;
+      }
+      const isWeekend = (d) => d.getDay() === 0 || d.getDay() === 6;
+      /** Sama dengan date-fns addBusinessDays (Senin–Jumat). */
+      function addBusinessDays(date, amount) {
+        const d = new Date(date);
+        const startedOnWeekend = isWeekend(d);
+        const sign = amount < 0 ? -1 : 1;
+        d.setDate(d.getDate() + Math.trunc(amount / 5) * 7);
+        let rest = Math.abs(amount % 5);
+        while (rest > 0) {
+          d.setDate(d.getDate() + sign);
+          if (!isWeekend(d)) rest--;
+        }
+        if (startedOnWeekend && isWeekend(d) && amount !== 0) {
+          if (d.getDay() === 6) d.setDate(d.getDate() + (sign < 0 ? 2 : -1));
+          if (d.getDay() === 0) d.setDate(d.getDate() + (sign < 0 ? 1 : -2));
+        }
+        return d;
+      }
+      function diffDays(a, b) {
+        return Math.round(
+          (Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 864e5
+        );
+      }
+      function diffYears(later, earlier) {
+        let y = later.getFullYear() - earlier.getFullYear();
+        if (
+          later.getMonth() < earlier.getMonth() ||
+          (later.getMonth() === earlier.getMonth() && later.getDate() < earlier.getDate())
+        )
+          y--;
+        return y;
+      }
+      function fmtDate(iso) {
+        if (!iso) return "-";
+        const d = parseIso(iso);
+        return `${pad(d.getDate())} ${MONTHS_ID[d.getMonth()]} ${d.getFullYear()}`;
+      }
+      const monthLabel = (ym) => `${MONTHS_ID[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+      const monthShort = (ym) => `${MONTHS_ID[Number(ym.slice(5, 7)) - 1]} ${ym.slice(2, 4)}`;
+
+      /** Review PKWT: tgl masuk + 24 bulan − 1 hari (Kontrak 1.1/1.2) atau + 36 bulan − 1 hari (Kontrak 2). */
+      function reviewDate(e) {
+        if (!KONTRAK_REVIEW.includes(e.status_kontrak) || !e.tgl_masuk) return "";
+        return toIso(addDays(addMonths(parseIso(e.tgl_masuk), e.status_kontrak === "Kontrak 2" ? 36 : 24), -1));
+      }
+      /** Pengingat muncul H-40 hari kerja; batas isi review H-30 hari kerja sebelum tgl review. */
+      const reviewReminder = (tgl) => toIso(addBusinessDays(parseIso(tgl), -40));
+      const reviewDeadline = (tgl) => toIso(addBusinessDays(parseIso(tgl), -30));
+      /** Pensiun usia 55, efektif tgl 1 bulan setelah ulang tahun ke-55, hanya status Permanen. */
+      function retirementDate(e) {
+        if (e.status_kontrak !== "Permanen" || !e.tgl_lahir) return null;
+        const d55 = addMonths(parseIso(e.tgl_lahir), 55 * 12);
+        return new Date(d55.getFullYear(), d55.getMonth() + 1, 1);
+      }
+      function ageBucket(age) {
+        if (age <= 20) return "<20";
+        if (age <= 30) return "21-30";
+        if (age <= 40) return "31-40";
+        if (age <= 50) return "41-50";
+        if (age <= 54) return "51-54";
+        return "55";
+      }
+
+      // ------------------------------------------------------------------
+      // Membaca file ZPAR (sama dengan lib/parseFile.ts)
+      // ------------------------------------------------------------------
+      const normHeader = (s) =>
+        String(s)
+          .replace(/﻿/g, "")
+          .trim()
+          .toLowerCase()
+          .replace(/[\s()]+/g, "");
+      const ALIASES = {
+        noreg: ["noreg", "no reg", "nik", "employee id", "emp id"],
+        nama: ["nama", "name", "nama lengkap", "employee name"],
+        status: ["status kontrak", "status_kontrak", "contract status", "status"],
+        eg: ["eg", "employee group", "employment group"],
+        laborType: ["labor type", "labor_type", "tipe tenaga kerja"],
+        tglMasuk: ["tgl masuk", "tanggal masuk", "hire date", "joining date", "tmt"],
+        tglLahir: ["tgl lahir", "tanggal lahir", "birth date", "dob"],
+        gender: ["gender", "jk", "jenis kelamin", "sex"],
+        persArea: ["pers area", "personnel area", "pers. area", "area kerja", "area"],
+        directorat: ["directorat", "direktorat", "directorate"],
+        division: ["division", "divisi"],
+        dept: ["department", "dept", "departemen"],
+        section: ["section", "seksi"],
+        line: ["line"],
+        group: ["group"],
+        posisiStruktural: ["posisi (struktural)", "posisi struktural", "jabatan struktural", "structural position"],
+        posisi: ["posisi", "jabatan", "position"],
+        esg: ["esg"],
+        pendidikan: ["tingkat pendidikan", "pendidikan"],
+        period: ["period", "periode"],
+      };
+      const REQUIRED = [
+        "noreg",
+        "nama",
+        "status",
+        "eg",
+        "laborType",
+        "tglMasuk",
+        "tglLahir",
+        "gender",
+        "persArea",
+        "directorat",
+        "division",
+        "dept",
+        "posisiStruktural",
+      ];
+      const REQUIRED_LABEL = {
+        noreg: "Noreg",
+        nama: "Nama",
+        status: "Status",
+        eg: "EG",
+        laborType: "Labor Type",
+        tglMasuk: "Tgl Masuk",
+        tglLahir: "Tgl Lahir",
+        gender: "Gender",
+        persArea: "Pers Area",
+        directorat: "Directorat",
+        division: "Division",
+        dept: "Department",
+        posisiStruktural: "Posisi (struktural)",
+      };
+
+      function isoFromParts(y, m, d) {
+        if (m < 1 || m > 12 || d < 1 || d > 31) return "";
+        const date = new Date(y, m - 1, d);
+        return date.getMonth() !== m - 1 ? "" : toIso(date);
+      }
+      /** ZPAR: dd/mm/yyyy (hari dulu), ISO yyyy-mm-dd, atau sel tanggal Excel. */
+      function toIsoDate(v) {
+        if (!v) return "";
+        if (v instanceof Date) return isNaN(v.getTime()) ? "" : toIso(v);
+        const s = String(v).trim();
+        let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (m) return isoFromParts(+m[1], +m[2], +m[3]);
+        m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+        if (m) return isoFromParts(+m[3], +m[2], +m[1]);
+        return "";
+      }
+      function toPeriodKey(raw) {
+        const s = String(raw).trim();
+        let m = s.match(/^(\d{1,2})[./-](\d{4})$/);
+        if (m) return `${m[2]}-${m[1].padStart(2, "0")}`;
+        m = s.match(/^(\d{4})[./-](\d{1,2})$/);
+        if (m) return `${m[1]}-${m[2].padStart(2, "0")}`;
+        return "";
+      }
+      function normStatus(raw) {
+        const s = String(raw).toLowerCase().replace(/\s+/g, " ").trim();
+        if (!s) return null;
+        if (s.includes("perman")) return "Permanen";
+        if (s.includes("akti")) return "AKTI";
+        if (s.includes("profesi")) return "Kontrak Profesi";
+        if (s.includes("prolong")) return "Prolongation";
+        if (s.includes("expat")) return "Expatriate";
+        if (s.includes("ict")) return s.includes("outgoing") ? "Outgoing ICT" : "Incoming ICT";
+        if (s.includes("1.1") || s.includes("1,1")) return "Kontrak 1.1";
+        if (s.includes("1.2") || s.includes("1,2")) return "Kontrak 1.2";
+        if (s.includes("2")) return "Kontrak 2";
+        if (s.includes("kontrak") || s.includes("pkwt")) return "Kontrak 1.1";
+        return null;
+      }
+      function normGender(raw) {
+        const s = String(raw).toLowerCase().trim();
+        return s === "p" || /^(perempuan|wanita|female|f)/.test(s) ? "P" : "L";
+      }
+      /** Vehicle = Karawang 1 & 2, Unit KRW = Karawang 3, Unit STR = Sunter 1 & 2, lainnya Head Office. */
+      function plantOf(persArea) {
+        const s = String(persArea).toLowerCase().replace(/[#.]/g, " ").replace(/\s+/g, " ").trim();
+        if (!s) return "";
+        const has = (...n) => n.some((x) => s.includes(x));
+        if (has("karawang 1", "karawang1", "krw 1", "krw1", "karawang 2", "karawang2", "krw 2", "krw2")) return "Vehicle Plant";
+        if (has("karawang 3", "karawang3", "krw 3", "krw3")) return "Unit KRW Plant";
+        if (has("sunter 1", "sunter1", "str 1", "str1", "sunter 2", "sunter2", "str 2", "str2")) return "Unit STR Plant";
+        return "Head Office";
+      }
+
+      function parseWorkbook(buf) {
+        const wb = XLSX.read(buf, { type: "array", cellDates: true, raw: true });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+        const headers = (XLSX.utils.sheet_to_json(sheet, { header: 1, blankrows: false })[0] || [])
+          .map((h) => String(h ?? "").trim())
+          .filter(Boolean);
+        const present = new Set(headers.map(normHeader));
+        // Kolom → key baris asli, sekali saja (bukan per baris).
+        const colKey = {};
+        for (const [field, aliases] of Object.entries(ALIASES)) {
+          for (const a of aliases) {
+            const key = headers.find((h) => normHeader(h) === normHeader(a));
+            if (key !== undefined) {
+              colKey[field] = key;
+              break;
+            }
+          }
+        }
+        const missing = REQUIRED.filter((f) => !ALIASES[f].some((a) => present.has(normHeader(a)))).map((f) => REQUIRED_LABEL[f]);
+        const get = (row, field) => {
+          const k = colKey[field];
+          if (k === undefined) return "";
+          // sheet_to_json memakai header persis seperti di file (bisa ada spasi di akhir)
+          let v = row[k];
+          if (v === undefined) {
+            const alt = Object.keys(row).find((rk) => normHeader(rk) === normHeader(k));
+            v = alt !== undefined ? row[alt] : "";
+          }
+          if (v instanceof Date) return isNaN(v.getTime()) ? "" : toIso(v);
+          return v === null || v === undefined ? "" : String(v);
+        };
+
+        const employees = [];
+        const skipped = {};
+        const warnings = {};
+        const periods = {};
+        const skip = (r) => (skipped[r] = (skipped[r] || 0) + 1);
+        const warn = (r) => (warnings[r] = (warnings[r] || 0) + 1);
+        const thisYear = new Date().getFullYear();
+        for (const row of rows) {
+          const eg = get(row, "eg").trim().toLowerCase();
+          if (eg && eg !== "active" && eg !== "a") {
+            skip("EG tidak aktif");
+            continue;
+          }
+          const statusRaw = get(row, "status");
+          const status = normStatus(statusRaw);
+          if (!status) {
+            skip(statusRaw ? `Status tidak dikenali ("${statusRaw.trim()}")` : "Status kosong");
+            continue;
+          }
+          const noreg = get(row, "noreg").trim();
+          if (!noreg) {
+            skip("Noreg kosong");
+            continue;
+          }
+          const tmRaw = get(row, "tglMasuk");
+          const tgl_masuk = toIsoDate(tmRaw);
+          if (tmRaw && !tgl_masuk) warn("Tgl Masuk tidak terbaca");
+          const tlRaw = get(row, "tglLahir");
+          const tgl_lahir = toIsoDate(tlRaw);
+          if (tlRaw && !tgl_lahir) warn("Tgl Lahir tidak terbaca");
+          else if (tgl_lahir && thisYear - Number(tgl_lahir.slice(0, 4)) < 17) warn("Tgl Lahir tidak wajar (usia di bawah 17)");
+          const persArea = get(row, "persArea").trim();
+          const plant = plantOf(persArea);
+          if (!plant) warn("Pers Area kosong");
+          const period = toPeriodKey(get(row, "period"));
+          if (period) periods[period] = (periods[period] || 0) + 1;
+          employees.push({
+            noreg,
+            nama: get(row, "nama").trim(),
+            labor_type: get(row, "laborType").trim().toUpperCase(),
+            tgl_masuk,
+            status_kontrak: status,
+            directorat: get(row, "directorat").trim(),
+            division: get(row, "division").trim(),
+            dept: get(row, "dept").trim(),
+            section: get(row, "section").trim(),
+            line: get(row, "line").trim(),
+            group: get(row, "group").trim(),
+            tgl_lahir,
+            gender: normGender(get(row, "gender")),
+            pers_area: persArea,
+            plant,
+            posisi_struktural: get(row, "posisiStruktural").trim(),
+            posisi: get(row, "posisi").trim(),
+            esg: get(row, "esg").trim(),
+            pendidikan: get(row, "pendidikan").trim(),
+          });
+        }
+        const period = Object.entries(periods).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+        return {
+          employees,
+          totalRows: rows.length,
+          skipped,
+          warnings,
+          missing,
+          period,
+          periodCount: Object.keys(periods).length,
+        };
+      }
+
+      // ------------------------------------------------------------------
+      // State & util tampilan
+      // ------------------------------------------------------------------
+      const state = {
+        data: null,
+        fileName: "",
+        tab: "dash",
+        pkwtMonth: "",
+        pkwtWindow: "3",
+        pkwtStatus: "",
+        pkwtQ: "",
+        retireMonths: "12",
+        selected: "",
+      };
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) =>
+        String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+      const fmtN = (n) => n.toLocaleString("id-ID");
+      const pct = (a, b) => (b ? `${((a / b) * 100).toFixed(1).replace(".", ",")}%` : "0%");
+      const uniq = (arr) => Array.from(new Set(arr.filter(Boolean))).sort((a, b) => a.localeCompare(b));
+      function countBy(items, keyOf) {
+        const m = new Map();
+        for (const it of items) {
+          const k = keyOf(it);
+          m.set(k, (m.get(k) || 0) + 1);
+        }
+        return m;
+      }
+      function barList(rows, color = "var(--c1)") {
+        const max = Math.max(1, ...rows.map((r) => r.count));
+        const total = rows.reduce((a, r) => a + r.count, 0);
+        if (!rows.length) return '<p class="muted small">Tidak ada data.</p>';
+        return `<div class="bars">${rows
+          .map(
+            (r) => `<div class="row"><span class="name" title="${esc(r.label)}">${esc(r.label)}</span>
+              <div class="bar"><span style="width:${(r.count / max) * 100}%;background:${r.color || color}"></span></div>
+              <span class="val">${fmtN(r.count)} <span class="muted small">${pct(r.count, total)}</span></span></div>`
+          )
+          .join("")}</div>`;
+      }
+      const tile = (label, value, sub = "", color = "") =>
+        `<div class="card tile"><div class="label">${esc(label)}</div><div class="value num" ${color ? `style="color:${color}"` : ""}>${value}</div><div class="sub">${sub}</div></div>`;
+
+      // ------------------------------------------------------------------
+      // Filter organisasi (berlaku untuk Dashboard & Monitoring PKWT)
+      // ------------------------------------------------------------------
+      function fillSelect(sel, values, label, keep) {
+        const cur = keep ?? sel.value;
+        sel.innerHTML =
+          `<option value="">Semua ${esc(label)}</option>` + values.map((v) => `<option>${esc(v)}</option>`).join("");
+        sel.value = values.includes(cur) ? cur : "";
+      }
+      function refreshFilterOptions() {
+        const all = state.data.employees;
+        fillSelect($("fDir"), uniq(all.map((e) => e.directorat)), "Directorat");
+        const d1 = $("fDir").value ? all.filter((e) => e.directorat === $("fDir").value) : all;
+        fillSelect($("fDiv"), uniq(d1.map((e) => e.division)), "Division");
+        const d2 = $("fDiv").value ? d1.filter((e) => e.division === $("fDiv").value) : d1;
+        fillSelect($("fDept"), uniq(d2.map((e) => e.dept)), "Department");
+        fillSelect(
+          $("fPlant"),
+          PLANTS.filter((p) => all.some((e) => e.plant === p)),
+          "Area"
+        );
+        const labors = uniq(all.map((e) => e.labor_type));
+        fillSelect(
+          $("fLabor"),
+          [...LABOR_TYPES.filter((l) => labors.includes(l)), ...labors.filter((l) => !LABOR_TYPES.includes(l))],
+          "Labor Type"
+        );
+      }
+      function filtered() {
+        const f = {
+          dir: $("fDir").value,
+          div: $("fDiv").value,
+          dept: $("fDept").value,
+          plant: $("fPlant").value,
+          labor: $("fLabor").value,
+        };
+        return state.data.employees.filter(
+          (e) =>
+            (!f.dir || e.directorat === f.dir) &&
+            (!f.div || e.division === f.div) &&
+            (!f.dept || e.dept === f.dept) &&
+            (!f.plant || e.plant === f.plant) &&
+            (!f.labor || e.labor_type === f.labor)
+        );
+      }
+
+      // ------------------------------------------------------------------
+      // Dashboard Demografi
+      // ------------------------------------------------------------------
+      function ageForecast(emps) {
+        const now = todayDate();
+        const y = now.getFullYear();
+        const cps = [{ key: "Saat Ini", date: now }];
+        for (let i = 0; i <= 5; i++) cps.push({ key: `Akhir ${y + i}`, date: new Date(y + i, 11, 31, 23, 59, 59) });
+        let prev = new Set();
+        return cps.map(({ key, date }) => {
+          const buckets = Object.fromEntries(AGE_BUCKETS.map((b) => [b, 0]));
+          const retired = new Set();
+          const baru = [];
+          for (const e of emps) {
+            if (!e.tgl_lahir) continue;
+            const rd = retirementDate(e);
+            if (rd && date >= rd) {
+              retired.add(e.noreg);
+              if (!prev.has(e.noreg)) baru.push({ e, rd });
+            } else buckets[ageBucket(diffYears(date, parseIso(e.tgl_lahir)))]++;
+          }
+          prev = retired;
+          return { key, buckets, total: Object.values(buckets).reduce((a, b) => a + b, 0), retired: retired.size, baru };
+        });
+      }
+
+      function renderDash() {
+        const emps = filtered();
+        const total = emps.length;
+        const perm = emps.filter((e) => isPermanenGroup(e.status_kontrak)).length;
+        const kont = total - perm;
+        const L = emps.filter((e) => e.gender === "L").length;
+        const now = todayDate();
+        const ages = emps.filter((e) => e.tgl_lahir).map((e) => diffYears(now, parseIso(e.tgl_lahir)));
+        const avgAge = ages.length ? (ages.reduce((a, b) => a + b, 0) / ages.length).toFixed(1).replace(".", ",") : "-";
+
+        const statusCounts = countBy(emps, (e) => e.status_kontrak);
+        const statusRows = STATUS_ORDER.filter((s) => statusCounts.get(s)).map((s) => ({
+          label: s,
+          count: statusCounts.get(s),
+          color: isPermanenGroup(s) ? "var(--c1)" : "var(--c3)",
+        }));
+        const laborCounts = countBy(emps, (e) => (LABOR_TYPES.includes(e.labor_type) ? e.labor_type : "Other"));
+        const laborRows = [...LABOR_TYPES, "Other"]
+          .filter((l) => laborCounts.get(l))
+          .map((l) => ({ label: l, count: laborCounts.get(l) }));
+        const posRows = POSISI_GROUPS.map((g) => ({
+          label: g.label,
+          count: emps.filter((e) => e.posisi_struktural.toLowerCase().includes(g.match)).length,
+        })).filter((r) => r.count);
+        const plantCounts = countBy(emps, (e) => e.plant || "(Pers Area kosong)");
+        const plantRows = [...PLANTS, "(Pers Area kosong)"]
+          .filter((p) => plantCounts.get(p))
+          .map((p) => ({ label: p, count: plantCounts.get(p) }));
+
+        // Breakdown per unit: level di bawah filter yang sedang aktif.
+        const level = $("fDept").value ? "section" : $("fDiv").value ? "dept" : $("fDir").value ? "division" : "directorat";
+        const levelLabel = { directorat: "Directorat", division: "Division", dept: "Department", section: "Section" }[level];
+        const units = new Map();
+        for (const e of emps) {
+          const k = e[level] || "(kosong)";
+          const u = units.get(k) || { total: 0, perm: 0, kont: 0, L: 0, P: 0 };
+          u.total++;
+          isPermanenGroup(e.status_kontrak) ? u.perm++ : u.kont++;
+          e.gender === "L" ? u.L++ : u.P++;
+          units.set(k, u);
+        }
+        const unitRows = [...units.entries()].sort((a, b) => b[1].total - a[1].total);
+
+        const fc = ageForecast(emps);
+        const fcMax = Math.max(1, ...fc.flatMap((c) => AGE_BUCKETS.map((b) => c.buckets[b])));
+
+        $("tab-dash").innerHTML = `
+          <div class="tiles">
+            ${tile("Total Manpower", fmtN(total), `L: ${fmtN(L)} · P: ${fmtN(total - L)}`, "var(--accent)")}
+            ${tile("Permanen", fmtN(perm), `${pct(perm, total)} dari total`)}
+            ${tile("Kontrak (PKWT + AKTI)", fmtN(kont), `${pct(kont, total)} dari total`)}
+            ${tile("Rata-rata usia", avgAge, "tahun")}
+            ${tile("Pensiun 12 bln ke depan", fmtN(upcomingRetirees(emps, 12).length), "Permanen, usia 55")}
+          </div>
+          <div class="card">
+            <h2>Rasio Permanen : Kontrak</h2>
+            <div class="ratio"><span style="width:${total ? (perm / total) * 100 : 0}%;background:var(--c1)"></span><span style="width:${total ? (kont / total) * 100 : 0}%;background:var(--c3)"></span></div>
+            <div class="legend"><span><i class="dot" style="background:var(--c1)"></i>Permanen ${fmtN(perm)} (${pct(perm, total)})</span><span><i class="dot" style="background:var(--c3)"></i>Kontrak ${fmtN(kont)} (${pct(kont, total)})</span></div>
+            <p class="small muted" style="margin:8px 0 0">Kontrak Profesi, Prolongation, Expatriate dan ICT dihitung Permanen; hanya Kontrak 1.1/1.2/2 dan AKTI yang dihitung Kontrak.</p>
+          </div>
+          <div class="grid g2">
+            <div class="card"><h2>Komposisi Status Kontrak</h2>${barList(statusRows)}</div>
+            <div class="card"><h2>Komposisi Labor Type</h2>${barList(laborRows, "var(--c2)")}</div>
+            <div class="card"><h2>Breakdown Posisi (Struktural)</h2>${barList(posRows, "var(--c4)")}</div>
+            <div class="card"><h2>Per Area</h2>${barList(plantRows, "var(--c1)")}</div>
+          </div>
+          <div class="card">
+            <h2>Per ${levelLabel}</h2>
+            <div class="tablewrap" style="max-height:420px"><table>
+              <thead><tr><th>${levelLabel}</th><th class="r">Total</th><th class="r">Permanen</th><th class="r">Kontrak</th><th class="r">% Kontrak</th><th class="r">L</th><th class="r">P</th></tr></thead>
+              <tbody>${unitRows
+                .map(
+                  ([k, u]) =>
+                    `<tr><td>${esc(k)}</td><td class="r num"><b>${fmtN(u.total)}</b></td><td class="r num">${fmtN(u.perm)}</td><td class="r num">${fmtN(u.kont)}</td><td class="r num">${pct(u.kont, u.total)}</td><td class="r num">${fmtN(u.L)}</td><td class="r num">${fmtN(u.P)}</td></tr>`
+                )
+                .join("")}</tbody>
+            </table></div>
+          </div>
+          <div class="card">
+            <h2>Age Movement (proyeksi)</h2>
+            <p class="small muted" style="margin-top:-4px">Asumsi: tidak ada pengganti (backfill) dan tidak ada MP baru. Pensiun usia 55, efektif tanggal 1 bulan setelah ulang tahun ke-55, hanya untuk status Permanen. MP non-Permanen tetap dihitung di kelompok usianya.</p>
+            <div class="tablewrap"><table>
+              <thead><tr><th>Titik waktu</th>${AGE_BUCKETS.map((b) => `<th class="r">${b === "55" ? "55+" : b}</th>`).join("")}<th class="r">Total aktif</th><th class="r">Pensiun (kumulatif)</th><th>Pensiun tahun itu</th></tr></thead>
+              <tbody>${fc
+                .map(
+                  (c, i) => `<tr>
+                    <td><b>${esc(c.key)}</b></td>
+                    ${AGE_BUCKETS.map((b) => `<td class="r num" style="background:color-mix(in srgb, var(--c1) ${Math.round((c.buckets[b] / fcMax) * 35)}%, transparent)">${fmtN(c.buckets[b])}</td>`).join("")}
+                    <td class="r num"><b>${fmtN(c.total)}</b></td>
+                    <td class="r num">${fmtN(c.retired)}</td>
+                    <td>${
+                      i === 0 || !c.baru.length
+                        ? '<span class="muted">-</span>'
+                        : `<details><summary>${fmtN(c.baru.length)} orang</summary><div class="small" style="white-space:normal;max-width:420px;max-height:200px;overflow:auto">${c.baru
+                            .sort((a, b) => a.rd - b.rd)
+                            .map(
+                              (x) => `${esc(MONTHS_ID[x.rd.getMonth()])}: ${esc(x.e.nama)} (${esc(x.e.noreg)}) · ${esc(x.e.dept)}`
+                            )
+                            .join("<br>")}</div></details>`
+                    }</td></tr>`
+                )
+                .join("")}</tbody>
+            </table></div>
+          </div>`;
+      }
+
+      // ------------------------------------------------------------------
+      // Monitoring Kontrak PKWT
+      // ------------------------------------------------------------------
+      function reviewRows(emps) {
+        const now = todayDate();
+        const out = [];
+        for (const e of emps) {
+          const tgl = reviewDate(e);
+          if (!tgl) continue;
+          const reminder = reviewReminder(tgl);
+          const deadline = reviewDeadline(tgl);
+          const sisa = diffDays(parseIso(tgl), now);
+          let ket;
+          if (sisa < 0) ket = { t: "Lewat tgl review", c: "b-red", rank: 0 };
+          else if (diffDays(parseIso(deadline), now) < 0) ket = { t: "Batas isi review lewat", c: "b-orange", rank: 1 };
+          else if (diffDays(parseIso(reminder), now) <= 0) ket = { t: "Waktunya review", c: "b-amber", rank: 2 };
+          else ket = { t: "Mendatang", c: "b-green", rank: 3 };
+          out.push({ e, tgl, reminder, deadline, sisa, ket });
+        }
+        return out.sort((a, b) => a.tgl.localeCompare(b.tgl));
+      }
+      function upcomingRetirees(emps, months) {
+        const now = todayDate();
+        const until = addMonths(now, months);
+        const out = [];
+        for (const e of emps) {
+          const rd = retirementDate(e);
+          if (rd && rd > new Date(now.getFullYear(), now.getMonth(), 1) && rd <= until) out.push({ e, rd });
+        }
+        return out.sort((a, b) => a.rd - b.rd);
+      }
+
+      function renderPkwt() {
+        const emps = filtered();
+        const kontrakEmps = emps.filter((e) => KONTRAK_REVIEW.includes(e.status_kontrak));
+        const noTgl = kontrakEmps.filter((e) => !e.tgl_masuk).length;
+        const all = reviewRows(kontrakEmps);
+        const now = todayDate();
+        const thisMonth = toIso(now).slice(0, 7);
+
+        // Grafik: 3 bulan ke belakang s/d 12 bulan ke depan, per bulan tgl review.
+        const months = [];
+        for (let i = -3; i <= 12; i++)
+          months.push(toIso(addMonths(new Date(now.getFullYear(), now.getMonth(), 1), i)).slice(0, 7));
+        const byMonth = new Map(months.map((m) => [m, { "Kontrak 1.1": 0, "Kontrak 1.2": 0, "Kontrak 2": 0 }]));
+        for (const r of all) {
+          const m = byMonth.get(r.tgl.slice(0, 7));
+          if (m) m[r.e.status_kontrak]++;
+        }
+        const maxM = Math.max(1, ...[...byMonth.values()].map((v) => v["Kontrak 1.1"] + v["Kontrak 1.2"] + v["Kontrak 2"]));
+
+        const overdue = all.filter((r) => r.sisa < 0).length;
+        const actionable = all.filter((r) => r.ket.rank <= 2 && r.sisa >= 0).length;
+        const inMonth = all.filter((r) => r.tgl.slice(0, 7) === thisMonth).length;
+        const next3 = all.filter((r) => r.sisa >= 0 && parseIso(r.tgl) <= addMonths(now, 3)).length;
+
+        // Tabel
+        let rows = all;
+        if (state.pkwtMonth) rows = rows.filter((r) => r.tgl.slice(0, 7) === state.pkwtMonth);
+        else if (state.pkwtWindow !== "all") {
+          // Yang sudah lewat: 90 hari terakhir saja; yang mendatang: s/d akhir rentang.
+          const until =
+            state.pkwtWindow === "0"
+              ? new Date(now.getFullYear(), now.getMonth() + 1, 0)
+              : addMonths(now, Number(state.pkwtWindow));
+          rows = rows.filter((r) => (r.sisa < 0 ? r.sisa >= -90 : parseIso(r.tgl) <= until));
+        }
+        if (state.pkwtStatus) rows = rows.filter((r) => r.e.status_kontrak === state.pkwtStatus);
+        const q = state.pkwtQ.trim().toLowerCase();
+        if (q) rows = rows.filter((r) => r.e.noreg.toLowerCase().includes(q) || r.e.nama.toLowerCase().includes(q));
+        const LIMIT = 1000;
+
+        const retire = upcomingRetirees(emps, Number(state.retireMonths));
+
+        $("tab-pkwt").innerHTML = `
+          <div class="tiles">
+            ${tile("MP Kontrak 1.1 / 1.2 / 2", fmtN(kontrakEmps.length), noTgl ? `${fmtN(noTgl)} tanpa Tgl Masuk (tidak ada tgl review)` : "masuk siklus review PKWT")}
+            ${tile("Lewat tgl review", fmtN(overdue), "tgl review sudah lewat", overdue ? "var(--red)" : "")}
+            ${tile("Perlu direview sekarang", fmtN(actionable), "pengingat H-40 hari kerja sudah muncul", actionable ? "var(--orange)" : "")}
+            ${tile(`Review bulan ini`, fmtN(inMonth), monthLabel(thisMonth))}
+            ${tile("Review 3 bulan ke depan", fmtN(next3), "termasuk bulan ini")}
+          </div>
+          <div class="card">
+            <h2>Jadwal Review PKWT per Bulan</h2>
+            <p class="small muted" style="margin-top:-4px">Tgl review = Tgl Masuk + 24 bulan − 1 hari (Kontrak 1.1/1.2) atau + 36 bulan − 1 hari (Kontrak 2). Klik batang untuk melihat daftar bulan itu.</p>
+            <div class="cols">${months
+              .map((m) => {
+                const v = byMonth.get(m);
+                const sum = v["Kontrak 1.1"] + v["Kontrak 1.2"] + v["Kontrak 2"];
+                return `<div class="col ${state.pkwtMonth === m ? "sel" : ""}" data-month="${m}" title="${monthLabel(m)}: ${sum}">
+                  <div class="cap">${sum || ""}</div>
+                  <div class="stackbar" style="height:${(sum / maxM) * 100}%">${KONTRAK_REVIEW.map((s) => (v[s] ? `<span style="flex:${v[s]};background:${STATUS_COLORS[s]};min-height:2px"></span>` : "")).join("")}</div>
+                </div>`;
+              })
+              .join("")}</div>
+            <div class="colx">${months.map((m) => `<span style="${m === thisMonth ? "color:var(--text);font-weight:700" : ""}">${monthShort(m)}</span>`).join("")}</div>
+            <div class="legend">${KONTRAK_REVIEW.map((s) => `<span><i class="dot" style="background:${STATUS_COLORS[s]}"></i>${s}</span>`).join("")}</div>
+          </div>
+          <div class="card">
+            <div class="row-flex" style="margin-bottom:10px">
+              <h2 style="margin:0">Daftar Review PKWT</h2><span class="spacer"></span>
+              ${
+                state.pkwtMonth
+                  ? `<span class="badge b-blue">Bulan ${monthLabel(state.pkwtMonth)}</span><button class="btn" type="button" id="pkClearMonth">Lepas pilihan bulan</button>`
+                  : `<label class="field">Rentang<select id="pkWindow">
+                      <option value="0">Lewat + bulan ini</option><option value="3">Lewat + 3 bulan ke depan</option><option value="6">Lewat + 6 bulan ke depan</option><option value="12">Lewat + 12 bulan ke depan</option><option value="all">Semua</option></select></label>`
+              }
+              <label class="field">Status<select id="pkStatus"><option value="">Semua</option>${KONTRAK_REVIEW.map((s) => `<option>${s}</option>`).join("")}</select></label>
+              <label class="field">Cari<input type="search" id="pkQ" placeholder="Noreg / nama" value="${esc(state.pkwtQ)}"></label>
+            </div>
+            <p class="small muted" style="margin-top:0">${fmtN(rows.length)} MP${rows.length > LIMIT ? `, ditampilkan ${fmtN(LIMIT)} pertama` : ""}. "Lewat tgl review" yang sudah lebih dari 90 hari hanya muncul di rentang "Semua" atau saat memilih bulannya. Keputusan Continue/Terminate tetap diisi di aplikasi CAMP utama.</p>
+            <div class="tablewrap"><table>
+              <thead><tr><th>Noreg</th><th>Nama</th><th>Status</th><th>Division</th><th>Department</th><th>Labor</th><th>Tgl Masuk</th><th>Pengingat</th><th>Batas isi review</th><th>Tgl Review</th><th class="r">Sisa hari</th><th>Keterangan</th></tr></thead>
+              <tbody>${
+                rows.length
+                  ? rows
+                      .slice(0, LIMIT)
+                      .map(
+                        (r) =>
+                          `<tr><td class="num">${esc(r.e.noreg)}</td><td><a href="#" data-noreg="${esc(r.e.noreg)}">${esc(r.e.nama)}</a></td><td>${esc(r.e.status_kontrak)}</td><td>${esc(r.e.division)}</td><td>${esc(r.e.dept)}</td><td>${esc(r.e.labor_type)}</td><td class="num">${fmtDate(r.e.tgl_masuk)}</td><td class="num">${fmtDate(r.reminder)}</td><td class="num">${fmtDate(r.deadline)}</td><td class="num"><b>${fmtDate(r.tgl)}</b></td><td class="r num">${r.sisa}</td><td><span class="badge ${r.ket.c}">${r.ket.t}</span></td></tr>`
+                      )
+                      .join("")
+                  : '<tr><td colspan="12" class="muted">Tidak ada review pada rentang ini.</td></tr>'
+              }</tbody>
+            </table></div>
+          </div>
+          <div class="card">
+            <div class="row-flex" style="margin-bottom:10px">
+              <h2 style="margin:0">Pensiun Mendatang</h2><span class="spacer"></span>
+              <label class="field">Rentang<select id="rtMonths"><option value="6">6 bulan</option><option value="12">12 bulan</option><option value="24">24 bulan</option><option value="60">5 tahun</option></select></label>
+            </div>
+            <p class="small muted" style="margin-top:0">${fmtN(retire.length)} MP Permanen. Efektif tanggal 1 bulan setelah ulang tahun ke-55.</p>
+            <div class="tablewrap" style="max-height:420px"><table>
+              <thead><tr><th>Noreg</th><th>Nama</th><th>Division</th><th>Department</th><th>Posisi (struktural)</th><th>Tgl Lahir</th><th>Efektif pensiun</th><th class="r">Sisa hari</th></tr></thead>
+              <tbody>${
+                retire.length
+                  ? retire
+                      .map(
+                        ({ e, rd }) =>
+                          `<tr><td class="num">${esc(e.noreg)}</td><td><a href="#" data-noreg="${esc(e.noreg)}">${esc(e.nama)}</a></td><td>${esc(e.division)}</td><td>${esc(e.dept)}</td><td>${esc(e.posisi_struktural)}</td><td class="num">${fmtDate(e.tgl_lahir)}</td><td class="num"><b>${fmtDate(toIso(rd))}</b></td><td class="r num">${diffDays(rd, now)}</td></tr>`
+                      )
+                      .join("")
+                  : '<tr><td colspan="8" class="muted">Tidak ada.</td></tr>'
+              }</tbody>
+            </table></div>
+          </div>`;
+
+        if ($("pkWindow")) $("pkWindow").value = state.pkwtWindow;
+        $("pkStatus").value = state.pkwtStatus;
+        $("rtMonths").value = state.retireMonths;
+      }
+
+      // ------------------------------------------------------------------
+      // Pencarian MP
+      // ------------------------------------------------------------------
+      function searchPeople(query, limit = 25) {
+        const q = query.trim().toLowerCase();
+        if (q.length < 2) return [];
+        const scored = [];
+        for (const e of state.data.employees) {
+          const nama = e.nama.toLowerCase();
+          const noreg = e.noreg.toLowerCase();
+          let s = -1;
+          if (noreg === q) s = 0;
+          else if (noreg.startsWith(q)) s = 1;
+          else if (nama.startsWith(q)) s = 2;
+          else if (nama.split(/\s+/).some((w) => w.startsWith(q))) s = 3;
+          else if (nama.includes(q)) s = 4;
+          if (s >= 0) scored.push({ e, s });
+        }
+        return scored
+          .sort((a, b) => a.s - b.s || a.e.nama.localeCompare(b.e.nama))
+          .slice(0, limit)
+          .map((x) => x.e);
+      }
+      function renderResults() {
+        const q = $("q").value;
+        const hits = searchPeople(q);
+        $("results").innerHTML =
+          q.trim().length < 2
+            ? ""
+            : hits.length
+              ? hits
+                  .map(
+                    (e) =>
+                      `<button type="button" data-noreg="${esc(e.noreg)}" class="${state.selected === e.noreg ? "on" : ""}"><span><b>${esc(e.nama)}</b><br><span class="small muted">${esc(e.noreg)} · ${esc(e.dept || e.division)}</span></span><span class="badge">${esc(e.status_kontrak)}</span></button>`
+                  )
+                  .join("")
+              : '<p class="muted">Tidak ditemukan.</p>';
+      }
+      function yearsMonths(from, to) {
+        let m = (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth();
+        if (to.getDate() < from.getDate()) m--;
+        if (m < 0) return "-";
+        return `${Math.floor(m / 12)} th ${m % 12} bln`;
+      }
+      function renderProfile() {
+        const e = state.data.employees.find((x) => x.noreg === state.selected);
+        if (!e) {
+          $("profile").innerHTML = '<p class="muted">Pilih nama dari hasil pencarian untuk melihat profilnya.</p>';
+          return;
+        }
+        const now = todayDate();
+        const tglRev = reviewDate(e);
+        const rd = retirementDate(e);
+        let kontrakInfo = "";
+        if (tglRev) {
+          const [r] = reviewRows([e]);
+          kontrakInfo = `<dt>Tgl review PKWT</dt><dd><b>${fmtDate(tglRev)}</b> <span class="badge ${r.ket.c}">${r.ket.t}</span><br><span class="small muted">Pengingat ${fmtDate(r.reminder)} · batas isi review ${fmtDate(r.deadline)} · sisa ${r.sisa} hari</span></dd>`;
+        } else if (rd) {
+          kontrakInfo = `<dt>Efektif pensiun</dt><dd><b>${fmtDate(toIso(rd))}</b> <span class="small muted">(${diffDays(rd, now) >= 0 ? `${fmtN(diffDays(rd, now))} hari lagi` : "sudah lewat"})</span></dd>`;
+        }
+        $("profile").innerHTML = `
+          <h2>${esc(e.nama)}</h2>
+          <p class="muted" style="margin-top:-6px">${esc(e.noreg)} · <span class="badge ${isPermanenGroup(e.status_kontrak) ? "b-blue" : "b-amber"}">${esc(e.status_kontrak)}</span></p>
+          <dl class="kv">
+            <dt>Posisi (struktural)</dt><dd>${esc(e.posisi_struktural || "-")}</dd>
+            ${e.posisi ? `<dt>Posisi</dt><dd>${esc(e.posisi)}</dd>` : ""}
+            <dt>Labor Type</dt><dd>${esc(e.labor_type || "-")}</dd>
+            ${e.esg ? `<dt>ESG</dt><dd>${esc(e.esg)}</dd>` : ""}
+            <dt>Directorat</dt><dd>${esc(e.directorat || "-")}</dd>
+            <dt>Division</dt><dd>${esc(e.division || "-")}</dd>
+            <dt>Department</dt><dd>${esc(e.dept || "-")}</dd>
+            <dt>Section</dt><dd>${esc(e.section || "-")}</dd>
+            <dt>Line</dt><dd>${esc(e.line || "-")}</dd>
+            ${e.group ? `<dt>Group</dt><dd>${esc(e.group)}</dd>` : ""}
+            <dt>Area</dt><dd>${esc(e.plant || "-")}${e.pers_area ? ` <span class="muted small">(${esc(e.pers_area)})</span>` : ""}</dd>
+            <dt>Gender</dt><dd>${e.gender === "L" ? "Laki-laki" : "Perempuan"}</dd>
+            <dt>Tgl Lahir</dt><dd>${fmtDate(e.tgl_lahir)}${e.tgl_lahir ? ` <span class="muted small">(usia ${diffYears(now, parseIso(e.tgl_lahir))} th)</span>` : ""}</dd>
+            ${e.pendidikan ? `<dt>Pendidikan</dt><dd>${esc(e.pendidikan)}</dd>` : ""}
+            <dt>Tgl Masuk</dt><dd>${fmtDate(e.tgl_masuk)}${e.tgl_masuk ? ` <span class="muted small">(masa kerja ${yearsMonths(parseIso(e.tgl_masuk), now)})</span>` : ""}</dd>
+            ${kontrakInfo}
+          </dl>
+          <p class="small muted" style="margin-bottom:0">Data dari snapshot ZPAR ${state.data.period ? monthLabel(state.data.period) : "ini"}. Riwayat posisi lintas bulan hanya ada di aplikasi CAMP utama.</p>`;
+      }
+      function openProfile(noreg) {
+        state.selected = noreg;
+        const e = state.data.employees.find((x) => x.noreg === noreg);
+        if (e && !$("q").value) $("q").value = e.noreg;
+        setTab("search");
+        renderResults();
+        renderProfile();
+        window.scrollTo({ top: 0 });
+      }
+
+      // ------------------------------------------------------------------
+      // Alur halaman
+      // ------------------------------------------------------------------
+      function renderActive() {
+        if (state.tab === "dash") renderDash();
+        else if (state.tab === "pkwt") renderPkwt();
+      }
+      function setTab(tab) {
+        state.tab = tab;
+        document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+        for (const t of ["dash", "pkwt", "search"]) $(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        $("filterBar").classList.toggle("hidden", tab === "search");
+        renderActive();
+      }
+      function renderWarnings() {
+        const d = state.data;
+        const parts = [];
+        if (d.missing.length)
+          parts.push(
+            `<b>Kolom tidak ditemukan:</b> ${d.missing.map(esc).join(", ")}. Bagian yang memakai kolom ini akan kosong.`
+          );
+        const sk = Object.entries(d.skipped);
+        if (sk.length)
+          parts.push(
+            `<b>${fmtN(d.totalRows - d.employees.length)} baris tidak dihitung:</b> ${sk.map(([k, v]) => `${esc(k)} (${fmtN(v)})`).join(", ")}.`
+          );
+        const w = Object.entries(d.warnings);
+        if (w.length) parts.push(`<b>Catatan data:</b> ${w.map(([k, v]) => `${esc(k)} (${fmtN(v)})`).join(", ")}.`);
+        if (d.periodCount > 1)
+          parts.push("<b>File berisi lebih dari satu Period.</b> Semua baris dihitung bersama; sebaiknya pakai file satu bulan.");
+        $("warnings").innerHTML = parts.length
+          ? `<details class="notice" style="margin-bottom:14px"><summary style="color:inherit">Info pembacaan file (${parts.length})</summary><p style="margin:8px 0 0">${parts.join("<br>")}</p></details>`
+          : "";
+      }
+
+      async function loadFile(file) {
+        const status = $("parseStatus");
+        status.textContent = "Membaca file…";
+        status.style.color = "";
+        try {
+          if (typeof XLSX === "undefined")
+            throw new Error("Pembaca Excel (SheetJS) tidak termuat. Pakai file hasil build (lite/dist).");
+          const buf = await file.arrayBuffer();
+          // Biar teks "Membaca file…" sempat tampil untuk file besar.
+          await new Promise((r) => setTimeout(r, 20));
+          const data = parseWorkbook(buf);
+          if (!data.employees.length)
+            throw new Error(
+              `Tidak ada MP aktif yang terbaca dari ${fmtN(data.totalRows)} baris. Pastikan ini file ZPAR (kolom Noreg, Status, EG).`
+            );
+          state.data = data;
+          state.fileName = file.name;
+          state.selected = "";
+          state.pkwtMonth = "";
+          $("q").value = "";
+          $("results").innerHTML = "";
+          renderProfile();
+          $("uploadView").classList.add("hidden");
+          $("appView").classList.remove("hidden");
+          $("fileInfo").classList.remove("hidden");
+          $("fileLabel").textContent =
+            `${file.name} · ${data.period ? `Period ${monthLabel(data.period)} · ` : ""}${fmtN(data.employees.length)} MP aktif`;
+          $("fDir").value = $("fDiv").value = $("fDept").value = $("fPlant").value = $("fLabor").value = "";
+          refreshFilterOptions();
+          renderWarnings();
+          setTab(state.tab);
+          status.textContent = "";
+        } catch (err) {
+          status.textContent = `Gagal membaca file: ${err && err.message ? err.message : err}`;
+          status.style.color = "var(--red)";
+        }
+      }
+
+      // Upload
+      $("pickFile").addEventListener("click", () => $("fileInput").click());
+      $("fileInput").addEventListener("change", (ev) => {
+        const f = ev.target.files[0];
+        if (f) loadFile(f);
+        ev.target.value = "";
+      });
+      $("changeFile").addEventListener("click", () => {
+        $("appView").classList.add("hidden");
+        $("fileInfo").classList.add("hidden");
+        $("uploadView").classList.remove("hidden");
+      });
+      const drop = $("drop");
+      drop.addEventListener("dragover", (ev) => {
+        ev.preventDefault();
+        drop.classList.add("over");
+      });
+      drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+      drop.addEventListener("drop", (ev) => {
+        ev.preventDefault();
+        drop.classList.remove("over");
+        const f = ev.dataTransfer.files[0];
+        if (f) loadFile(f);
+      });
+
+      // Tabs & filter
+      document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+      for (const id of ["fDir", "fDiv", "fDept", "fPlant", "fLabor"]) {
+        $(id).addEventListener("change", () => {
+          if (id === "fDir") $("fDiv").value = $("fDept").value = "";
+          if (id === "fDiv") $("fDept").value = "";
+          refreshFilterOptions();
+          renderActive();
+        });
+      }
+      $("resetFilter").addEventListener("click", () => {
+        $("fDir").value = $("fDiv").value = $("fDept").value = $("fPlant").value = $("fLabor").value = "";
+        refreshFilterOptions();
+        renderActive();
+      });
+
+      // Monitoring PKWT (elemen dibuat ulang tiap render → event delegation)
+      const pk = $("tab-pkwt");
+      pk.addEventListener("change", (ev) => {
+        const t = ev.target;
+        if (t.id === "pkWindow") state.pkwtWindow = t.value;
+        else if (t.id === "pkStatus") state.pkwtStatus = t.value;
+        else if (t.id === "rtMonths") state.retireMonths = t.value;
+        else return;
+        renderPkwt();
+      });
+      let pkTimer;
+      pk.addEventListener("input", (ev) => {
+        if (ev.target.id !== "pkQ") return;
+        state.pkwtQ = ev.target.value;
+        clearTimeout(pkTimer);
+        pkTimer = setTimeout(() => {
+          renderPkwt();
+          const el = $("pkQ");
+          el.focus();
+          el.setSelectionRange(el.value.length, el.value.length);
+        }, 250);
+      });
+      pk.addEventListener("click", (ev) => {
+        const col = ev.target.closest(".col[data-month]");
+        if (col) {
+          state.pkwtMonth = state.pkwtMonth === col.dataset.month ? "" : col.dataset.month;
+          renderPkwt();
+          return;
+        }
+        if (ev.target.id === "pkClearMonth") {
+          state.pkwtMonth = "";
+          renderPkwt();
+        }
+      });
+      // Klik nama di tabel mana pun → profil
+      document.addEventListener("click", (ev) => {
+        const a = ev.target.closest("a[data-noreg]");
+        if (!a) return;
+        ev.preventDefault();
+        openProfile(a.dataset.noreg);
+      });
+
+      // Pencarian
+      $("q").addEventListener("input", renderResults);
+      $("results").addEventListener("click", (ev) => {
+        const b = ev.target.closest("button[data-noreg]");
+        if (!b) return;
+        state.selected = b.dataset.noreg;
+        renderResults();
+        renderProfile();
+      });
+    </script>
+  </body>
+</html>

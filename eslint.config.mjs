@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Vendored AI-agent tooling (skills, agents) — not application source.
     ".claude/**",
+    // CAMP Lite build output (includes minified SheetJS).
+    "lite/dist/**",
   ]),
 ]);
 
