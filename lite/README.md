@@ -1,7 +1,7 @@
 # CAMP Lite
 
-Versi ringan CAMP dalam **satu file HTML** — tanpa server, tanpa login, tanpa Supabase.
-File siap pakai: [`dist/CAMP-Lite.html`](dist/CAMP-Lite.html) (± 560 KB, sudah termasuk
+Versi ringan CAMP dalam **satu file HTML**, dengan tampilan yang sama seperti aplikasi CAMP (sidebar, card, stat tile, tabel, badge) — tanpa server, tanpa login, tanpa Supabase.
+File siap pakai: [`dist/CAMP-Lite.html`](dist/CAMP-Lite.html) (± 580 KB, sudah termasuk
 pembaca Excel SheetJS, jadi jalan tanpa internet).
 
 ## Isi

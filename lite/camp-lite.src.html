@@ -3,156 +3,200 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>CAMP Lite: Manpower Planning</title>
+    <title>CAMP Lite</title>
     <!--
       CAMP Lite: satu file HTML mandiri, tanpa server, tanpa login.
       Data ZPAR dibaca di browser dan TIDAK dikirim ke mana pun, juga tidak
       disimpan: menutup / me-refresh halaman menghapusnya.
+      Tampilan mengikuti aplikasi CAMP (Sidebar, Card, StatTile, Table, Badge).
       Sumber: lite/camp-lite.src.html. File siap pakai dibuat dengan
       `npm run build:lite` (menyisipkan SheetJS supaya jalan tanpa internet).
     -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" />
     <style>
+      /* Palet Tailwind yang dipakai CAMP (slate, blue/indigo, emerald, amber, rose, cyan, violet). */
       :root {
-        --bg: #f6f7f9;
-        --card: #ffffff;
+        color-scheme: light;
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --surface-2: #f8fafc;
         --border: #e2e8f0;
-        --text: #0f172a;
-        --muted: #64748b;
-        --soft: #f1f5f9;
-        --accent: #2563eb;
-        --accent-soft: #dbeafe;
-        --brand: #f0a93b;
-        --c1: #2563eb;
-        --c2: #0d9488;
-        --c3: #d97706;
-        --c4: #7c3aed;
-        --red: #dc2626;
-        --red-soft: #fee2e2;
-        --orange: #c2410c;
-        --orange-soft: #ffedd5;
-        --amber-soft: #fef3c7;
-        --green: #15803d;
-        --green-soft: #dcfce7;
+        --border-soft: #f1f5f9;
+        --field-border: #cbd5e1;
+        --ink: #0f172a;
+        --ink-2: #1e293b;
+        --text: #334155;
+        --muted: #475569;
+        --faint: #64748b;
+        --icon: #94a3b8;
+        --row-alt: #f8fafc;
+        --row-hover: #f1f5f9;
+        --track: #e2e8f0;
+        --side-bg: rgba(255, 255, 255, 0.8);
+        --shadow: 0 1px 2px rgba(226, 232, 240, 0.6), 0 1px 3px rgba(226, 232, 240, 0.6);
+        --shadow-lg: 0 10px 15px -3px rgba(226, 232, 240, 0.7), 0 4px 6px -4px rgba(226, 232, 240, 0.7);
+        --blue: #2563eb;
+        --blue-t: #2563eb;
+        --indigo: #4f46e5;
+        --t-blue: linear-gradient(135deg, #eff6ff, #eef2ff);
+        --t-blue-b: #dbeafe;
+        --t-emerald: linear-gradient(135deg, #ecfdf5, #f0fdfa);
+        --t-emerald-b: #d1fae5;
+        --t-emerald-t: #059669;
+        --t-amber: linear-gradient(135deg, #fffbeb, #fff7ed);
+        --t-amber-b: #fef3c7;
+        --t-amber-t: #d97706;
+        --t-rose: linear-gradient(135deg, #fff1f2, #fdf2f8);
+        --t-rose-b: #ffe4e6;
+        --t-rose-t: #e11d48;
+        --t-cyan: linear-gradient(135deg, #ecfeff, #f0f9ff);
+        --t-cyan-b: #cffafe;
+        --t-cyan-t: #0891b2;
+        --t-slate: #f8fafc;
+        --b-slate: #f1f5f9;
+        --b-slate-t: #334155;
+        --b-blue: #eff6ff;
+        --b-blue-t: #1d4ed8;
+        --b-green: #ecfdf5;
+        --b-green-t: #047857;
+        --b-amber: #fffbeb;
+        --b-amber-t: #b45309;
+        --b-red: #fef2f2;
+        --b-red-t: #b91c1c;
+        --b-violet: #f5f3ff;
+        --b-violet-t: #6d28d9;
+        --c1: #3b82f6;
+        --c2: #10b981;
+        --c3: #f59e0b;
+        --c4: #8b5cf6;
+        --heat: 59, 130, 246;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #020617;
+        --surface: #0f172a;
+        --surface-2: #020617;
+        --border: #1e293b;
+        --border-soft: #1e293b;
+        --field-border: #334155;
+        --ink: #f1f5f9;
+        --ink-2: #f1f5f9;
+        --text: #cbd5e1;
+        --muted: #94a3b8;
+        --faint: #94a3b8;
+        --icon: #64748b;
+        --row-alt: #131c30;
+        --row-hover: #1a2438;
+        --track: #1e293b;
+        --side-bg: rgba(2, 6, 23, 0.8);
+        --shadow: none;
+        --shadow-lg: none;
+        --blue-t: #60a5fa;
+        --t-blue: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(99, 102, 241, 0.1));
+        --t-blue-b: rgba(59, 130, 246, 0.2);
+        --t-emerald: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(20, 184, 166, 0.1));
+        --t-emerald-b: rgba(16, 185, 129, 0.2);
+        --t-emerald-t: #34d399;
+        --t-amber: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(249, 115, 22, 0.1));
+        --t-amber-b: rgba(245, 158, 11, 0.2);
+        --t-amber-t: #fbbf24;
+        --t-rose: linear-gradient(135deg, rgba(244, 63, 94, 0.1), rgba(236, 72, 153, 0.1));
+        --t-rose-b: rgba(244, 63, 94, 0.2);
+        --t-rose-t: #fb7185;
+        --t-cyan: linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(14, 165, 233, 0.1));
+        --t-cyan-b: rgba(6, 182, 212, 0.2);
+        --t-cyan-t: #22d3ee;
+        --t-slate: #020617;
+        --b-slate: #1e293b;
+        --b-slate-t: #cbd5e1;
+        --b-blue: #172554;
+        --b-blue-t: #93c5fd;
+        --b-green: #022c22;
+        --b-green-t: #6ee7b7;
+        --b-amber: #451a03;
+        --b-amber-t: #fcd34d;
+        --b-red: #450a0a;
+        --b-red-t: #fca5a5;
+        --b-violet: #2e1065;
+        --b-violet-t: #c4b5fd;
       }
       @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #0b1120;
-          --card: #111a2e;
+        :root:not([data-theme="light"]) {
+          color-scheme: dark;
+          --bg: #020617;
+          --surface: #0f172a;
+          --surface-2: #020617;
           --border: #1e293b;
-          --text: #e2e8f0;
+          --border-soft: #1e293b;
+          --field-border: #334155;
+          --ink: #f1f5f9;
+          --ink-2: #f1f5f9;
+          --text: #cbd5e1;
           --muted: #94a3b8;
-          --soft: #16213a;
-          --accent: #60a5fa;
-          --accent-soft: #1e3a5f;
-          --c1: #60a5fa;
-          --c2: #2dd4bf;
-          --c3: #fbbf24;
-          --c4: #a78bfa;
-          --red: #f87171;
-          --red-soft: #3b1518;
-          --orange: #fb923c;
-          --orange-soft: #3a2010;
-          --amber-soft: #3a2e10;
-          --green: #4ade80;
-          --green-soft: #0f2e1b;
+          --faint: #94a3b8;
+          --icon: #64748b;
+          --row-alt: #131c30;
+          --row-hover: #1a2438;
+          --track: #1e293b;
+          --side-bg: rgba(2, 6, 23, 0.8);
+          --shadow: none;
+          --shadow-lg: none;
+          --blue-t: #60a5fa;
+          --t-blue: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(99, 102, 241, 0.1));
+          --t-blue-b: rgba(59, 130, 246, 0.2);
+          --t-emerald: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(20, 184, 166, 0.1));
+          --t-emerald-b: rgba(16, 185, 129, 0.2);
+          --t-emerald-t: #34d399;
+          --t-amber: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(249, 115, 22, 0.1));
+          --t-amber-b: rgba(245, 158, 11, 0.2);
+          --t-amber-t: #fbbf24;
+          --t-rose: linear-gradient(135deg, rgba(244, 63, 94, 0.1), rgba(236, 72, 153, 0.1));
+          --t-rose-b: rgba(244, 63, 94, 0.2);
+          --t-rose-t: #fb7185;
+          --t-cyan: linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(14, 165, 233, 0.1));
+          --t-cyan-b: rgba(6, 182, 212, 0.2);
+          --t-cyan-t: #22d3ee;
+          --t-slate: #020617;
+          --b-slate: #1e293b;
+          --b-slate-t: #cbd5e1;
+          --b-blue: #172554;
+          --b-blue-t: #93c5fd;
+          --b-green: #022c22;
+          --b-green-t: #6ee7b7;
+          --b-amber: #451a03;
+          --b-amber-t: #fcd34d;
+          --b-red: #450a0a;
+          --b-red-t: #fca5a5;
+          --b-violet: #2e1065;
+          --b-violet-t: #c4b5fd;
         }
       }
       * {
         box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-behavior: smooth;
       }
       body {
         margin: 0;
-        background: var(--bg);
-        color: var(--text);
+        color: var(--ink);
         font:
-          14px/1.45 "Segoe UI",
+          14px/1.5 "Geist",
+          "Segoe UI",
           system-ui,
           -apple-system,
           Arial,
           sans-serif;
-      }
-      .wrap {
-        max-width: 1280px;
-        margin: 0 auto;
-        padding: 20px 16px 48px;
-      }
-      header.top {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 16px;
-      }
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-      .mark {
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        background: #0f172a;
-        display: grid;
-        place-items: center;
-      }
-      h1 {
-        font-size: 18px;
-        margin: 0;
-      }
-      h2 {
-        font-size: 15px;
-        margin: 0 0 10px;
-      }
-      h3 {
-        font-size: 13px;
-        margin: 0 0 8px;
-        color: var(--muted);
-        font-weight: 600;
-      }
-      .muted {
-        color: var(--muted);
-      }
-      .small {
-        font-size: 12px;
-      }
-      .num {
-        font-variant-numeric: tabular-nums;
-      }
-      .card {
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 14px;
-        padding: 16px;
-      }
-      .grid {
-        display: grid;
-        gap: 14px;
-      }
-      .g2 {
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      }
-      .tiles {
-        display: grid;
-        gap: 12px;
-        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      }
-      .tile .label {
-        font-size: 12px;
-        color: var(--muted);
-      }
-      .tile .value {
-        font-size: 26px;
-        font-weight: 700;
-        margin-top: 2px;
-      }
-      .tile .sub {
-        font-size: 12px;
-        color: var(--muted);
-      }
-      .stack > * + * {
-        margin-top: 14px;
+        -webkit-font-smoothing: antialiased;
+        background:
+          radial-gradient(circle at 10% 8%, rgba(59, 130, 246, 0.1), transparent 34%),
+          radial-gradient(circle at 92% 12%, rgba(139, 92, 246, 0.1), transparent 34%),
+          radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.06), transparent 42%), var(--bg);
+        background-attachment: fixed;
+        min-height: 100vh;
+        overflow-x: clip;
       }
       button,
       select,
@@ -160,382 +204,1038 @@
         font: inherit;
         color: inherit;
       }
-      .btn {
-        border: 1px solid var(--border);
-        background: var(--card);
-        border-radius: 10px;
-        padding: 7px 12px;
+      svg.i {
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      .hidden {
+        display: none !important;
+      }
+
+      /* Sidebar (components/Sidebar.tsx) */
+      .side {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 40;
+        width: 256px;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid var(--border);
+        background: var(--side-bg);
+        backdrop-filter: blur(24px);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 20px;
+        border-bottom: 1px solid var(--border-soft);
+      }
+      .mark {
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
+        background: #0f172a;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .brand b {
+        display: block;
+        font-size: 14px;
+        letter-spacing: -0.01em;
+        color: var(--ink-2);
+      }
+      .brand small {
+        display: block;
+        font-size: 11px;
+        line-height: 1.25;
+        color: var(--muted);
+      }
+      .nav {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .nav button {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        border: 0;
+        background: transparent;
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--muted);
         cursor: pointer;
+        text-align: left;
+        transition: all 0.2s;
       }
-      .btn:hover {
-        background: var(--soft);
+      .nav button svg {
+        color: var(--icon);
       }
-      .btn.primary {
-        background: var(--accent);
-        border-color: var(--accent);
+      .nav button:hover:not(:disabled) {
+        background: var(--row-hover);
+        transform: translateX(2px);
+      }
+      .nav button.on,
+      .nav button.on:hover {
+        background: linear-gradient(to right, var(--blue), var(--indigo));
         color: #fff;
+        box-shadow: 0 1px 2px rgba(99, 102, 241, 0.3);
+        transform: none;
+      }
+      .nav button.on svg {
+        color: #fff;
+      }
+      .nav button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .nav button:focus-visible,
+      .btn:focus-visible,
+      .tabs button:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+      .side-foot {
+        border-top: 1px solid var(--border-soft);
+        padding: 16px 20px;
+        font-size: 12px;
+        color: var(--faint);
+      }
+      .side-foot .file {
+        margin-top: 8px;
+        word-break: break-all;
+      }
+      .shell {
+        padding-left: 256px;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .mob {
+        display: none;
+      }
+      main {
+        flex: 1;
+        padding: 32px;
+        max-width: 1400px;
+        width: 100%;
+      }
+      @media (max-width: 767px) {
+        .side {
+          display: none;
+        }
+        .shell {
+          padding-left: 0;
+        }
+        main {
+          padding: 16px;
+        }
+        .mob {
+          display: block;
+          position: sticky;
+          top: 0;
+          z-index: 30;
+          background: var(--side-bg);
+          backdrop-filter: blur(24px);
+          border-bottom: 1px solid var(--border);
+        }
+        .mob .brand {
+          padding: 12px 16px;
+          border: 0;
+        }
+        .mob .nav {
+          flex-direction: row;
+          overflow-x: auto;
+          padding: 0 12px 10px;
+        }
+        .mob .nav button {
+          flex: none;
+          width: auto;
+          white-space: nowrap;
+          padding: 8px 12px;
+        }
+      }
+
+      /* Page */
+      .stack > * + * {
+        margin-top: 24px;
+      }
+      .page-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      h1 {
+        font-size: 20px;
+        font-weight: 700;
+        margin: 0;
+        color: var(--ink-2);
+      }
+      .page-head p {
+        margin: 2px 0 0;
+        color: var(--faint);
+      }
+      .muted {
+        color: var(--faint);
+      }
+      .xs {
+        font-size: 12px;
+      }
+
+      /* Card (components/ui/Card.tsx) */
+      .card {
+        border-radius: 24px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        transition: all 0.2s;
+      }
+      .card:hover {
+        box-shadow: var(--shadow-lg);
+      }
+      .card-h {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border-soft);
+      }
+      .card-h h2 {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0;
+        color: var(--ink-2);
+      }
+      .card-h p {
+        font-size: 12px;
+        margin: 2px 0 0;
+        color: var(--faint);
+        max-width: 760px;
+      }
+      .card-b {
+        padding: 20px;
+      }
+      .grid2 {
+        display: grid;
+        gap: 24px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+      }
+
+      /* StatTile (components/ui/StatTile.tsx) */
+      .tiles {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+      }
+      .tile {
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        padding: 14px 16px;
+        background: var(--t-slate);
+        transition: transform 0.2s;
+      }
+      .tile:hover {
+        transform: translateY(-2px);
+      }
+      .tile .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .tile .ic {
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        background: #64748b;
+        flex: none;
+      }
+      .tile .v {
+        margin-top: 4px;
+        font-size: 30px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
+      }
+      .tile .s {
+        margin-top: 2px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .tile.blue {
+        background: var(--t-blue);
+        border-color: var(--t-blue-b);
+      }
+      .tile.blue .v {
+        color: var(--blue-t);
+      }
+      .tile.blue .ic {
+        background: #2563eb;
+      }
+      .tile.emerald {
+        background: var(--t-emerald);
+        border-color: var(--t-emerald-b);
+      }
+      .tile.emerald .v {
+        color: var(--t-emerald-t);
+      }
+      .tile.emerald .ic {
+        background: #059669;
+      }
+      .tile.amber {
+        background: var(--t-amber);
+        border-color: var(--t-amber-b);
+      }
+      .tile.amber .v {
+        color: var(--t-amber-t);
+      }
+      .tile.amber .ic {
+        background: #d97706;
+      }
+      .tile.rose {
+        background: var(--t-rose);
+        border-color: var(--t-rose-b);
+      }
+      .tile.rose .v {
+        color: var(--t-rose-t);
+      }
+      .tile.rose .ic {
+        background: #e11d48;
+      }
+      .tile.cyan {
+        background: var(--t-cyan);
+        border-color: var(--t-cyan-b);
+      }
+      .tile.cyan .v {
+        color: var(--t-cyan-t);
+      }
+      .tile.cyan .ic {
+        background: #0891b2;
+      }
+
+      /* TotalManpowerCard */
+      .tm {
+        border-radius: 16px;
+        border: 1px solid var(--t-blue-b);
+        background: var(--t-blue);
+        padding: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px 24px;
+        align-items: center;
+      }
+      .tm .head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-right: 20px;
+        border-right: 1px solid var(--t-blue-b);
+      }
+      .tm .ic {
+        width: 36px;
+        height: 36px;
+        border-radius: 999px;
+        background: #2563eb;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 1px 2px rgba(59, 130, 246, 0.3);
+      }
+      .tm .v {
+        font-size: 30px;
+        font-weight: 700;
+        color: var(--blue-t);
+        line-height: 1.2;
+      }
+      .tm .pos {
+        flex: 1;
+        min-width: 260px;
+      }
+      .tm .pos-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+        gap: 6px 24px;
+      }
+      .tm .pos-grid div {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .tm .pos-grid span {
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .tm .pos-grid span::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 99px;
+        background: #3b82f6;
+      }
+      @media (max-width: 600px) {
+        .tm .head {
+          border-right: 0;
+          padding-right: 0;
+        }
+      }
+
+      /* Form (components/ui/Form.tsx) */
+      .field {
+        display: block;
+      }
+      .field > span {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted);
       }
       select,
       input[type="search"],
       input[type="text"] {
-        border: 1px solid var(--border);
-        background: var(--card);
-        border-radius: 10px;
-        padding: 7px 10px;
-        min-width: 0;
-      }
-      label.field {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        font-size: 12px;
-        color: var(--muted);
-      }
-      .filters {
-        display: grid;
-        gap: 10px;
-        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-        align-items: end;
-      }
-      .sticky {
-        position: sticky;
-        top: 0;
-        z-index: 5;
-        padding: 10px 0;
-        background: var(--bg);
-      }
-      .tabs {
-        display: flex;
-        gap: 4px;
-        background: var(--soft);
+        width: 100%;
         border-radius: 12px;
-        padding: 4px;
-        margin-bottom: 14px;
-        overflow-x: auto;
-      }
-      .tabs button {
-        flex: 1;
-        border: 0;
-        background: transparent;
+        border: 1px solid var(--field-border);
+        background: var(--surface);
         padding: 8px 12px;
-        border-radius: 9px;
-        cursor: pointer;
-        white-space: nowrap;
-        color: var(--muted);
-        font-weight: 600;
+        font-size: 14px;
+        color: var(--ink-2);
+        outline: none;
+        transition: border-color 0.15s;
       }
-      .tabs button.on {
-        background: var(--card);
+      select {
+        appearance: none;
+        padding-right: 34px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+      }
+      select:focus,
+      input:focus {
+        border-color: var(--blue);
+        box-shadow: 0 0 0 1px var(--blue);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border-radius: 12px;
+        border: 1px solid var(--field-border);
+        background: var(--surface);
+        padding: 8px 14px;
+        font-size: 14px;
+        font-weight: 500;
         color: var(--text);
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        cursor: pointer;
+        transition: background 0.15s;
+        white-space: nowrap;
       }
-      .drop {
-        border: 2px dashed var(--border);
+      .btn:hover {
+        background: var(--row-hover);
+      }
+      .btn.primary {
+        border-color: transparent;
+        background: var(--blue);
+        color: #fff;
+      }
+      .btn.primary:hover {
+        background: #1d4ed8;
+      }
+      .btn.sm {
+        padding: 5px 10px;
+        font-size: 12px;
+      }
+
+      /* Filter bar (dashboard/_components/OrgFilter.tsx) */
+      .filterbar {
+        position: sticky;
+        top: 12px;
+        z-index: 20;
         border-radius: 16px;
-        padding: 40px 20px;
-        text-align: center;
-        background: var(--card);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        padding: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 10px;
+        box-shadow: var(--shadow);
       }
-      .drop.over {
-        border-color: var(--accent);
-        background: var(--accent-soft);
+      .filterbar .lbl {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        padding-bottom: 10px;
       }
+      .filterbar .field {
+        flex: 1 1 160px;
+      }
+      @media (max-width: 767px) {
+        .filterbar {
+          top: 108px;
+          position: static;
+        }
+      }
+
+      /* Bars */
       .bars .row {
         display: grid;
-        grid-template-columns: minmax(90px, 160px) 1fr 110px;
-        gap: 10px;
+        grid-template-columns: minmax(80px, 150px) minmax(0, 1fr) 116px;
+        gap: 12px;
         align-items: center;
-        padding: 3px 0;
+        padding: 4px 0;
+        font-size: 13px;
       }
       .bars .name {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        color: var(--text);
       }
-      .bar {
-        height: 12px;
-        background: var(--soft);
-        border-radius: 6px;
+      .track {
+        height: 10px;
+        background: var(--track);
+        border-radius: 999px;
         overflow: hidden;
         display: flex;
       }
-      .bar > span {
+      .track > span {
         display: block;
         height: 100%;
+        border-radius: 999px;
       }
       .bars .val {
         text-align: right;
         font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        color: var(--ink-2);
+        white-space: nowrap;
+      }
+      .bars .val small {
+        font-weight: 400;
+        color: var(--faint);
+        margin-left: 4px;
       }
       .ratio {
-        height: 18px;
-        border-radius: 9px;
+        height: 14px;
+        border-radius: 999px;
         overflow: hidden;
         display: flex;
-        background: var(--soft);
+        background: var(--track);
       }
       .legend {
         display: flex;
         flex-wrap: wrap;
-        gap: 12px;
+        gap: 14px;
         font-size: 12px;
         color: var(--muted);
-        margin-top: 8px;
+        margin-top: 10px;
       }
       .dot {
         display: inline-block;
         width: 9px;
         height: 9px;
         border-radius: 3px;
-        margin-right: 5px;
+        margin-right: 6px;
         vertical-align: -1px;
       }
+
+      /* Column chart */
       .cols {
         display: flex;
         align-items: flex-end;
         gap: 6px;
-        height: 180px;
+        height: 200px;
         padding-top: 18px;
+        border-bottom: 1px solid var(--border);
       }
       .cols .col {
         flex: 1;
-        min-width: 0;
         display: flex;
         flex-direction: column;
-        align-items: stretch;
-        height: 100%;
         justify-content: flex-end;
+        height: 100%;
         cursor: pointer;
+        border-radius: 8px 8px 0 0;
       }
-      .cols .col .stackbar {
+      .cols .col:hover {
+        background: var(--row-hover);
+      }
+      .cols .stackbar {
         display: flex;
         flex-direction: column-reverse;
         border-radius: 6px 6px 0 0;
         overflow: hidden;
+        margin: 0 15%;
       }
-      .cols .col .cap {
+      .cols .cap {
         text-align: center;
         font-size: 11px;
+        font-weight: 600;
         font-variant-numeric: tabular-nums;
-        margin-bottom: 2px;
+        color: var(--muted);
+        margin-bottom: 3px;
       }
-      .cols .col.sel .stackbar {
-        outline: 2px solid var(--text);
+      .cols .col.sel {
+        background: var(--b-blue);
       }
       .colx {
         display: flex;
         gap: 6px;
-        margin-top: 4px;
+        margin-top: 6px;
       }
       .colx span {
         flex: 1;
-        min-width: 0;
         text-align: center;
         font-size: 11px;
-        color: var(--muted);
+        color: var(--faint);
         white-space: nowrap;
         overflow: hidden;
       }
-      .tablewrap {
+      @media (max-width: 600px) {
+        .bars .row {
+          grid-template-columns: 84px minmax(0, 1fr) 100px;
+          gap: 8px;
+        }
+        .colx span:nth-child(even) {
+          visibility: hidden;
+        }
+        .cols .cap {
+          font-size: 9px;
+        }
+      }
+
+      /* Table (components/ui/Table.tsx) */
+      .tw {
         overflow: auto;
-        max-height: 560px;
+        border-radius: 16px;
         border: 1px solid var(--border);
-        border-radius: 10px;
+        max-height: 560px;
       }
       table {
-        border-collapse: collapse;
         width: 100%;
-      }
-      th,
-      td {
-        padding: 7px 10px;
-        text-align: left;
-        border-bottom: 1px solid var(--border);
-        white-space: nowrap;
+        min-width: max-content;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: 14px;
       }
       th {
         position: sticky;
         top: 0;
-        background: var(--soft);
+        z-index: 2;
+        white-space: nowrap;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface-2);
+        padding: 10px 16px;
+        text-align: left;
         font-size: 12px;
-        color: var(--muted);
         font-weight: 600;
-        z-index: 1;
+        color: var(--muted);
       }
-      td.r,
-      th.r {
-        text-align: right;
+      td {
+        white-space: nowrap;
+        border-bottom: 1px solid var(--border-soft);
+        padding: 10px 16px;
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+      }
+      tbody tr {
+        background: var(--surface);
+      }
+      tbody tr:nth-child(even) {
+        background: var(--row-alt);
       }
       tbody tr:hover {
-        background: var(--soft);
+        background: var(--row-hover);
       }
+      th.r,
+      td.r {
+        text-align: right;
+      }
+      td b {
+        color: var(--ink-2);
+      }
+      td a,
+      .link {
+        color: var(--blue-t);
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      td a:hover {
+        text-decoration: underline;
+      }
+
+      /* Badge (components/ui/Badge.tsx) */
       .badge {
-        display: inline-block;
-        font-size: 11px;
-        font-weight: 600;
-        padding: 2px 8px;
+        display: inline-flex;
+        align-items: center;
         border-radius: 999px;
-        background: var(--soft);
+        padding: 2px 10px;
+        font-size: 12px;
+        font-weight: 500;
+        white-space: nowrap;
+        background: var(--b-slate);
+        color: var(--b-slate-t);
+      }
+      .badge.blue {
+        background: var(--b-blue);
+        color: var(--b-blue-t);
+      }
+      .badge.green {
+        background: var(--b-green);
+        color: var(--b-green-t);
+      }
+      .badge.amber {
+        background: var(--b-amber);
+        color: var(--b-amber-t);
+      }
+      .badge.red {
+        background: var(--b-red);
+        color: var(--b-red-t);
+      }
+      .badge.violet {
+        background: var(--b-violet);
+        color: var(--b-violet-t);
+      }
+
+      /* Tabs (components/ui/Tabs.tsx — FullWidthTabs) */
+      .tabs {
+        display: flex;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+      }
+      .tabs button {
+        flex: 1;
+        border: 0;
+        padding: 12px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        background: var(--surface);
         color: var(--muted);
+        transition: background 0.15s;
       }
-      .b-red {
-        background: var(--red-soft);
-        color: var(--red);
+      .tabs button:hover {
+        background: var(--row-hover);
       }
-      .b-orange {
-        background: var(--orange-soft);
-        color: var(--orange);
+      .tabs button.on {
+        background: var(--blue);
+        color: #fff;
       }
-      .b-amber {
-        background: var(--amber-soft);
-        color: var(--orange);
+
+      /* Upload / empty state */
+      .drop {
+        border-radius: 24px;
+        border: 2px dashed var(--field-border);
+        padding: 48px 24px;
+        text-align: center;
+        background: var(--surface);
+        transition: all 0.15s;
       }
-      .b-green {
-        background: var(--green-soft);
-        color: var(--green);
+      .drop.over {
+        border-color: var(--blue);
+        background: var(--b-blue);
       }
-      .b-blue {
-        background: var(--accent-soft);
-        color: var(--accent);
+      .drop .big {
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        margin: 0 auto 14px;
+        display: grid;
+        place-items: center;
+        background: var(--t-blue);
+        color: var(--blue-t);
+        border: 1px solid var(--t-blue-b);
+      }
+      .drop h2 {
+        margin: 0 0 6px;
+        font-size: 16px;
+        color: var(--ink-2);
+      }
+      .drop p {
+        margin: 0 auto 18px;
+        max-width: 520px;
+        color: var(--faint);
       }
       .notice {
-        border-radius: 10px;
-        padding: 10px 12px;
-        background: var(--amber-soft);
+        border-radius: 16px;
+        border: 1px solid var(--t-amber-b);
+        background: var(--b-amber);
+        color: var(--b-amber-t);
+        padding: 12px 16px;
         font-size: 13px;
       }
+      .notice summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .empty {
+        border-radius: 16px;
+        border: 1px dashed var(--field-border);
+        padding: 32px;
+        text-align: center;
+        color: var(--muted);
+      }
+      .ctrls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: flex-end;
+      }
+      .ctrls .field {
+        width: 220px;
+      }
+
+      /* Pencarian MP & profil */
       .results button {
         display: flex;
         width: 100%;
         justify-content: space-between;
+        align-items: center;
         gap: 10px;
         text-align: left;
         border: 0;
-        border-bottom: 1px solid var(--border);
+        border-radius: 12px;
         background: transparent;
-        padding: 9px 4px;
+        padding: 10px 12px;
         cursor: pointer;
       }
       .results button:hover,
       .results button.on {
-        background: var(--soft);
+        background: var(--row-hover);
       }
-      dl.kv {
+      .results b {
+        color: var(--ink-2);
+        font-weight: 600;
+      }
+      .prof-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, var(--blue), var(--indigo));
+        color: #fff;
         display: grid;
-        grid-template-columns: max-content 1fr;
-        gap: 6px 16px;
-        margin: 0;
+        place-items: center;
+        font-weight: 700;
+        font-size: 16px;
+        flex: none;
       }
-      dl.kv dt {
-        color: var(--muted);
+      .kv {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        gap: 14px 24px;
+        margin: 20px 0 0;
       }
-      dl.kv dd {
-        margin: 0;
+      .kv div {
+        border-bottom: 1px solid var(--border-soft);
+        padding-bottom: 10px;
+      }
+      .kv dt {
+        font-size: 12px;
+        color: var(--faint);
+      }
+      .kv dd {
+        margin: 2px 0 0;
+        color: var(--ink-2);
+        font-weight: 500;
+      }
+      .hl {
+        margin-top: 20px;
+        border-radius: 16px;
+        padding: 14px 16px;
+        background: var(--t-blue);
+        border: 1px solid var(--t-blue-b);
+      }
+      .searchgrid {
+        display: grid;
+        gap: 24px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+        align-items: start;
+      }
+      @media (max-width: 1000px) {
+        .searchgrid {
+          grid-template-columns: minmax(0, 1fr);
+        }
       }
       details > summary {
         cursor: pointer;
-        color: var(--accent);
+        color: var(--blue-t);
         font-size: 12px;
+        font-weight: 500;
       }
-      .hidden {
-        display: none !important;
-      }
-      .row-flex {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        align-items: end;
-      }
-      .spacer {
-        flex: 1;
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          scroll-behavior: auto !important;
+        }
       }
     </style>
   </head>
   <body>
-    <div class="wrap">
-      <header class="top">
+    <aside class="side">
+      <div class="brand">
+        <div class="mark" data-mark></div>
+        <div>
+          <b>CAMP <span class="badge blue" style="font-size: 10px; padding: 0 6px; vertical-align: 1px">Lite</span></b>
+          <small>Centralized Access for Manpower Planning</small>
+        </div>
+      </div>
+      <nav class="nav" data-nav></nav>
+      <div class="side-foot">
+        <span class="badge">Read-only</span>
+        <div class="file" id="sideFile">Belum ada file ZPAR.</div>
+      </div>
+    </aside>
+
+    <div class="shell">
+      <div class="mob">
         <div class="brand">
-          <div class="mark">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
-              <circle
-                cx="12"
-                cy="12"
-                r="8"
-                stroke="#f0a93b"
-                stroke-width="3"
-                stroke-linecap="round"
-                stroke-dasharray="40.5 9.8"
-                transform="rotate(45 12 12)"
-              />
-            </svg>
-          </div>
+          <div class="mark" data-mark></div>
+          <div><b>CAMP Lite</b></div>
+        </div>
+        <nav class="nav" data-nav></nav>
+      </div>
+
+      <main class="stack">
+        <div class="page-head">
           <div>
-            <h1>CAMP Lite</h1>
-            <div class="small muted" id="subtitle">Centralized Access for Manpower Planning, versi ringan</div>
+            <h1 id="pageTitle">Upload Data</h1>
+            <p id="pageSub">Pilih file ZPAR untuk mulai.</p>
           </div>
+          <div id="headAction"></div>
         </div>
-        <div class="row-flex hidden" id="fileInfo">
-          <span class="small muted" id="fileLabel"></span>
-          <button class="btn" id="changeFile" type="button">Ganti file</button>
-        </div>
-      </header>
 
-      <!-- Upload -->
-      <section id="uploadView">
-        <div class="drop" id="drop">
-          <h2>Pilih file ZPAR</h2>
-          <p class="muted">Format .xlsx, .xls, atau .csv (export ZPAR bulanan). Tarik file ke sini atau klik tombol di bawah.</p>
-          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden" />
-          <button class="btn primary" id="pickFile" type="button">Pilih file</button>
-          <p class="small muted" style="margin-top: 16px">
-            File dibaca di komputer ini saja: tidak di-upload ke server mana pun dan hilang saat halaman ditutup.
-          </p>
-          <p class="small" id="parseStatus"></p>
-        </div>
-      </section>
-
-      <!-- App -->
-      <section id="appView" class="hidden">
-        <div id="warnings"></div>
-        <nav class="tabs" role="tablist">
-          <button type="button" data-tab="dash" class="on">Dashboard Demografi</button>
-          <button type="button" data-tab="pkwt">Monitoring Kontrak PKWT</button>
-          <button type="button" data-tab="search">Pencarian MP</button>
-        </nav>
-
-        <div class="sticky" id="filterBar">
-          <div class="card filters">
-            <label class="field">Directorat<select id="fDir"></select></label>
-            <label class="field">Division<select id="fDiv"></select></label>
-            <label class="field">Department<select id="fDept"></select></label>
-            <label class="field">Area<select id="fPlant"></select></label>
-            <label class="field">Labor Type<select id="fLabor"></select></label>
-            <button class="btn" id="resetFilter" type="button">Reset filter</button>
+        <!-- Upload -->
+        <section id="view-upload" class="stack">
+          <div class="drop" id="drop">
+            <div class="big" data-icon="upload" data-size="24"></div>
+            <h2>Pilih file ZPAR</h2>
+            <p>Format .xlsx, .xls, atau .csv (export ZPAR bulanan). Tarik file ke sini atau klik tombol di bawah.</p>
+            <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden" />
+            <button class="btn primary" id="pickFile" type="button">
+              <span data-icon="upload" data-size="16"></span>Pilih file
+            </button>
+            <p class="xs" style="margin: 18px auto 0">
+              File dibaca di perangkat ini saja: tidak di-upload ke server mana pun dan hilang saat halaman ditutup.
+            </p>
+            <p class="xs" id="parseStatus" style="margin: 8px auto 0"></p>
           </div>
-        </div>
-
-        <div id="tab-dash" class="stack"></div>
-        <div id="tab-pkwt" class="stack hidden"></div>
-        <div id="tab-search" class="stack hidden">
-          <div class="grid g2">
-            <div class="card">
-              <h2>Cari MP</h2>
-              <input
-                type="search"
-                id="q"
-                placeholder="Ketik noreg atau nama (min. 2 huruf)"
-                style="width: 100%"
-                autocomplete="off"
-              />
-              <p class="small muted">Mencari di seluruh data file ini (tidak terpengaruh filter).</p>
-              <div class="results" id="results"></div>
+          <div class="card">
+            <div class="card-h">
+              <div>
+                <h2>Isi CAMP Lite</h2>
+                <p>
+                  Versi ringan, hanya membaca satu file ZPAR. Keputusan review, Demand/Supply, Vokasi, Project/Takt dan Handover
+                  tetap di aplikasi CAMP utama.
+                </p>
+              </div>
             </div>
-            <div class="card" id="profile">
-              <p class="muted">Pilih nama dari hasil pencarian untuk melihat profilnya.</p>
+            <div class="card-b grid2">
+              <div>
+                <b>Dashboard</b>
+                <div class="muted xs">Total MP, rasio Permanen : Kontrak, komposisi, per unit, Age Movement.</div>
+              </div>
+              <div>
+                <b>Monitoring PKWT</b>
+                <div class="muted xs">Jadwal review Kontrak 1.1 / 1.2 / 2 dan pensiun mendatang.</div>
+              </div>
+              <div>
+                <b>Pencarian MP</b>
+                <div class="muted xs">Cari noreg / nama, lihat profil MP.</div>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        <!-- App -->
+        <section id="view-app" class="stack hidden">
+          <div id="warnings"></div>
+          <div class="filterbar" id="filterBar">
+            <div class="lbl"><span data-icon="sliders" data-size="14"></span>Filter</div>
+            <label class="field"
+              ><span>Directorat</span
+              ><select id="fDir"></select
+            ></label>
+            <label class="field"
+              ><span>Division</span
+              ><select id="fDiv"></select
+            ></label>
+            <label class="field"
+              ><span>Department</span
+              ><select id="fDept"></select
+            ></label>
+            <label class="field"
+              ><span>Area</span
+              ><select id="fPlant"></select
+            ></label>
+            <label class="field"
+              ><span>Labor Type</span
+              ><select id="fLabor"></select
+            ></label>
+            <button class="btn" id="resetFilter" type="button">Reset</button>
+          </div>
+          <div id="tab-dash" class="stack"></div>
+          <div id="tab-pkwt" class="stack hidden"></div>
+          <div id="tab-search" class="hidden">
+            <div class="searchgrid">
+              <div class="card">
+                <div class="card-h">
+                  <div>
+                    <h2>Cari MP</h2>
+                    <p>Mencari di seluruh data file ini (tidak terpengaruh filter).</p>
+                  </div>
+                </div>
+                <div class="card-b">
+                  <input type="search" id="q" placeholder="Ketik noreg atau nama (min. 2 huruf)" autocomplete="off" />
+                  <div class="results" id="results" style="margin-top: 10px"></div>
+                </div>
+              </div>
+              <div class="card" id="profileCard">
+                <div class="card-b" id="profile"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
 
     <!-- SHEETJS -->
@@ -892,7 +1592,7 @@
       const state = {
         data: null,
         fileName: "",
-        tab: "dash",
+        tab: "upload",
         pkwtMonth: "",
         pkwtWindow: "3",
         pkwtStatus: "",
@@ -914,26 +1614,51 @@
         }
         return m;
       }
+
+      // Ikon (lucide, seperti di CAMP)
+      const ICONS = {
+        upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
+        dash: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+        pkwt: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
+        search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+        users:
+          '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.74"/>',
+        check: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',
+        alert:
+          '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+        clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+        cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+        sliders:
+          '<path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>',
+        file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
+      };
+      const ic = (name, size = 17) =>
+        `<svg class="i" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+      const MARK =
+        '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="#f0a93b" stroke-width="3" stroke-linecap="round" stroke-dasharray="40.5 9.8" transform="rotate(45 12 12)"/></svg>';
+
+      const card = (title, sub, body, action = "") =>
+        `<div class="card"><div class="card-h"><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ""}</div>${action}</div><div class="card-b">${body}</div></div>`;
+      const tile = (label, value, sub = "", tone = "", icon = "") =>
+        `<div class="tile ${tone}"><div class="top"><span>${esc(label)}</span>${icon ? `<span class="ic">${ic(icon, 14)}</span>` : ""}</div><div class="v">${value}</div>${sub ? `<div class="s">${sub}</div>` : ""}</div>`;
       function barList(rows, color = "var(--c1)") {
+        if (!rows.length) return '<div class="empty">Tidak ada data.</div>';
         const max = Math.max(1, ...rows.map((r) => r.count));
         const total = rows.reduce((a, r) => a + r.count, 0);
-        if (!rows.length) return '<p class="muted small">Tidak ada data.</p>';
         return `<div class="bars">${rows
           .map(
             (r) => `<div class="row"><span class="name" title="${esc(r.label)}">${esc(r.label)}</span>
-              <div class="bar"><span style="width:${(r.count / max) * 100}%;background:${r.color || color}"></span></div>
-              <span class="val">${fmtN(r.count)} <span class="muted small">${pct(r.count, total)}</span></span></div>`
+              <div class="track"><span style="width:${(r.count / max) * 100}%;background:${r.color || color}"></span></div>
+              <span class="val">${fmtN(r.count)}<small>${pct(r.count, total)}</small></span></div>`
           )
           .join("")}</div>`;
       }
-      const tile = (label, value, sub = "", color = "") =>
-        `<div class="card tile"><div class="label">${esc(label)}</div><div class="value num" ${color ? `style="color:${color}"` : ""}>${value}</div><div class="sub">${sub}</div></div>`;
 
       // ------------------------------------------------------------------
       // Filter organisasi (berlaku untuk Dashboard & Monitoring PKWT)
       // ------------------------------------------------------------------
-      function fillSelect(sel, values, label, keep) {
-        const cur = keep ?? sel.value;
+      function fillSelect(sel, values, label) {
+        const cur = sel.value;
         sel.innerHTML =
           `<option value="">Semua ${esc(label)}</option>` + values.map((v) => `<option>${esc(v)}</option>`).join("");
         sel.value = values.includes(cur) ? cur : "";
@@ -976,7 +1701,7 @@
       }
 
       // ------------------------------------------------------------------
-      // Dashboard Demografi
+      // Dashboard
       // ------------------------------------------------------------------
       function ageForecast(emps) {
         const now = todayDate();
@@ -1010,6 +1735,7 @@
         const now = todayDate();
         const ages = emps.filter((e) => e.tgl_lahir).map((e) => diffYears(now, parseIso(e.tgl_lahir)));
         const avgAge = ages.length ? (ages.reduce((a, b) => a + b, 0) / ages.length).toFixed(1).replace(".", ",") : "-";
+        const retire12 = upcomingRetirees(emps, 12).length;
 
         const statusCounts = countBy(emps, (e) => e.status_kontrak);
         const statusRows = STATUS_ORDER.filter((s) => statusCounts.get(s)).map((s) => ({
@@ -1030,7 +1756,7 @@
           .filter((p) => plantCounts.get(p))
           .map((p) => ({ label: p, count: plantCounts.get(p) }));
 
-        // Breakdown per unit: level di bawah filter yang sedang aktif.
+        // Breakdown per unit: satu level di bawah filter yang sedang aktif.
         const level = $("fDept").value ? "section" : $("fDiv").value ? "dept" : $("fDir").value ? "division" : "directorat";
         const levelLabel = { directorat: "Directorat", division: "Division", dept: "Department", section: "Section" }[level];
         const units = new Map();
@@ -1048,63 +1774,78 @@
         const fcMax = Math.max(1, ...fc.flatMap((c) => AGE_BUCKETS.map((b) => c.buckets[b])));
 
         $("tab-dash").innerHTML = `
+          <div class="tm">
+            <div class="head">
+              <span class="ic">${ic("users", 18)}</span>
+              <div><div class="xs" style="font-weight:500;color:var(--muted)">Total Manpower</div><div class="v num">${fmtN(total)}</div><div class="xs" style="color:var(--muted)">L: ${fmtN(L)} · P: ${fmtN(total - L)}</div></div>
+            </div>
+            <div class="pos">
+              <div class="xs" style="font-weight:600;color:var(--muted);margin-bottom:6px">Breakdown Posisi (Struktural)</div>
+              ${
+                posRows.length
+                  ? `<div class="pos-grid">${posRows.map((r) => `<div><span>${esc(r.label)}</span><b class="num">${fmtN(r.count)}</b></div>`).join("")}</div>`
+                  : '<span class="muted">Tidak ada data posisi struktural.</span>'
+              }
+            </div>
+          </div>
           <div class="tiles">
-            ${tile("Total Manpower", fmtN(total), `L: ${fmtN(L)} · P: ${fmtN(total - L)}`, "var(--accent)")}
-            ${tile("Permanen", fmtN(perm), `${pct(perm, total)} dari total`)}
-            ${tile("Kontrak (PKWT + AKTI)", fmtN(kont), `${pct(kont, total)} dari total`)}
-            ${tile("Rata-rata usia", avgAge, "tahun")}
-            ${tile("Pensiun 12 bln ke depan", fmtN(upcomingRetirees(emps, 12).length), "Permanen, usia 55")}
+            ${tile("Permanen", fmtN(perm), `${pct(perm, total)} dari total`, "blue", "check")}
+            ${tile("Kontrak (PKWT + AKTI)", fmtN(kont), `${pct(kont, total)} dari total`, "amber", "pkwt")}
+            ${tile("Rata-rata usia", avgAge, "tahun", "cyan", "clock")}
+            ${tile("Pensiun 12 bln ke depan", fmtN(retire12), "Permanen, usia 55", "rose", "cal")}
           </div>
-          <div class="card">
-            <h2>Rasio Permanen : Kontrak</h2>
-            <div class="ratio"><span style="width:${total ? (perm / total) * 100 : 0}%;background:var(--c1)"></span><span style="width:${total ? (kont / total) * 100 : 0}%;background:var(--c3)"></span></div>
-            <div class="legend"><span><i class="dot" style="background:var(--c1)"></i>Permanen ${fmtN(perm)} (${pct(perm, total)})</span><span><i class="dot" style="background:var(--c3)"></i>Kontrak ${fmtN(kont)} (${pct(kont, total)})</span></div>
-            <p class="small muted" style="margin:8px 0 0">Kontrak Profesi, Prolongation, Expatriate dan ICT dihitung Permanen; hanya Kontrak 1.1/1.2/2 dan AKTI yang dihitung Kontrak.</p>
+          ${card(
+            "Rasio Permanen : Kontrak",
+            "Kontrak Profesi, Prolongation, Expatriate dan ICT dihitung Permanen; hanya Kontrak 1.1/1.2/2 dan AKTI yang dihitung Kontrak.",
+            `<div class="ratio"><span style="width:${total ? (perm / total) * 100 : 0}%;background:var(--c1)"></span><span style="width:${total ? (kont / total) * 100 : 0}%;background:var(--c3)"></span></div>
+             <div class="legend"><span><i class="dot" style="background:var(--c1)"></i>Permanen ${fmtN(perm)} (${pct(perm, total)})</span><span><i class="dot" style="background:var(--c3)"></i>Kontrak ${fmtN(kont)} (${pct(kont, total)})</span></div>`
+          )}
+          <div class="grid2">
+            ${card("Komposisi Status Kontrak", "", barList(statusRows))}
+            ${card("Komposisi Labor Type", "", barList(laborRows, "var(--c2)"))}
+            ${card("Breakdown Posisi (Struktural)", "", barList(posRows, "var(--c4)"))}
+            ${card("Per Area", "Vehicle = Karawang 1 & 2 · Unit KRW = Karawang 3 · Unit STR = Sunter 1 & 2 · lainnya Head Office.", barList(plantRows))}
           </div>
-          <div class="grid g2">
-            <div class="card"><h2>Komposisi Status Kontrak</h2>${barList(statusRows)}</div>
-            <div class="card"><h2>Komposisi Labor Type</h2>${barList(laborRows, "var(--c2)")}</div>
-            <div class="card"><h2>Breakdown Posisi (Struktural)</h2>${barList(posRows, "var(--c4)")}</div>
-            <div class="card"><h2>Per Area</h2>${barList(plantRows, "var(--c1)")}</div>
-          </div>
-          <div class="card">
-            <h2>Per ${levelLabel}</h2>
-            <div class="tablewrap" style="max-height:420px"><table>
+          ${card(
+            `Per ${levelLabel}`,
+            "Mengikuti filter: pilih Directorat / Division / Department untuk turun satu level.",
+            `<div class="tw" style="max-height:440px"><table>
               <thead><tr><th>${levelLabel}</th><th class="r">Total</th><th class="r">Permanen</th><th class="r">Kontrak</th><th class="r">% Kontrak</th><th class="r">L</th><th class="r">P</th></tr></thead>
               <tbody>${unitRows
                 .map(
                   ([k, u]) =>
-                    `<tr><td>${esc(k)}</td><td class="r num"><b>${fmtN(u.total)}</b></td><td class="r num">${fmtN(u.perm)}</td><td class="r num">${fmtN(u.kont)}</td><td class="r num">${pct(u.kont, u.total)}</td><td class="r num">${fmtN(u.L)}</td><td class="r num">${fmtN(u.P)}</td></tr>`
+                    `<tr><td>${esc(k)}</td><td class="r"><b>${fmtN(u.total)}</b></td><td class="r">${fmtN(u.perm)}</td><td class="r">${fmtN(u.kont)}</td><td class="r">${pct(u.kont, u.total)}</td><td class="r">${fmtN(u.L)}</td><td class="r">${fmtN(u.P)}</td></tr>`
                 )
                 .join("")}</tbody>
-            </table></div>
-          </div>
-          <div class="card">
-            <h2>Age Movement (proyeksi)</h2>
-            <p class="small muted" style="margin-top:-4px">Asumsi: tidak ada pengganti (backfill) dan tidak ada MP baru. Pensiun usia 55, efektif tanggal 1 bulan setelah ulang tahun ke-55, hanya untuk status Permanen. MP non-Permanen tetap dihitung di kelompok usianya.</p>
-            <div class="tablewrap"><table>
+            </table></div>`
+          )}
+          ${card(
+            "Age Movement",
+            "Proyeksi, asumsi tanpa pengganti (backfill) dan tanpa MP baru. Pensiun usia 55, efektif tanggal 1 bulan setelah ulang tahun ke-55, hanya untuk status Permanen. MP non-Permanen tetap dihitung di kelompok usianya.",
+            `<div class="tw"><table>
               <thead><tr><th>Titik waktu</th>${AGE_BUCKETS.map((b) => `<th class="r">${b === "55" ? "55+" : b}</th>`).join("")}<th class="r">Total aktif</th><th class="r">Pensiun (kumulatif)</th><th>Pensiun tahun itu</th></tr></thead>
               <tbody>${fc
                 .map(
                   (c, i) => `<tr>
                     <td><b>${esc(c.key)}</b></td>
-                    ${AGE_BUCKETS.map((b) => `<td class="r num" style="background:color-mix(in srgb, var(--c1) ${Math.round((c.buckets[b] / fcMax) * 35)}%, transparent)">${fmtN(c.buckets[b])}</td>`).join("")}
-                    <td class="r num"><b>${fmtN(c.total)}</b></td>
-                    <td class="r num">${fmtN(c.retired)}</td>
+                    ${AGE_BUCKETS.map((b) => `<td class="r" style="background:rgba(var(--heat),${((c.buckets[b] / fcMax) * 0.28).toFixed(3)})">${fmtN(c.buckets[b])}</td>`).join("")}
+                    <td class="r"><b>${fmtN(c.total)}</b></td>
+                    <td class="r">${fmtN(c.retired)}</td>
                     <td>${
                       i === 0 || !c.baru.length
                         ? '<span class="muted">-</span>'
-                        : `<details><summary>${fmtN(c.baru.length)} orang</summary><div class="small" style="white-space:normal;max-width:420px;max-height:200px;overflow:auto">${c.baru
+                        : `<details><summary>${fmtN(c.baru.length)} orang</summary><div class="xs" style="white-space:normal;max-width:440px;max-height:220px;overflow:auto;margin-top:6px">${c.baru
                             .sort((a, b) => a.rd - b.rd)
                             .map(
-                              (x) => `${esc(MONTHS_ID[x.rd.getMonth()])}: ${esc(x.e.nama)} (${esc(x.e.noreg)}) · ${esc(x.e.dept)}`
+                              (x) =>
+                                `${esc(MONTHS_ID[x.rd.getMonth()])}: <a href="#" data-noreg="${esc(x.e.noreg)}">${esc(x.e.nama)}</a> (${esc(x.e.noreg)}) · ${esc(x.e.dept)}`
                             )
                             .join("<br>")}</div></details>`
                     }</td></tr>`
                 )
                 .join("")}</tbody>
-            </table></div>
-          </div>`;
+            </table></div>`
+          )}`;
       }
 
       // ------------------------------------------------------------------
@@ -1120,21 +1861,22 @@
           const deadline = reviewDeadline(tgl);
           const sisa = diffDays(parseIso(tgl), now);
           let ket;
-          if (sisa < 0) ket = { t: "Lewat tgl review", c: "b-red", rank: 0 };
-          else if (diffDays(parseIso(deadline), now) < 0) ket = { t: "Batas isi review lewat", c: "b-orange", rank: 1 };
-          else if (diffDays(parseIso(reminder), now) <= 0) ket = { t: "Waktunya review", c: "b-amber", rank: 2 };
-          else ket = { t: "Mendatang", c: "b-green", rank: 3 };
+          if (sisa < 0) ket = { t: "Lewat tgl review", c: "red", rank: 0 };
+          else if (diffDays(parseIso(deadline), now) < 0) ket = { t: "Batas isi review lewat", c: "amber", rank: 1 };
+          else if (diffDays(parseIso(reminder), now) <= 0) ket = { t: "Waktunya review", c: "blue", rank: 2 };
+          else ket = { t: "Mendatang", c: "green", rank: 3 };
           out.push({ e, tgl, reminder, deadline, sisa, ket });
         }
         return out.sort((a, b) => a.tgl.localeCompare(b.tgl));
       }
       function upcomingRetirees(emps, months) {
         const now = todayDate();
+        const from = new Date(now.getFullYear(), now.getMonth(), 1);
         const until = addMonths(now, months);
         const out = [];
         for (const e of emps) {
           const rd = retirementDate(e);
-          if (rd && rd > new Date(now.getFullYear(), now.getMonth(), 1) && rd <= until) out.push({ e, rd });
+          if (rd && rd > from && rd <= until) out.push({ e, rd });
         }
         return out.sort((a, b) => a.rd - b.rd);
       }
@@ -1163,7 +1905,6 @@
         const inMonth = all.filter((r) => r.tgl.slice(0, 7) === thisMonth).length;
         const next3 = all.filter((r) => r.sisa >= 0 && parseIso(r.tgl) <= addMonths(now, 3)).length;
 
-        // Tabel
         let rows = all;
         if (state.pkwtMonth) rows = rows.filter((r) => r.tgl.slice(0, 7) === state.pkwtMonth);
         else if (state.pkwtWindow !== "all") {
@@ -1178,81 +1919,83 @@
         const q = state.pkwtQ.trim().toLowerCase();
         if (q) rows = rows.filter((r) => r.e.noreg.toLowerCase().includes(q) || r.e.nama.toLowerCase().includes(q));
         const LIMIT = 1000;
-
         const retire = upcomingRetirees(emps, Number(state.retireMonths));
+
+        const chart = `<div class="cols">${months
+          .map((m) => {
+            const v = byMonth.get(m);
+            const sum = v["Kontrak 1.1"] + v["Kontrak 1.2"] + v["Kontrak 2"];
+            return `<div class="col ${state.pkwtMonth === m ? "sel" : ""}" data-month="${m}" title="${monthLabel(m)}: ${sum} MP" role="button" tabindex="0" aria-label="${monthLabel(m)}: ${sum} MP">
+              <div class="cap">${sum || ""}</div>
+              <div class="stackbar" style="height:${(sum / maxM) * 100}%">${KONTRAK_REVIEW.map((s) => (v[s] ? `<span style="flex:${v[s]};background:${STATUS_COLORS[s]};min-height:2px"></span>` : "")).join("")}</div>
+            </div>`;
+          })
+          .join("")}</div>
+          <div class="colx">${months.map((m) => `<span style="${m === thisMonth ? "color:var(--ink-2);font-weight:700" : ""}">${monthShort(m)}</span>`).join("")}</div>
+          <div class="legend">${KONTRAK_REVIEW.map((s) => `<span><i class="dot" style="background:${STATUS_COLORS[s]}"></i>${s}</span>`).join("")}</div>`;
+
+        const ctrls = `<div class="ctrls">
+            ${
+              state.pkwtMonth
+                ? `<span class="badge blue" style="margin-bottom:9px">Bulan ${monthLabel(state.pkwtMonth)}</span><button class="btn sm" type="button" id="pkClearMonth" style="margin-bottom:5px">Lepas pilihan bulan</button>`
+                : `<label class="field"><span>Rentang</span><select id="pkWindow">
+                    <option value="0">Lewat + bulan ini</option><option value="3">Lewat + 3 bulan ke depan</option><option value="6">Lewat + 6 bulan ke depan</option><option value="12">Lewat + 12 bulan ke depan</option><option value="all">Semua</option></select></label>`
+            }
+            <label class="field"><span>Status</span><select id="pkStatus"><option value="">Semua</option>${KONTRAK_REVIEW.map((s) => `<option>${s}</option>`).join("")}</select></label>
+            <label class="field"><span>Cari</span><input type="search" id="pkQ" placeholder="Noreg / nama" value="${esc(state.pkwtQ)}"></label>
+          </div>`;
+
+        const table = `<div class="tw"><table>
+            <thead><tr><th>Noreg</th><th>Nama</th><th>Status</th><th>Division</th><th>Department</th><th>Labor</th><th>Tgl Masuk</th><th>Pengingat</th><th>Batas isi review</th><th>Tgl Review</th><th class="r">Sisa hari</th><th>Keterangan</th></tr></thead>
+            <tbody>${
+              rows.length
+                ? rows
+                    .slice(0, LIMIT)
+                    .map(
+                      (r) =>
+                        `<tr><td>${esc(r.e.noreg)}</td><td><a href="#" data-noreg="${esc(r.e.noreg)}">${esc(r.e.nama)}</a></td><td>${esc(r.e.status_kontrak)}</td><td>${esc(r.e.division)}</td><td>${esc(r.e.dept)}</td><td>${esc(r.e.labor_type)}</td><td>${fmtDate(r.e.tgl_masuk)}</td><td>${fmtDate(r.reminder)}</td><td>${fmtDate(r.deadline)}</td><td><b>${fmtDate(r.tgl)}</b></td><td class="r">${r.sisa}</td><td><span class="badge ${r.ket.c}">${r.ket.t}</span></td></tr>`
+                    )
+                    .join("")
+                : '<tr><td colspan="12" class="muted">Tidak ada review pada rentang ini.</td></tr>'
+            }</tbody>
+          </table></div>`;
 
         $("tab-pkwt").innerHTML = `
           <div class="tiles">
-            ${tile("MP Kontrak 1.1 / 1.2 / 2", fmtN(kontrakEmps.length), noTgl ? `${fmtN(noTgl)} tanpa Tgl Masuk (tidak ada tgl review)` : "masuk siklus review PKWT")}
-            ${tile("Lewat tgl review", fmtN(overdue), "tgl review sudah lewat", overdue ? "var(--red)" : "")}
-            ${tile("Perlu direview sekarang", fmtN(actionable), "pengingat H-40 hari kerja sudah muncul", actionable ? "var(--orange)" : "")}
-            ${tile(`Review bulan ini`, fmtN(inMonth), monthLabel(thisMonth))}
-            ${tile("Review 3 bulan ke depan", fmtN(next3), "termasuk bulan ini")}
+            ${tile("MP Kontrak 1.1 / 1.2 / 2", fmtN(kontrakEmps.length), noTgl ? `${fmtN(noTgl)} tanpa Tgl Masuk` : "masuk siklus review PKWT", "blue", "users")}
+            ${tile("Lewat tgl review", fmtN(overdue), "tgl review sudah lewat", "rose", "alert")}
+            ${tile("Perlu direview sekarang", fmtN(actionable), "pengingat H-40 hari kerja sudah muncul", "amber", "clock")}
+            ${tile("Review bulan ini", fmtN(inMonth), monthLabel(thisMonth), "cyan", "cal")}
+            ${tile("Review 3 bulan ke depan", fmtN(next3), "termasuk bulan ini", "emerald", "pkwt")}
           </div>
-          <div class="card">
-            <h2>Jadwal Review PKWT per Bulan</h2>
-            <p class="small muted" style="margin-top:-4px">Tgl review = Tgl Masuk + 24 bulan − 1 hari (Kontrak 1.1/1.2) atau + 36 bulan − 1 hari (Kontrak 2). Klik batang untuk melihat daftar bulan itu.</p>
-            <div class="cols">${months
-              .map((m) => {
-                const v = byMonth.get(m);
-                const sum = v["Kontrak 1.1"] + v["Kontrak 1.2"] + v["Kontrak 2"];
-                return `<div class="col ${state.pkwtMonth === m ? "sel" : ""}" data-month="${m}" title="${monthLabel(m)}: ${sum}">
-                  <div class="cap">${sum || ""}</div>
-                  <div class="stackbar" style="height:${(sum / maxM) * 100}%">${KONTRAK_REVIEW.map((s) => (v[s] ? `<span style="flex:${v[s]};background:${STATUS_COLORS[s]};min-height:2px"></span>` : "")).join("")}</div>
-                </div>`;
-              })
-              .join("")}</div>
-            <div class="colx">${months.map((m) => `<span style="${m === thisMonth ? "color:var(--text);font-weight:700" : ""}">${monthShort(m)}</span>`).join("")}</div>
-            <div class="legend">${KONTRAK_REVIEW.map((s) => `<span><i class="dot" style="background:${STATUS_COLORS[s]}"></i>${s}</span>`).join("")}</div>
-          </div>
-          <div class="card">
-            <div class="row-flex" style="margin-bottom:10px">
-              <h2 style="margin:0">Daftar Review PKWT</h2><span class="spacer"></span>
-              ${
-                state.pkwtMonth
-                  ? `<span class="badge b-blue">Bulan ${monthLabel(state.pkwtMonth)}</span><button class="btn" type="button" id="pkClearMonth">Lepas pilihan bulan</button>`
-                  : `<label class="field">Rentang<select id="pkWindow">
-                      <option value="0">Lewat + bulan ini</option><option value="3">Lewat + 3 bulan ke depan</option><option value="6">Lewat + 6 bulan ke depan</option><option value="12">Lewat + 12 bulan ke depan</option><option value="all">Semua</option></select></label>`
-              }
-              <label class="field">Status<select id="pkStatus"><option value="">Semua</option>${KONTRAK_REVIEW.map((s) => `<option>${s}</option>`).join("")}</select></label>
-              <label class="field">Cari<input type="search" id="pkQ" placeholder="Noreg / nama" value="${esc(state.pkwtQ)}"></label>
-            </div>
-            <p class="small muted" style="margin-top:0">${fmtN(rows.length)} MP${rows.length > LIMIT ? `, ditampilkan ${fmtN(LIMIT)} pertama` : ""}. "Lewat tgl review" yang sudah lebih dari 90 hari hanya muncul di rentang "Semua" atau saat memilih bulannya. Keputusan Continue/Terminate tetap diisi di aplikasi CAMP utama.</p>
-            <div class="tablewrap"><table>
-              <thead><tr><th>Noreg</th><th>Nama</th><th>Status</th><th>Division</th><th>Department</th><th>Labor</th><th>Tgl Masuk</th><th>Pengingat</th><th>Batas isi review</th><th>Tgl Review</th><th class="r">Sisa hari</th><th>Keterangan</th></tr></thead>
-              <tbody>${
-                rows.length
-                  ? rows
-                      .slice(0, LIMIT)
-                      .map(
-                        (r) =>
-                          `<tr><td class="num">${esc(r.e.noreg)}</td><td><a href="#" data-noreg="${esc(r.e.noreg)}">${esc(r.e.nama)}</a></td><td>${esc(r.e.status_kontrak)}</td><td>${esc(r.e.division)}</td><td>${esc(r.e.dept)}</td><td>${esc(r.e.labor_type)}</td><td class="num">${fmtDate(r.e.tgl_masuk)}</td><td class="num">${fmtDate(r.reminder)}</td><td class="num">${fmtDate(r.deadline)}</td><td class="num"><b>${fmtDate(r.tgl)}</b></td><td class="r num">${r.sisa}</td><td><span class="badge ${r.ket.c}">${r.ket.t}</span></td></tr>`
-                      )
-                      .join("")
-                  : '<tr><td colspan="12" class="muted">Tidak ada review pada rentang ini.</td></tr>'
-              }</tbody>
-            </table></div>
-          </div>
-          <div class="card">
-            <div class="row-flex" style="margin-bottom:10px">
-              <h2 style="margin:0">Pensiun Mendatang</h2><span class="spacer"></span>
-              <label class="field">Rentang<select id="rtMonths"><option value="6">6 bulan</option><option value="12">12 bulan</option><option value="24">24 bulan</option><option value="60">5 tahun</option></select></label>
-            </div>
-            <p class="small muted" style="margin-top:0">${fmtN(retire.length)} MP Permanen. Efektif tanggal 1 bulan setelah ulang tahun ke-55.</p>
-            <div class="tablewrap" style="max-height:420px"><table>
+          ${card(
+            "Jadwal Review PKWT per Bulan",
+            "Tgl review = Tgl Masuk + 24 bulan − 1 hari (Kontrak 1.1/1.2) atau + 36 bulan − 1 hari (Kontrak 2). Klik batang untuk melihat daftar bulan itu.",
+            chart
+          )}
+          ${card(
+            "Daftar Review PKWT",
+            `${fmtN(rows.length)} MP${rows.length > LIMIT ? `, ditampilkan ${fmtN(LIMIT)} pertama` : ""}. Yang lewat lebih dari 90 hari hanya tampil di rentang "Semua" atau saat memilih bulannya. Keputusan Continue/Terminate tetap diisi di aplikasi CAMP utama.`,
+            ctrls + `<div style="margin-top:14px">${table}</div>`
+          )}
+          ${card(
+            "Pensiun Mendatang",
+            `${fmtN(retire.length)} MP Permanen. Efektif tanggal 1 bulan setelah ulang tahun ke-55.`,
+            `<div class="tw" style="max-height:440px"><table>
               <thead><tr><th>Noreg</th><th>Nama</th><th>Division</th><th>Department</th><th>Posisi (struktural)</th><th>Tgl Lahir</th><th>Efektif pensiun</th><th class="r">Sisa hari</th></tr></thead>
               <tbody>${
                 retire.length
                   ? retire
                       .map(
                         ({ e, rd }) =>
-                          `<tr><td class="num">${esc(e.noreg)}</td><td><a href="#" data-noreg="${esc(e.noreg)}">${esc(e.nama)}</a></td><td>${esc(e.division)}</td><td>${esc(e.dept)}</td><td>${esc(e.posisi_struktural)}</td><td class="num">${fmtDate(e.tgl_lahir)}</td><td class="num"><b>${fmtDate(toIso(rd))}</b></td><td class="r num">${diffDays(rd, now)}</td></tr>`
+                          `<tr><td>${esc(e.noreg)}</td><td><a href="#" data-noreg="${esc(e.noreg)}">${esc(e.nama)}</a></td><td>${esc(e.division)}</td><td>${esc(e.dept)}</td><td>${esc(e.posisi_struktural)}</td><td>${fmtDate(e.tgl_lahir)}</td><td><b>${fmtDate(toIso(rd))}</b></td><td class="r">${diffDays(rd, now)}</td></tr>`
                       )
                       .join("")
                   : '<tr><td colspan="8" class="muted">Tidak ada.</td></tr>'
               }</tbody>
-            </table></div>
-          </div>`;
+            </table></div>`,
+            `<label class="field" style="width:150px"><span>Rentang</span><select id="rtMonths"><option value="6">6 bulan</option><option value="12">12 bulan</option><option value="24">24 bulan</option><option value="60">5 tahun</option></select></label>`
+          )}`;
 
         if ($("pkWindow")) $("pkWindow").value = state.pkwtWindow;
         $("pkStatus").value = state.pkwtStatus;
@@ -1282,6 +2025,8 @@
           .slice(0, limit)
           .map((x) => x.e);
       }
+      const statusTone = (s) =>
+        s === "Permanen" ? "blue" : KONTRAK_REVIEW.includes(s) ? "amber" : s === "AKTI" ? "violet" : "slate";
       function renderResults() {
         const q = $("q").value;
         const hits = searchPeople(q);
@@ -1292,78 +2037,118 @@
               ? hits
                   .map(
                     (e) =>
-                      `<button type="button" data-noreg="${esc(e.noreg)}" class="${state.selected === e.noreg ? "on" : ""}"><span><b>${esc(e.nama)}</b><br><span class="small muted">${esc(e.noreg)} · ${esc(e.dept || e.division)}</span></span><span class="badge">${esc(e.status_kontrak)}</span></button>`
+                      `<button type="button" data-noreg="${esc(e.noreg)}" class="${state.selected === e.noreg ? "on" : ""}"><span><b>${esc(e.nama)}</b><br><span class="xs muted">${esc(e.noreg)} · ${esc(e.dept || e.division)}</span></span><span class="badge ${statusTone(e.status_kontrak)}">${esc(e.status_kontrak)}</span></button>`
                   )
                   .join("")
-              : '<p class="muted">Tidak ditemukan.</p>';
+              : '<div class="empty" style="padding:20px">Tidak ditemukan.</div>';
       }
       function yearsMonths(from, to) {
         let m = (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth();
         if (to.getDate() < from.getDate()) m--;
-        if (m < 0) return "-";
-        return `${Math.floor(m / 12)} th ${m % 12} bln`;
+        return m < 0 ? "-" : `${Math.floor(m / 12)} th ${m % 12} bln`;
       }
       function renderProfile() {
-        const e = state.data.employees.find((x) => x.noreg === state.selected);
+        const e = state.data && state.data.employees.find((x) => x.noreg === state.selected);
         if (!e) {
-          $("profile").innerHTML = '<p class="muted">Pilih nama dari hasil pencarian untuk melihat profilnya.</p>';
+          $("profile").innerHTML = '<div class="empty">Pilih nama dari hasil pencarian untuk melihat profil MP.</div>';
           return;
         }
         const now = todayDate();
         const tglRev = reviewDate(e);
         const rd = retirementDate(e);
-        let kontrakInfo = "";
+        let hl = "";
         if (tglRev) {
           const [r] = reviewRows([e]);
-          kontrakInfo = `<dt>Tgl review PKWT</dt><dd><b>${fmtDate(tglRev)}</b> <span class="badge ${r.ket.c}">${r.ket.t}</span><br><span class="small muted">Pengingat ${fmtDate(r.reminder)} · batas isi review ${fmtDate(r.deadline)} · sisa ${r.sisa} hari</span></dd>`;
+          hl = `<div class="hl"><div class="xs muted">Tgl review PKWT</div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:2px"><b style="font-size:18px;color:var(--blue-t)">${fmtDate(tglRev)}</b><span class="badge ${r.ket.c}">${r.ket.t}</span></div><div class="xs muted" style="margin-top:4px">Pengingat ${fmtDate(r.reminder)} · batas isi review ${fmtDate(r.deadline)} · sisa ${r.sisa} hari</div></div>`;
         } else if (rd) {
-          kontrakInfo = `<dt>Efektif pensiun</dt><dd><b>${fmtDate(toIso(rd))}</b> <span class="small muted">(${diffDays(rd, now) >= 0 ? `${fmtN(diffDays(rd, now))} hari lagi` : "sudah lewat"})</span></dd>`;
+          const d = diffDays(rd, now);
+          hl = `<div class="hl"><div class="xs muted">Efektif pensiun</div><b style="font-size:18px;color:var(--blue-t)">${fmtDate(toIso(rd))}</b> <span class="xs muted">(${d >= 0 ? `${fmtN(d)} hari lagi` : "sudah lewat"})</span></div>`;
         }
+        const kv = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+        const initials = e.nama
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((w) => w[0])
+          .join("")
+          .toUpperCase();
         $("profile").innerHTML = `
-          <h2>${esc(e.nama)}</h2>
-          <p class="muted" style="margin-top:-6px">${esc(e.noreg)} · <span class="badge ${isPermanenGroup(e.status_kontrak) ? "b-blue" : "b-amber"}">${esc(e.status_kontrak)}</span></p>
+          <div class="prof-head">
+            <div class="avatar">${esc(initials || "?")}</div>
+            <div><h2 style="margin:0;font-size:18px;color:var(--ink-2)">${esc(e.nama)}</h2>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:4px" class="muted">${esc(e.noreg)} <span class="badge ${statusTone(e.status_kontrak)}">${esc(e.status_kontrak)}</span>${e.labor_type ? `<span class="badge">Labor ${esc(e.labor_type)}</span>` : ""}</div></div>
+          </div>
+          ${hl}
           <dl class="kv">
-            <dt>Posisi (struktural)</dt><dd>${esc(e.posisi_struktural || "-")}</dd>
-            ${e.posisi ? `<dt>Posisi</dt><dd>${esc(e.posisi)}</dd>` : ""}
-            <dt>Labor Type</dt><dd>${esc(e.labor_type || "-")}</dd>
-            ${e.esg ? `<dt>ESG</dt><dd>${esc(e.esg)}</dd>` : ""}
-            <dt>Directorat</dt><dd>${esc(e.directorat || "-")}</dd>
-            <dt>Division</dt><dd>${esc(e.division || "-")}</dd>
-            <dt>Department</dt><dd>${esc(e.dept || "-")}</dd>
-            <dt>Section</dt><dd>${esc(e.section || "-")}</dd>
-            <dt>Line</dt><dd>${esc(e.line || "-")}</dd>
-            ${e.group ? `<dt>Group</dt><dd>${esc(e.group)}</dd>` : ""}
-            <dt>Area</dt><dd>${esc(e.plant || "-")}${e.pers_area ? ` <span class="muted small">(${esc(e.pers_area)})</span>` : ""}</dd>
-            <dt>Gender</dt><dd>${e.gender === "L" ? "Laki-laki" : "Perempuan"}</dd>
-            <dt>Tgl Lahir</dt><dd>${fmtDate(e.tgl_lahir)}${e.tgl_lahir ? ` <span class="muted small">(usia ${diffYears(now, parseIso(e.tgl_lahir))} th)</span>` : ""}</dd>
-            ${e.pendidikan ? `<dt>Pendidikan</dt><dd>${esc(e.pendidikan)}</dd>` : ""}
-            <dt>Tgl Masuk</dt><dd>${fmtDate(e.tgl_masuk)}${e.tgl_masuk ? ` <span class="muted small">(masa kerja ${yearsMonths(parseIso(e.tgl_masuk), now)})</span>` : ""}</dd>
-            ${kontrakInfo}
+            ${kv("Posisi (struktural)", esc(e.posisi_struktural || "-"))}
+            ${e.posisi ? kv("Posisi", esc(e.posisi)) : ""}
+            ${e.esg ? kv("ESG", esc(e.esg)) : ""}
+            ${kv("Directorat", esc(e.directorat || "-"))}
+            ${kv("Division", esc(e.division || "-"))}
+            ${kv("Department", esc(e.dept || "-"))}
+            ${kv("Section", esc(e.section || "-"))}
+            ${kv("Line", esc(e.line || "-"))}
+            ${e.group ? kv("Group", esc(e.group)) : ""}
+            ${kv("Area", `${esc(e.plant || "-")}${e.pers_area ? ` <span class="xs muted">(${esc(e.pers_area)})</span>` : ""}`)}
+            ${kv("Gender", e.gender === "L" ? "Laki-laki" : "Perempuan")}
+            ${kv("Tgl Lahir", `${fmtDate(e.tgl_lahir)}${e.tgl_lahir ? ` <span class="xs muted">(usia ${diffYears(now, parseIso(e.tgl_lahir))} th)</span>` : ""}`)}
+            ${e.pendidikan ? kv("Pendidikan", esc(e.pendidikan)) : ""}
+            ${kv("Tgl Masuk", `${fmtDate(e.tgl_masuk)}${e.tgl_masuk ? ` <span class="xs muted">(masa kerja ${yearsMonths(parseIso(e.tgl_masuk), now)})</span>` : ""}`)}
           </dl>
-          <p class="small muted" style="margin-bottom:0">Data dari snapshot ZPAR ${state.data.period ? monthLabel(state.data.period) : "ini"}. Riwayat posisi lintas bulan hanya ada di aplikasi CAMP utama.</p>`;
+          <p class="xs muted" style="margin:16px 0 0">Data dari snapshot ZPAR ${state.data.period ? monthLabel(state.data.period) : "ini"}. Riwayat posisi lintas bulan hanya ada di aplikasi CAMP utama.</p>`;
       }
       function openProfile(noreg) {
         state.selected = noreg;
         const e = state.data.employees.find((x) => x.noreg === noreg);
-        if (e && !$("q").value) $("q").value = e.noreg;
+        if (e) $("q").value = e.noreg;
         setTab("search");
         renderResults();
-        renderProfile();
         window.scrollTo({ top: 0 });
       }
 
       // ------------------------------------------------------------------
-      // Alur halaman
+      // Navigasi (sidebar seperti CAMP)
       // ------------------------------------------------------------------
+      const NAV = [
+        {
+          key: "upload",
+          label: "Upload Data",
+          icon: "upload",
+          sub: "Pilih file ZPAR untuk mulai. File hanya dibaca di perangkat ini.",
+        },
+        { key: "dash", label: "Dashboard", icon: "dash", sub: "Ringkasan demografi manpower dari file ZPAR, read-only." },
+        {
+          key: "pkwt",
+          label: "Monitoring PKWT",
+          icon: "pkwt",
+          sub: "Jadwal review Kontrak 1.1 / 1.2 / 2 dan pensiun mendatang.",
+        },
+        { key: "search", label: "Pencarian MP", icon: "search", sub: "Cari MP berdasarkan noreg atau nama dan lihat profilnya." },
+      ];
+      function renderNav() {
+        const html = NAV.map(
+          (n) =>
+            `<button type="button" data-tab="${n.key}" class="${state.tab === n.key ? "on" : ""}" ${n.key !== "upload" && !state.data ? 'disabled title="Pilih file ZPAR dulu"' : ""}>${ic(n.icon)}${n.label}</button>`
+        ).join("");
+        document.querySelectorAll("[data-nav]").forEach((el) => (el.innerHTML = html));
+      }
       function renderActive() {
         if (state.tab === "dash") renderDash();
         else if (state.tab === "pkwt") renderPkwt();
+        else if (state.tab === "search") renderProfile();
       }
       function setTab(tab) {
+        if (tab !== "upload" && !state.data) tab = "upload";
         state.tab = tab;
-        document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+        const n = NAV.find((x) => x.key === tab);
+        $("pageTitle").textContent = n.label === "Upload Data" ? "Upload Data" : n.label;
+        $("pageSub").textContent = n.sub;
+        $("view-upload").classList.toggle("hidden", tab !== "upload");
+        $("view-app").classList.toggle("hidden", tab === "upload");
         for (const t of ["dash", "pkwt", "search"]) $(`tab-${t}`).classList.toggle("hidden", t !== tab);
         $("filterBar").classList.toggle("hidden", tab === "search");
+        $("warnings").classList.toggle("hidden", tab === "search");
+        renderNav();
         renderActive();
       }
       function renderWarnings() {
@@ -1383,7 +2168,7 @@
         if (d.periodCount > 1)
           parts.push("<b>File berisi lebih dari satu Period.</b> Semua baris dihitung bersama; sebaiknya pakai file satu bulan.");
         $("warnings").innerHTML = parts.length
-          ? `<details class="notice" style="margin-bottom:14px"><summary style="color:inherit">Info pembacaan file (${parts.length})</summary><p style="margin:8px 0 0">${parts.join("<br>")}</p></details>`
+          ? `<details class="notice"><summary>Info pembacaan file (${parts.length})</summary><p style="margin:8px 0 0">${parts.join("<br>")}</p></details>`
           : "";
       }
 
@@ -1395,8 +2180,7 @@
           if (typeof XLSX === "undefined")
             throw new Error("Pembaca Excel (SheetJS) tidak termuat. Pakai file hasil build (lite/dist).");
           const buf = await file.arrayBuffer();
-          // Biar teks "Membaca file…" sempat tampil untuk file besar.
-          await new Promise((r) => setTimeout(r, 20));
+          await new Promise((r) => setTimeout(r, 20)); // biar "Membaca file…" sempat tampil
           const data = parseWorkbook(buf);
           if (!data.employees.length)
             throw new Error(
@@ -1406,36 +2190,35 @@
           state.fileName = file.name;
           state.selected = "";
           state.pkwtMonth = "";
+          state.pkwtQ = "";
           $("q").value = "";
           $("results").innerHTML = "";
-          renderProfile();
-          $("uploadView").classList.add("hidden");
-          $("appView").classList.remove("hidden");
-          $("fileInfo").classList.remove("hidden");
-          $("fileLabel").textContent =
-            `${file.name} · ${data.period ? `Period ${monthLabel(data.period)} · ` : ""}${fmtN(data.employees.length)} MP aktif`;
+          $("sideFile").innerHTML =
+            `${ic("file", 13)} <b style="color:var(--text)">${esc(file.name)}</b><br>${data.period ? `Period ${monthLabel(data.period)} · ` : ""}${fmtN(data.employees.length)} MP aktif`;
+          $("headAction").innerHTML = `<button class="btn" type="button" id="changeFile">${ic("upload", 15)}Ganti file</button>`;
           $("fDir").value = $("fDiv").value = $("fDept").value = $("fPlant").value = $("fLabor").value = "";
           refreshFilterOptions();
           renderWarnings();
-          setTab(state.tab);
+          setTab("dash");
           status.textContent = "";
         } catch (err) {
           status.textContent = `Gagal membaca file: ${err && err.message ? err.message : err}`;
-          status.style.color = "var(--red)";
+          status.style.color = "var(--b-red-t)";
         }
       }
 
-      // Upload
+      // ------------------------------------------------------------------
+      // Event
+      // ------------------------------------------------------------------
+      document.querySelectorAll("[data-mark]").forEach((el) => (el.innerHTML = MARK));
+      document
+        .querySelectorAll("[data-icon]")
+        .forEach((el) => (el.outerHTML = ic(el.dataset.icon, Number(el.dataset.size) || 17)));
       $("pickFile").addEventListener("click", () => $("fileInput").click());
       $("fileInput").addEventListener("change", (ev) => {
         const f = ev.target.files[0];
         if (f) loadFile(f);
         ev.target.value = "";
-      });
-      $("changeFile").addEventListener("click", () => {
-        $("appView").classList.add("hidden");
-        $("fileInfo").classList.add("hidden");
-        $("uploadView").classList.remove("hidden");
       });
       const drop = $("drop");
       drop.addEventListener("dragover", (ev) => {
@@ -1449,9 +2232,6 @@
         const f = ev.dataTransfer.files[0];
         if (f) loadFile(f);
       });
-
-      // Tabs & filter
-      document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
       for (const id of ["fDir", "fDiv", "fDept", "fPlant", "fLabor"]) {
         $(id).addEventListener("change", () => {
           if (id === "fDir") $("fDiv").value = $("fDept").value = "";
@@ -1466,7 +2246,7 @@
         renderActive();
       });
 
-      // Monitoring PKWT (elemen dibuat ulang tiap render → event delegation)
+      // Monitoring PKWT: elemen dibuat ulang tiap render, jadi pakai event delegation.
       const pk = $("tab-pkwt");
       pk.addEventListener("change", (ev) => {
         const t = ev.target;
@@ -1488,35 +2268,41 @@
           el.setSelectionRange(el.value.length, el.value.length);
         }, 250);
       });
-      pk.addEventListener("click", (ev) => {
+      const pickMonth = (col) => {
+        state.pkwtMonth = state.pkwtMonth === col.dataset.month ? "" : col.dataset.month;
+        renderPkwt();
+      };
+      pk.addEventListener("keydown", (ev) => {
         const col = ev.target.closest(".col[data-month]");
-        if (col) {
-          state.pkwtMonth = state.pkwtMonth === col.dataset.month ? "" : col.dataset.month;
-          renderPkwt();
-          return;
+        if (col && (ev.key === "Enter" || ev.key === " ")) {
+          ev.preventDefault();
+          pickMonth(col);
         }
+      });
+      document.addEventListener("click", (ev) => {
+        const nav = ev.target.closest("[data-nav] button[data-tab]");
+        if (nav) return setTab(nav.dataset.tab);
+        if (ev.target.closest("#changeFile")) return setTab("upload");
+        const col = ev.target.closest("#tab-pkwt .col[data-month]");
+        if (col) return pickMonth(col);
         if (ev.target.id === "pkClearMonth") {
           state.pkwtMonth = "";
-          renderPkwt();
+          return renderPkwt();
+        }
+        const a = ev.target.closest("a[data-noreg]");
+        if (a) {
+          ev.preventDefault();
+          return openProfile(a.dataset.noreg);
+        }
+        const r = ev.target.closest("#results button[data-noreg]");
+        if (r) {
+          state.selected = r.dataset.noreg;
+          renderResults();
+          renderProfile();
         }
       });
-      // Klik nama di tabel mana pun → profil
-      document.addEventListener("click", (ev) => {
-        const a = ev.target.closest("a[data-noreg]");
-        if (!a) return;
-        ev.preventDefault();
-        openProfile(a.dataset.noreg);
-      });
-
-      // Pencarian
       $("q").addEventListener("input", renderResults);
-      $("results").addEventListener("click", (ev) => {
-        const b = ev.target.closest("button[data-noreg]");
-        if (!b) return;
-        state.selected = b.dataset.noreg;
-        renderResults();
-        renderProfile();
-      });
+      setTab("upload");
     </script>
   </body>
 </html>
