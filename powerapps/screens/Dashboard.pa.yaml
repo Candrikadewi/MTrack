@@ -1,0 +1,847 @@
+Screens:
+  scrDashboard:
+    Properties:
+      Fill: =RGBA(248, 250, 252, 1)
+      OnVisible: |-
+        =Set(gMe, LookUp(CAMP_Users, Email = User().Email && Aktif = true));
+        Set(gPeriode, First(Sort(Filter(CAMP_Periode, Aktif = true), Periode, SortOrder.Descending)).Periode);
+        ClearCollect(colRekap, Filter(CAMP_Rekap, Periode = gPeriode));
+        ClearCollect(colVokasi, Filter(CAMP_Vokasi, TglEnded >= Today()));
+        ClearCollect(colF, colRekap);
+        ClearCollect(colVF, colVokasi)
+    Children:
+      - conSidebar:
+          Control: GroupContainer
+          Variant: ManualLayout
+          Properties:
+            X: =0
+            Y: =0
+            Width: =220
+            Height: =Parent.Height
+            Fill: =RGBA(255, 255, 255, 1)
+            BorderColor: =RGBA(226, 232, 240, 1)
+            BorderThickness: =1
+          Children:
+            - recBrand:
+                Control: Rectangle
+                Properties:
+                  X: =20
+                  Y: =20
+                  Width: =36
+                  Height: =36
+                  Fill: =RGBA(15, 23, 42, 1)
+            - lblBrandC:
+                Control: Label
+                Properties:
+                  X: =20
+                  Y: =20
+                  Width: =36
+                  Height: =36
+                  Text: ="C"
+                  Align: =Align.Center
+                  Size: =16
+                  FontWeight: =FontWeight.Bold
+                  Color: =RGBA(245, 158, 11, 1)
+            - lblBrand:
+                Control: Label
+                Properties:
+                  X: =64
+                  Y: =18
+                  Width: =150
+                  Height: =22
+                  Text: ="CAMP"
+                  Size: =12
+                  FontWeight: =FontWeight.Bold
+                  Color: =RGBA(30, 41, 59, 1)
+            - lblBrandSub:
+                Control: Label
+                Properties:
+                  X: =64
+                  Y: =38
+                  Width: =150
+                  Height: =30
+                  Text: ="Centralized Access for Manpower Planning"
+                  Size: =7
+                  Color: =RGBA(71, 85, 105, 1)
+            - btnNavDashboard:
+                Control: Classic/Button
+                Properties:
+                  X: =12
+                  Y: =92
+                  Width: =196
+                  Height: =38
+                  Text: ="Dashboard"
+                  Align: =Align.Left
+                  PaddingLeft: =14
+                  Size: =10
+                  RadiusTopLeft: =10
+                  RadiusTopRight: =10
+                  RadiusBottomLeft: =10
+                  RadiusBottomRight: =10
+                  Fill: =RGBA(37, 99, 235, 1)
+                  HoverFill: =RGBA(29, 78, 216, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  BorderThickness: =0
+                  OnSelect: =Navigate(scrDashboard)
+            - btnNavDemand:
+                Control: Classic/Button
+                Properties:
+                  X: =12
+                  Y: =134
+                  Width: =196
+                  Height: =38
+                  Text: ="Demand"
+                  Align: =Align.Left
+                  PaddingLeft: =14
+                  Size: =10
+                  RadiusTopLeft: =10
+                  RadiusTopRight: =10
+                  RadiusBottomLeft: =10
+                  RadiusBottomRight: =10
+                  Fill: =RGBA(255, 255, 255, 1)
+                  HoverFill: =RGBA(241, 245, 249, 1)
+                  Color: =RGBA(71, 85, 105, 1)
+                  HoverColor: =RGBA(30, 41, 59, 1)
+                  BorderThickness: =0
+                  Visible: =!IsBlank(gMe) && gMe.Peran <> "Guest"
+                  OnSelect: =Notify("Menu Demand dibangun di tahap berikutnya.", NotificationType.Information)
+            - btnNavSupply:
+                Control: Classic/Button
+                Properties:
+                  X: =12
+                  Y: =176
+                  Width: =196
+                  Height: =38
+                  Text: ="Supply"
+                  Align: =Align.Left
+                  PaddingLeft: =14
+                  Size: =10
+                  RadiusTopLeft: =10
+                  RadiusTopRight: =10
+                  RadiusBottomLeft: =10
+                  RadiusBottomRight: =10
+                  Fill: =RGBA(255, 255, 255, 1)
+                  HoverFill: =RGBA(241, 245, 249, 1)
+                  Color: =RGBA(71, 85, 105, 1)
+                  HoverColor: =RGBA(30, 41, 59, 1)
+                  BorderThickness: =0
+                  Visible: =!IsBlank(gMe) && gMe.Peran <> "Guest"
+                  OnSelect: =Notify("Menu Supply dibangun di tahap berikutnya.", NotificationType.Information)
+            - btnNavUpload:
+                Control: Classic/Button
+                Properties:
+                  X: =12
+                  Y: =218
+                  Width: =196
+                  Height: =38
+                  Text: ="Upload ZPAR"
+                  Align: =Align.Left
+                  PaddingLeft: =14
+                  Size: =10
+                  RadiusTopLeft: =10
+                  RadiusTopRight: =10
+                  RadiusBottomLeft: =10
+                  RadiusBottomRight: =10
+                  Fill: =RGBA(255, 255, 255, 1)
+                  HoverFill: =RGBA(241, 245, 249, 1)
+                  Color: =RGBA(71, 85, 105, 1)
+                  HoverColor: =RGBA(30, 41, 59, 1)
+                  BorderThickness: =0
+                  Visible: =!IsBlank(gMe) && gMe.Peran = "Admin"
+                  OnSelect: |-
+                    =Notify("Upload ZPAR: simpan file .xlsx ke library 'ZPAR Upload' di SharePoint, flow akan memprosesnya otomatis.", NotificationType.Information)
+            - lblRole:
+                Control: Label
+                Properties:
+                  X: =20
+                  Y: =Parent.Height - 64
+                  Width: =180
+                  Height: =22
+                  Text: =If(IsBlank(gMe), "-", gMe.Peran & If(gMe.Superadmin, " · Superadmin", ""))
+                  Size: =8
+                  FontWeight: =FontWeight.Semibold
+                  Color: =RGBA(29, 78, 216, 1)
+            - lblUser:
+                Control: Label
+                Properties:
+                  X: =20
+                  Y: =Parent.Height - 42
+                  Width: =180
+                  Height: =22
+                  Text: =If(IsBlank(gMe), User().FullName, gMe.Nama & " · " & gMe.Noreg)
+                  Size: =8
+                  Color: =RGBA(100, 116, 139, 1)
+
+      - lblTitle:
+          Control: Label
+          Properties:
+            X: =244
+            Y: =14
+            Width: =600
+            Height: =32
+            Text: ="Dashboard"
+            Size: =17
+            FontWeight: =FontWeight.Bold
+            Color: =RGBA(30, 41, 59, 1)
+      - lblSubtitle:
+          Control: Label
+          Properties:
+            X: =244
+            Y: =44
+            Width: =800
+            Height: =22
+            Text: ="Ringkasan kondisi manpower · Data ZPAR periode " & Coalesce(gPeriode, "-") & " (Active)"
+            Size: =9
+            Color: =RGBA(100, 116, 139, 1)
+
+      - conFilter:
+          Control: GroupContainer
+          Variant: ManualLayout
+          Properties:
+            X: =244
+            Y: =74
+            Width: =Parent.Width - 264
+            Height: =52
+            Fill: =RGBA(255, 255, 255, 1)
+            BorderColor: =RGBA(226, 232, 240, 1)
+            BorderThickness: =1
+            RadiusTopLeft: =14
+            RadiusTopRight: =14
+            RadiusBottomLeft: =14
+            RadiusBottomRight: =14
+          Children:
+            - lblFilter:
+                Control: Label
+                Properties:
+                  X: =14
+                  Y: =11
+                  Width: =70
+                  Height: =30
+                  Text: ="Filter"
+                  Size: =9
+                  FontWeight: =FontWeight.Semibold
+                  Color: =RGBA(71, 85, 105, 1)
+            - ddDir:
+                Control: Classic/DropDown
+                Properties:
+                  X: =80
+                  Y: =10
+                  Width: =(Parent.Width - 200) / 3
+                  Height: =32
+                  Size: =9
+                  Items: |-
+                    =Ungroup(
+                        Table(
+                            {Isi: Table({Value: "(Semua)"})},
+                            {Isi: Sort(Distinct(colRekap, Directorat), Value)}
+                        ),
+                        Isi
+                    )
+                  Default: ="(Semua)"
+                  BorderColor: =RGBA(203, 213, 225, 1)
+                  ChevronBackground: =RGBA(255, 255, 255, 1)
+                  ChevronFill: =RGBA(100, 116, 139, 1)
+                  OnChange: |-
+                    =Reset(ddDiv);
+                    Reset(ddDept);
+                    ClearCollect(colF, Filter(colRekap, ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value));
+                    ClearCollect(colVF, Filter(colVokasi, ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorat = ddDir.Selected.Value).Division))
+            - ddDiv:
+                Control: Classic/DropDown
+                Properties:
+                  X: =88 + (Parent.Width - 200) / 3
+                  Y: =10
+                  Width: =(Parent.Width - 200) / 3
+                  Height: =32
+                  Size: =9
+                  Items: |-
+                    =Ungroup(
+                        Table(
+                            {Isi: Table({Value: "(Semua)"})},
+                            {Isi: Sort(Distinct(Filter(colRekap, ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value), Division), Value)}
+                        ),
+                        Isi
+                    )
+                  Default: ="(Semua)"
+                  BorderColor: =RGBA(203, 213, 225, 1)
+                  ChevronBackground: =RGBA(255, 255, 255, 1)
+                  ChevronFill: =RGBA(100, 116, 139, 1)
+                  OnChange: |-
+                    =Reset(ddDept);
+                    ClearCollect(colF, Filter(colRekap,
+                        (ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value) &&
+                        (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)));
+                    ClearCollect(colVF, Filter(colVokasi,
+                        If(ddDiv.Selected.Value <> "(Semua)", Division = ddDiv.Selected.Value,
+                           ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorat = ddDir.Selected.Value).Division)))
+            - ddDept:
+                Control: Classic/DropDown
+                Properties:
+                  X: =96 + 2 * (Parent.Width - 200) / 3
+                  Y: =10
+                  Width: =(Parent.Width - 200) / 3
+                  Height: =32
+                  Size: =9
+                  Items: |-
+                    =Ungroup(
+                        Table(
+                            {Isi: Table({Value: "(Semua)"})},
+                            {Isi: Sort(Distinct(Filter(colRekap,
+                                (ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value) &&
+                                (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)), Dept), Value)}
+                        ),
+                        Isi
+                    )
+                  Default: ="(Semua)"
+                  BorderColor: =RGBA(203, 213, 225, 1)
+                  ChevronBackground: =RGBA(255, 255, 255, 1)
+                  ChevronFill: =RGBA(100, 116, 139, 1)
+                  OnChange: |-
+                    =ClearCollect(colF, Filter(colRekap,
+                        (ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value) &&
+                        (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value) &&
+                        (ddDept.Selected.Value = "(Semua)" || Dept = ddDept.Selected.Value)));
+                    ClearCollect(colVF, Filter(colVokasi,
+                        If(ddDept.Selected.Value <> "(Semua)", Dept = ddDept.Selected.Value,
+                           ddDiv.Selected.Value <> "(Semua)", Division = ddDiv.Selected.Value,
+                           ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorat = ddDir.Selected.Value).Division)))
+            - icoReset:
+                Control: Classic/Icon
+                Properties:
+                  X: =Parent.Width - 44
+                  Y: =12
+                  Width: =28
+                  Height: =28
+                  Icon: =Icon.Reset
+                  Color: =RGBA(37, 99, 235, 1)
+                  Tooltip: ="Reset filter"
+                  OnSelect: |-
+                    =Reset(ddDir);
+                    Reset(ddDiv);
+                    Reset(ddDept);
+                    ClearCollect(colF, colRekap);
+                    ClearCollect(colVF, colVokasi)
+
+      - conTotal:
+          Control: GroupContainer
+          Variant: ManualLayout
+          Properties:
+            X: =244
+            Y: =138
+            Width: =Parent.Width - 264
+            Height: =196
+            Fill: =RGBA(255, 255, 255, 1)
+            BorderColor: =RGBA(226, 232, 240, 1)
+            BorderThickness: =1
+            RadiusTopLeft: =20
+            RadiusTopRight: =20
+            RadiusBottomLeft: =20
+            RadiusBottomRight: =20
+          Children:
+            - lblTotalTitle:
+                Control: Label
+                Properties:
+                  X: =20
+                  Y: =12
+                  Width: =400
+                  Height: =24
+                  Text: ="Total Manpower & Status"
+                  Size: =10
+                  FontWeight: =FontWeight.Semibold
+                  Color: =RGBA(30, 41, 59, 1)
+            - lblTotalValue:
+                Control: Label
+                Properties:
+                  X: =20
+                  Y: =38
+                  Width: =260
+                  Height: =44
+                  Text: =Text(Sum(colF, Total) + CountRows(colVF), "#,##0")
+                  Size: =24
+                  FontWeight: =FontWeight.Bold
+                  Color: =RGBA(30, 41, 59, 1)
+            - lblTotalGender:
+                Control: Label
+                Properties:
+                  X: =280
+                  Y: =48
+                  Width: =500
+                  Height: =28
+                  Text: |-
+                    ="MP aktif (ZPAR + Vokasi)   ·   L: " & Text(Sum(colF, Laki) + CountRows(Filter(colVF, Gender = "L")), "#,##0") &
+                     "   ·   P: " & Text(Sum(colF, Perempuan) + CountRows(Filter(colVF, Gender = "P")), "#,##0")
+                  Size: =9
+                  Color: =RGBA(100, 116, 139, 1)
+
+            - conTilePermanen:
+                Control: GroupContainer
+                Variant: ManualLayout
+                Properties:
+                  X: =20
+                  Y: =92
+                  Width: =(Parent.Width - 64) / 3
+                  Height: =88
+                  Fill: =RGBA(236, 253, 245, 1)
+                  BorderColor: =RGBA(167, 243, 208, 1)
+                  BorderThickness: =1
+                  RadiusTopLeft: =16
+                  RadiusTopRight: =16
+                  RadiusBottomLeft: =16
+                  RadiusBottomRight: =16
+                Children:
+                  - icoPermanen:
+                      Control: Classic/Icon
+                      Properties:
+                        X: =14
+                        Y: =14
+                        Width: =22
+                        Height: =22
+                        Icon: =Icon.Person
+                        Color: =RGBA(5, 150, 105, 1)
+                  - lblPermanenLabel:
+                      Control: Label
+                      Properties:
+                        X: =42
+                        Y: =12
+                        Width: =200
+                        Height: =26
+                        Text: ="Permanen"
+                        Size: =9
+                        FontWeight: =FontWeight.Semibold
+                        Color: =RGBA(4, 120, 87, 1)
+                  - lblPermanenValue:
+                      Control: Label
+                      Properties:
+                        X: =14
+                        Y: =36
+                        Width: =Parent.Width - 28
+                        Height: =30
+                        Text: =Text(Sum(Filter(colF, Kelompok = "Permanen"), Total), "#,##0")
+                        Size: =18
+                        FontWeight: =FontWeight.Bold
+                        Color: =RGBA(6, 78, 59, 1)
+                  - lblPermanenSub:
+                      Control: Label
+                      Properties:
+                        X: =14
+                        Y: =64
+                        Width: =Parent.Width - 28
+                        Height: =20
+                        Text: |-
+                          ="L: " & Text(Sum(Filter(colF, Kelompok = "Permanen"), Laki), "#,##0") & " · P: " & Text(Sum(Filter(colF, Kelompok = "Permanen"), Perempuan), "#,##0")
+                        Size: =8
+                        Color: =RGBA(4, 120, 87, 1)
+
+            - conTileKontrak:
+                Control: GroupContainer
+                Variant: ManualLayout
+                Properties:
+                  X: =32 + (Parent.Width - 64) / 3
+                  Y: =92
+                  Width: =(Parent.Width - 64) / 3
+                  Height: =88
+                  Fill: =RGBA(255, 251, 235, 1)
+                  BorderColor: =RGBA(253, 230, 138, 1)
+                  BorderThickness: =1
+                  RadiusTopLeft: =16
+                  RadiusTopRight: =16
+                  RadiusBottomLeft: =16
+                  RadiusBottomRight: =16
+                Children:
+                  - icoKontrak:
+                      Control: Classic/Icon
+                      Properties:
+                        X: =14
+                        Y: =14
+                        Width: =22
+                        Height: =22
+                        Icon: =Icon.DocumentWithContent
+                        Color: =RGBA(217, 119, 6, 1)
+                  - lblKontrakLabel:
+                      Control: Label
+                      Properties:
+                        X: =42
+                        Y: =12
+                        Width: =200
+                        Height: =26
+                        Text: ="Kontrak"
+                        Size: =9
+                        FontWeight: =FontWeight.Semibold
+                        Color: =RGBA(180, 83, 9, 1)
+                  - lblKontrakValue:
+                      Control: Label
+                      Properties:
+                        X: =14
+                        Y: =36
+                        Width: =Parent.Width - 28
+                        Height: =30
+                        Text: =Text(Sum(Filter(colF, Kelompok = "Kontrak"), Total), "#,##0")
+                        Size: =18
+                        FontWeight: =FontWeight.Bold
+                        Color: =RGBA(120, 53, 15, 1)
+                  - lblKontrakSub:
+                      Control: Label
+                      Properties:
+                        X: =14
+                        Y: =64
+                        Width: =Parent.Width - 28
+                        Height: =20
+                        Text: |-
+                          ="L: " & Text(Sum(Filter(colF, Kelompok = "Kontrak"), Laki), "#,##0") & " · P: " & Text(Sum(Filter(colF, Kelompok = "Kontrak"), Perempuan), "#,##0")
+                        Size: =8
+                        Color: =RGBA(180, 83, 9, 1)
+
+            - conTileVokasi:
+                Control: GroupContainer
+                Variant: ManualLayout
+                Properties:
+                  X: =44 + 2 * (Parent.Width - 64) / 3
+                  Y: =92
+                  Width: =(Parent.Width - 64) / 3
+                  Height: =88
+                  Fill: =RGBA(236, 254, 255, 1)
+                  BorderColor: =RGBA(165, 243, 252, 1)
+                  BorderThickness: =1
+                  RadiusTopLeft: =16
+                  RadiusTopRight: =16
+                  RadiusBottomLeft: =16
+                  RadiusBottomRight: =16
+                Children:
+                  - icoVokasi:
+                      Control: Classic/Icon
+                      Properties:
+                        X: =14
+                        Y: =14
+                        Width: =22
+                        Height: =22
+                        Icon: =Icon.AddUser
+                        Color: =RGBA(8, 145, 178, 1)
+                  - lblVokasiLabel:
+                      Control: Label
+                      Properties:
+                        X: =42
+                        Y: =12
+                        Width: =200
+                        Height: =26
+                        Text: ="Vokasi Aktif"
+                        Size: =9
+                        FontWeight: =FontWeight.Semibold
+                        Color: =RGBA(14, 116, 144, 1)
+                  - lblVokasiValue:
+                      Control: Label
+                      Properties:
+                        X: =14
+                        Y: =36
+                        Width: =Parent.Width - 28
+                        Height: =30
+                        Text: =Text(CountRows(colVF), "#,##0")
+                        Size: =18
+                        FontWeight: =FontWeight.Bold
+                        Color: =RGBA(22, 78, 99, 1)
+                  - lblVokasiSub:
+                      Control: Label
+                      Properties:
+                        X: =14
+                        Y: =64
+                        Width: =Parent.Width - 28
+                        Height: =20
+                        Text: |-
+                          ="L: " & Text(CountRows(Filter(colVF, Gender = "L")), "#,##0") & " · P: " & Text(CountRows(Filter(colVF, Gender = "P")), "#,##0")
+                        Size: =8
+                        Color: =RGBA(14, 116, 144, 1)
+
+      - conRasio:
+          Control: GroupContainer
+          Variant: ManualLayout
+          Properties:
+            X: =244
+            Y: =346
+            Width: =Parent.Width - 264
+            Height: =84
+            Fill: =RGBA(255, 255, 255, 1)
+            BorderColor: =RGBA(226, 232, 240, 1)
+            BorderThickness: =1
+            RadiusTopLeft: =20
+            RadiusTopRight: =20
+            RadiusBottomLeft: =20
+            RadiusBottomRight: =20
+          Children:
+            - lblRasioTitle:
+                Control: Label
+                Properties:
+                  X: =20
+                  Y: =10
+                  Width: =360
+                  Height: =24
+                  Text: |-
+                    ="Rasio Permanen : Kontrak : Vokasi"
+                  Size: =10
+                  FontWeight: =FontWeight.Semibold
+                  Color: =RGBA(30, 41, 59, 1)
+            - lblRasioValue:
+                Control: Label
+                Properties:
+                  X: =380
+                  Y: =10
+                  Width: =Parent.Width - 400
+                  Height: =24
+                  Align: =Align.Right
+                  Text: |-
+                    =With(
+                        {p: Sum(Filter(colF, Kelompok = "Permanen"), Total),
+                         k: Sum(Filter(colF, Kelompok = "Kontrak"), Total),
+                         v: CountRows(colVF)},
+                        With({t: Max(1, p + k + v)},
+                            Text(p / t, "0%") & " : " & Text(k / t, "0%") & " : " & Text(v / t, "0%") &
+                            If(ddDir.Selected.Value = "(Semua)" && ddDiv.Selected.Value = "(Semua)" && ddDept.Selected.Value = "(Semua)",
+                               "   ·   Seluruh plant", "   ·   Sesuai filter")
+                        )
+                    )
+                  Size: =9
+                  Color: =RGBA(71, 85, 105, 1)
+            - recRasioPermanen:
+                Control: Rectangle
+                Properties:
+                  X: =20
+                  Y: =44
+                  Height: =18
+                  Width: |-
+                    =(Parent.Width - 40) * Sum(Filter(colF, Kelompok = "Permanen"), Total) / Max(1, Sum(colF, Total) + CountRows(colVF))
+                  Fill: =RGBA(16, 185, 129, 1)
+            - recRasioKontrak:
+                Control: Rectangle
+                Properties:
+                  X: =recRasioPermanen.X + recRasioPermanen.Width
+                  Y: =44
+                  Height: =18
+                  Width: |-
+                    =(Parent.Width - 40) * Sum(Filter(colF, Kelompok = "Kontrak"), Total) / Max(1, Sum(colF, Total) + CountRows(colVF))
+                  Fill: =RGBA(245, 158, 11, 1)
+            - recRasioVokasi:
+                Control: Rectangle
+                Properties:
+                  X: =recRasioKontrak.X + recRasioKontrak.Width
+                  Y: =44
+                  Height: =18
+                  Width: |-
+                    =(Parent.Width - 40) * CountRows(colVF) / Max(1, Sum(colF, Total) + CountRows(colVF))
+                  Fill: =RGBA(6, 182, 212, 1)
+
+      - conUnit:
+          Control: GroupContainer
+          Variant: ManualLayout
+          Properties:
+            X: =244
+            Y: =442
+            Width: =Parent.Width - 264
+            Height: =Parent.Height - 458
+            Fill: =RGBA(255, 255, 255, 1)
+            BorderColor: =RGBA(226, 232, 240, 1)
+            BorderThickness: =1
+            RadiusTopLeft: =20
+            RadiusTopRight: =20
+            RadiusBottomLeft: =20
+            RadiusBottomRight: =20
+          Children:
+            - lblUnitTitle:
+                Control: Label
+                Properties:
+                  X: =20
+                  Y: =10
+                  Width: =500
+                  Height: =24
+                  Text: =If(ddDiv.Selected.Value = "(Semua)", "Manpower per Division", "Manpower per Department · " & ddDiv.Selected.Value)
+                  Size: =10
+                  FontWeight: =FontWeight.Semibold
+                  Color: =RGBA(30, 41, 59, 1)
+            - recUnitHeader:
+                Control: Rectangle
+                Properties:
+                  X: =12
+                  Y: =40
+                  Width: =Parent.Width - 24
+                  Height: =30
+                  Fill: =RGBA(248, 250, 252, 1)
+            - lblHdrUnit:
+                Control: Label
+                Properties:
+                  X: =24
+                  Y: =40
+                  Width: =(Parent.Width - 48) * 0.40
+                  Height: =30
+                  Text: =If(ddDiv.Selected.Value = "(Semua)", "Division", "Department")
+                  Size: =8
+                  FontWeight: =FontWeight.Semibold
+                  Color: =RGBA(71, 85, 105, 1)
+            - lblHdrJumlah:
+                Control: Label
+                Properties:
+                  X: =24 + (Parent.Width - 48) * 0.40
+                  Y: =40
+                  Width: =(Parent.Width - 48) * 0.12
+                  Height: =30
+                  Align: =Align.Right
+                  Text: ="Total"
+                  Size: =8
+                  FontWeight: =FontWeight.Semibold
+                  Color: =RGBA(71, 85, 105, 1)
+            - lblHdrPermanen:
+                Control: Label
+                Properties:
+                  X: =24 + (Parent.Width - 48) * 0.52
+                  Y: =40
+                  Width: =(Parent.Width - 48) * 0.12
+                  Height: =30
+                  Align: =Align.Right
+                  Text: ="Permanen"
+                  Size: =8
+                  FontWeight: =FontWeight.Semibold
+                  Color: =RGBA(71, 85, 105, 1)
+            - lblHdrKontrak:
+                Control: Label
+                Properties:
+                  X: =24 + (Parent.Width - 48) * 0.64
+                  Y: =40
+                  Width: =(Parent.Width - 48) * 0.12
+                  Height: =30
+                  Align: =Align.Right
+                  Text: ="Kontrak"
+                  Size: =8
+                  FontWeight: =FontWeight.Semibold
+                  Color: =RGBA(71, 85, 105, 1)
+            - lblHdrPersen:
+                Control: Label
+                Properties:
+                  X: =24 + (Parent.Width - 48) * 0.80
+                  Y: =40
+                  Width: =(Parent.Width - 48) * 0.20
+                  Height: =30
+                  Text: ="% Kontrak"
+                  Size: =8
+                  FontWeight: =FontWeight.Semibold
+                  Color: =RGBA(71, 85, 105, 1)
+            - galUnit:
+                Control: Gallery
+                Variant: Vertical
+                Properties:
+                  X: =12
+                  Y: =72
+                  Width: =Parent.Width - 24
+                  Height: =Parent.Height - 80
+                  TemplateSize: =34
+                  TemplatePadding: =0
+                  ShowScrollbar: =true
+                  Items: |-
+                    =With(
+                        {g: If(ddDiv.Selected.Value = "(Semua)",
+                            RenameColumns(GroupBy(colF, Division, Baris), Division, Unit),
+                            RenameColumns(GroupBy(colF, Dept, Baris), Dept, Unit))},
+                        Sort(
+                            AddColumns(g,
+                                Jumlah, Sum(Baris, Total),
+                                Permanen, Sum(Filter(Baris, Kelompok = "Permanen"), Total),
+                                Kontrak, Sum(Filter(Baris, Kelompok = "Kontrak"), Total)),
+                            Jumlah, SortOrder.Descending)
+                    )
+                Children:
+                  - lblRowUnit:
+                      Control: Label
+                      Properties:
+                        X: =12
+                        Y: =0
+                        Width: =(Parent.TemplateWidth - 24) * 0.40
+                        Height: =34
+                        Text: =Coalesce(ThisItem.Unit, "(kosong)")
+                        Size: =9
+                        Color: =RGBA(51, 65, 85, 1)
+                  - lblRowJumlah:
+                      Control: Label
+                      Properties:
+                        X: =12 + (Parent.TemplateWidth - 24) * 0.40
+                        Y: =0
+                        Width: =(Parent.TemplateWidth - 24) * 0.12
+                        Height: =34
+                        Align: =Align.Right
+                        Text: =Text(ThisItem.Jumlah, "#,##0")
+                        Size: =9
+                        FontWeight: =FontWeight.Semibold
+                        Color: =RGBA(30, 41, 59, 1)
+                  - lblRowPermanen:
+                      Control: Label
+                      Properties:
+                        X: =12 + (Parent.TemplateWidth - 24) * 0.52
+                        Y: =0
+                        Width: =(Parent.TemplateWidth - 24) * 0.12
+                        Height: =34
+                        Align: =Align.Right
+                        Text: =Text(ThisItem.Permanen, "#,##0")
+                        Size: =9
+                        Color: =RGBA(4, 120, 87, 1)
+                  - lblRowKontrak:
+                      Control: Label
+                      Properties:
+                        X: =12 + (Parent.TemplateWidth - 24) * 0.64
+                        Y: =0
+                        Width: =(Parent.TemplateWidth - 24) * 0.12
+                        Height: =34
+                        Align: =Align.Right
+                        Text: =Text(ThisItem.Kontrak, "#,##0")
+                        Size: =9
+                        Color: =RGBA(180, 83, 9, 1)
+                  - recRowBarBg:
+                      Control: Rectangle
+                      Properties:
+                        X: =12 + (Parent.TemplateWidth - 24) * 0.80
+                        Y: =13
+                        Width: =(Parent.TemplateWidth - 24) * 0.12
+                        Height: =8
+                        Fill: =RGBA(241, 245, 249, 1)
+                  - recRowBar:
+                      Control: Rectangle
+                      Properties:
+                        X: =recRowBarBg.X
+                        Y: =13
+                        Width: =recRowBarBg.Width * ThisItem.Kontrak / Max(1, ThisItem.Jumlah)
+                        Height: =8
+                        Fill: =RGBA(245, 158, 11, 1)
+                  - lblRowPersen:
+                      Control: Label
+                      Properties:
+                        X: =16 + (Parent.TemplateWidth - 24) * 0.92
+                        Y: =0
+                        Width: =(Parent.TemplateWidth - 24) * 0.08
+                        Height: =34
+                        Text: =Text(ThisItem.Kontrak / Max(1, ThisItem.Jumlah), "0%")
+                        Size: =8
+                        Color: =RGBA(100, 116, 139, 1)
+                  - recRowLine:
+                      Control: Rectangle
+                      Properties:
+                        X: =0
+                        Y: =33
+                        Width: =Parent.TemplateWidth
+                        Height: =1
+                        Fill: =RGBA(241, 245, 249, 1)
+
+      - conBelumTerdaftar:
+          Control: GroupContainer
+          Variant: ManualLayout
+          Properties:
+            X: =0
+            Y: =0
+            Width: =Parent.Width
+            Height: =Parent.Height
+            Fill: =RGBA(248, 250, 252, 1)
+            Visible: =IsBlank(gMe)
+          Children:
+            - lblBelumTerdaftar:
+                Control: Label
+                Properties:
+                  X: =(Parent.Width - 560) / 2
+                  Y: =(Parent.Height - 140) / 2
+                  Width: =560
+                  Height: =140
+                  Align: =Align.Center
+                  Text: ="Akun Anda (" & User().Email & ") belum terdaftar atau tidak aktif di CAMP." & Char(10) & "Hubungi superadmin CAMP untuk didaftarkan."
+                  Size: =12
+                  Color: =RGBA(30, 41, 59, 1)

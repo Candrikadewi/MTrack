@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     ".claude/**",
     // CAMP Lite build output (includes minified SheetJS).
     "lite/dist/**",
+    // Office Scripts run in Excel (ExcelScript globals), not in this app.
+    "powerapps/**",
   ]),
 ]);
 
