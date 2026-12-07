@@ -22,8 +22,9 @@ import { demandStore, pkwtReviewStore, utilPoolStore, vokasiStore, getActiveSnap
 import { settleWrites } from "@/lib/storage";
 import type { EmployeeRecord, StatusKontrak, VokasiRecord } from "@/lib/types";
 import { DATA_DIR, gzName, packJson, type Backend } from "./folder";
+import { createSampleRegistry, SAMPLE_SEEDER } from "./accounts";
 import type { Identity } from "./identity";
-import { flush, loadAll } from "./localdb";
+import { flush, loadAll, seedCommit, type Op } from "./localdb";
 import { loadStores } from "./maintenance";
 
 function rng(seed: number) {
@@ -272,7 +273,9 @@ function makeVokasi(today: Date, roster: EmployeeRecord[]): VokasiRecord[] {
   return out;
 }
 
-export async function seedSampleData(b: Backend, who: Identity): Promise<void> {
+/** Fills a memory folder: demo accounts (accounts.ts) and the input above,
+ * made by the inactive "Data contoh" account. */
+export async function seedSampleData(b: Backend): Promise<void> {
   const today = new Date(new Date().toDateString());
   const roster = makeRoster(today);
   const months = [
@@ -280,11 +283,13 @@ export async function seedSampleData(b: Backend, who: Identity): Promise<void> {
     { period: format(subMonths(today, 1), "yyyy-MM"), employees: previousMonth(roster, 13) },
     { period: format(today, "yyyy-MM"), employees: roster },
   ];
-  const ops: unknown[] = [];
+  const ops: Op[] = [];
+  const files: string[] = [];
   for (const m of months) {
     const id = `zpar-${m.period}`;
     const file = `${DATA_DIR}/zpar/${gzName(id)}`;
     await b.write(file, await packJson(m.employees, file));
+    files.push(file);
     ops.push({
       op: "insert",
       table: "zpar_snapshots",
@@ -302,23 +307,15 @@ export async function seedSampleData(b: Backend, who: Identity): Promise<void> {
   const vokasi = makeVokasi(today, roster);
   const vfile = `${DATA_DIR}/blobs/vokasi_records/${gzName("contoh")}`;
   await b.write(vfile, await packJson(vokasi, vfile));
+  files.push(vfile);
   ops.push({ op: "blob", table: "vokasi_records", file: vfile, count: vokasi.length });
-  const seeder: Identity = { name: "Data contoh", role: "admin" };
-  const ts = `${new Date(Date.now() - 60_000).toISOString().slice(0, 23)}Z.0000`;
-  await b.write(
-    `${DATA_DIR}/events/data-contoh-admin.json`,
-    JSON.stringify({
-      app: "camp-lite",
-      version: 3,
-      user: seeder.name,
-      role: seeder.role,
-      updated: new Date().toISOString(),
-      events: [{ id: "seed-upload", ts, by: seeder.name, role: seeder.role, ops }],
-    })
-  );
+
+  const session = await createSampleRegistry(b);
+  const seeder: Identity = { noreg: SAMPLE_SEEDER, name: "Data contoh", role: "admin", superadmin: false };
+  await loadAll(b, seeder, session.signKey);
+  await seedCommit(ops, files);
 
   // Through CAMP's own engine, as an admin would.
-  await loadAll(b, seeder);
   await loadStores();
   await generatePkwtReviews();
   await ensureVokasiEndedDemands();
@@ -444,5 +441,4 @@ export async function seedSampleData(b: Backend, who: Identity): Promise<void> {
   if (pkwt[1]) confirmDemandFulfillment(pkwt[1].id, iso(today));
   await settleWrites();
   await flush();
-  void who;
 }

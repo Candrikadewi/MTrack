@@ -1,7 +1,20 @@
 // CAMP Lite: the real CAMP pages in one HTML file, reading and writing a
 // shared folder instead of Supabase (see localdb.ts).
-import { Component, createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { FolderOpen, Eye, FlaskConical, RefreshCw, CheckCircle2, AlertTriangle, Loader2, HardDrive } from "lucide-react";
+import { Component, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Eye,
+  FlaskConical,
+  FolderOpen,
+  HardDrive,
+  Loader2,
+  LogIn,
+  RefreshCw,
+  ShieldCheck,
+  UserRound,
+  Users,
+} from "lucide-react";
 import { RoleProvider } from "@/lib/RoleContext";
 import { MpProfileProvider } from "@/components/mp-profile/MpProfileContext";
 import { ToastHost } from "@/components/ui/ToastHost";
@@ -11,8 +24,8 @@ import { MobileNav } from "@/components/MobileNav";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Field, Input, Select } from "@/components/ui/Form";
-import { canAccessModule, type Role } from "@/lib/roles";
+import { Field, Input } from "@/components/ui/Form";
+import { canAccessModule } from "@/lib/roles";
 import { pushToast } from "@/lib/toast";
 import DashboardPage from "@/app/(app)/dashboard/page";
 import { DemandPageClient } from "@/app/(app)/demand/DemandPageClient";
@@ -37,97 +50,200 @@ import {
   DATA_DIR,
   type Backend,
 } from "./folder";
-import { loadIdentity, saveIdentity, ROLE_OPTIONS, type Identity } from "./identity";
-import { eventLog, flush, folderChanged, loadAll, myEventsFile, onSaveState, type LoadReport, type SaveState } from "./localdb";
+import {
+  account,
+  createRegistry,
+  login,
+  normNoreg,
+  passwordProblem,
+  readRegistry,
+  rememberedSession,
+  rememberSession,
+  sessionValid,
+  SAMPLE_ACCOUNTS,
+  SAMPLE_PASSWORD,
+  USERS_FILE,
+  type NewAccount,
+  type RegistryState,
+  type Session,
+} from "./accounts";
+import { MyAccountPage, ROLE_LABEL, UsersPage } from "./AccountPages";
+import type { Identity } from "./identity";
+import {
+  eventLog,
+  flush,
+  folderChanged,
+  loadAll,
+  myEventsFile,
+  onSaveState,
+  selfCredOf,
+  type LoadReport,
+  type SaveState,
+} from "./localdb";
 import { allStores, loadStores, refetchStores, runDailyChecks } from "./maintenance";
 import { matchRoute, navigate, setRouteParams, usePath } from "./router";
 import { seedSampleData } from "./sample";
+import { ShellContext } from "./shell";
 
-type Phase = { name: "setup" } | { name: "loading"; text: string } | { name: "ready" };
+type Phase =
+  | { name: "loading"; text: string }
+  | { name: "folder" }
+  | { name: "login"; backend: Backend; state: RegistryState; code: string }
+  | { name: "ready"; backend: Backend; session: Session };
+
+function identityOf(s: Session): Identity | null {
+  const a = account(s.noreg);
+  return a ? { noreg: a.noreg, name: a.name, role: a.role, superadmin: a.superadmin } : null;
+}
 
 export function App() {
-  const [identity, setIdentity] = useState<Identity | null>(() => loadIdentity());
   const [phase, setPhase] = useState<Phase>({ name: "loading", text: "Membuka CAMP Lite…" });
-  const [backend, setBackend] = useState<Backend | null>(null);
   const [report, setReport] = useState<LoadReport | null>(null);
   const [error, setError] = useState("");
+  const [, setRegVersion] = useState(0);
 
-  const open = useCallback(async (b: Backend, who: Identity, sample = false) => {
-    setError("");
-    setPhase({ name: "loading", text: sample ? "Menyiapkan data contoh…" : `Membaca folder ${b.label}…` });
-    try {
-      if (sample) await seedSampleData(b, who);
-      const r = await loadAll(b, who);
-      await loadStores();
-      setBackend(b);
-      setReport(r);
-      setPhase({ name: "ready" });
-      if (b.kind !== "ro" && (who.role === "admin" || who.role === "hr")) void runDailyChecks();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-      setPhase({ name: "setup" });
-    }
+  const fail = useCallback((err: unknown, back: Phase = { name: "folder" }) => {
+    if ((err as DOMException)?.name === "AbortError") return;
+    setError(err instanceof Error ? err.message : String(err));
+    setPhase(back);
   }, []);
 
-  // Reopen the folder used last time when the browser still allows it.
+  const enter = useCallback(async (b: Backend, s: Session) => {
+    const who = identityOf(s);
+    if (!who) throw new Error("Akun tidak ditemukan.");
+    setPhase({ name: "loading", text: `Memuat data sebagai ${who.name}…` });
+    const r = await loadAll(b, who, s.signKey);
+    await loadStores();
+    setReport(r);
+    setPhase({ name: "ready", backend: b, session: s });
+    if (b.kind !== "ro" && (who.role === "admin" || who.role === "hr")) void runDailyChecks();
+  }, []);
+
+  /** A folder is open: what does its users.json say? */
+  const toLogin = useCallback(
+    async (b: Backend, remembered?: Session | null) => {
+      setError("");
+      setPhase({ name: "loading", text: `Membaca folder ${b.label}…` });
+      try {
+        const state = await readRegistry(b, b.kind !== "memory");
+        if (state.kind === "ok" && sessionValid(remembered ?? null)) {
+          await enter(b, remembered!);
+          return;
+        }
+        setPhase({ name: "login", backend: b, state, code: state.kind === "ok" ? state.code : "" });
+      } catch (err) {
+        fail(err);
+      }
+    },
+    [enter, fail]
+  );
+
+  // Reopen the folder used last time when the browser still allows it, and
+  // the session when it is still valid.
   useEffect(() => {
     (async () => {
-      const who = loadIdentity();
-      const handle = who && hasDirectoryPicker() ? await rememberedHandle() : null;
-      if (who && handle && (await ensurePermission(handle, false))) {
-        await open(handleBackend(handle), who);
-      } else setPhase({ name: "setup" });
+      const handle = hasDirectoryPicker() ? await rememberedHandle() : null;
+      if (handle && (await ensurePermission(handle, false))) {
+        await toLogin(handleBackend(handle), await rememberedSession());
+      } else setPhase({ name: "folder" });
     })();
-  }, [open]);
+  }, [toLogin]);
 
   if (phase.name === "loading") return <Splash text={phase.text} />;
-  if (phase.name === "setup" || !identity || !backend) {
+
+  if (phase.name === "folder") {
     return (
-      <Setup
-        identity={identity}
+      <FolderStep
         error={error}
-        onStart={async (who, how, files) => {
-          saveIdentity(who);
-          setIdentity(who);
-          if (how === "folder") {
-            try {
-              const remembered = await rememberedHandle();
+        onOpen={async (how, files) => {
+          setError("");
+          try {
+            if (how === "folder" || how === "pick-other") {
+              const remembered = how === "folder" ? await rememberedHandle() : null;
               const handle =
                 remembered && (await ensurePermission(remembered, true).catch(() => false)) ? remembered : await pickDirectory();
               if (!(await ensurePermission(handle, true))) throw new Error("Izin edit folder tidak diberikan.");
               await rememberHandle(handle);
-              await open(handleBackend(handle), who);
-            } catch (err) {
-              if ((err as DOMException)?.name !== "AbortError") setError(err instanceof Error ? err.message : String(err));
+              await toLogin(handleBackend(handle), await rememberedSession());
+            } else if (how === "readonly" && files) {
+              await toLogin(fileListBackend(files));
+            } else if (how === "sample") {
+              setPhase({ name: "loading", text: "Menyiapkan data contoh…" });
+              const b = memoryBackend();
+              await seedSampleData(b);
+              await toLogin(b);
             }
-          } else if (how === "pick-other") {
-            try {
-              const handle = await pickDirectory();
-              if (!(await ensurePermission(handle, true))) throw new Error("Izin edit folder tidak diberikan.");
-              await rememberHandle(handle);
-              await open(handleBackend(handle), who);
-            } catch (err) {
-              if ((err as DOMException)?.name !== "AbortError") setError(err instanceof Error ? err.message : String(err));
-            }
-          } else if (how === "readonly" && files) {
-            await open(fileListBackend(files), who);
-          } else if (how === "sample") {
-            await open(memoryBackend(), who, true);
+          } catch (err) {
+            fail(err);
           }
         }}
       />
     );
   }
 
+  if (phase.name === "login") {
+    const { backend: b, state } = phase;
+    return (
+      <LoginStep
+        backend={b}
+        state={state}
+        code={phase.code}
+        error={error}
+        onBack={() => {
+          setError("");
+          setPhase({ name: "folder" });
+        }}
+        onLogin={async (noreg, password) => {
+          setError("");
+          try {
+            const s = await login(noreg, password, (n) => selfCredOf(b, n));
+            if (b.kind !== "memory") await rememberSession(s);
+            await enter(b, s);
+          } catch (err) {
+            setError(err instanceof Error ? err.message : String(err));
+          }
+        }}
+        onCreate={async (first) => {
+          setError("");
+          try {
+            await createRegistry(b, first);
+            const s = await login(first.noreg, first.password, async () => null);
+            await rememberSession(s);
+            await enter(b, s);
+          } catch (err) {
+            setError(err instanceof Error ? err.message : String(err));
+          }
+        }}
+      />
+    );
+  }
+
+  const { backend, session } = phase;
+  const identity = identityOf(session);
+  if (!identity) return <Splash text="Akun tidak ditemukan." />;
   return (
     <Shell
       identity={identity}
+      session={session}
       backend={backend}
       report={report}
       onReload={async () => {
         await flush();
-        const r = await loadAll(backend, identity);
+        const state = await readRegistry(backend, backend.kind !== "memory");
+        if (state.kind !== "ok") {
+          pushToast(state.kind === "bad" ? state.message : "users.json tidak ditemukan.", "error");
+          return;
+        }
+        if (!sessionValid(session)) {
+          pushToast("Akun Anda diubah superadmin (dinonaktifkan atau password di-reset). Silakan login lagi.", "error");
+          await rememberSession(null);
+          setPhase({ name: "login", backend, state, code: state.code });
+          return;
+        }
+        const who = identityOf(session)!;
+        const r = await loadAll(backend, who, session.signKey);
         setReport(r);
+        setRegVersion((n) => n + 1);
         refetchStores();
       }}
     />
@@ -135,7 +251,7 @@ export function App() {
 }
 
 // ---------------------------------------------------------------------------
-// Start screen
+// Start screens: choose the folder, then log in
 // ---------------------------------------------------------------------------
 
 function Splash({ text }: { text: string }) {
@@ -150,34 +266,12 @@ function Splash({ text }: { text: string }) {
   );
 }
 
-type StartHow = "folder" | "pick-other" | "readonly" | "sample";
-
-function Setup({
-  identity,
-  error,
-  onStart,
-}: {
-  identity: Identity | null;
-  error: string;
-  onStart: (who: Identity, how: StartHow, files?: FileList) => void;
-}) {
-  const [name, setName] = useState(identity?.name ?? "");
-  const [role, setRole] = useState<Role>(identity?.role ?? "hr");
-  const [hasRemembered, setHasRemembered] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const canWrite = hasDirectoryPicker();
-  const who = { name: name.trim(), role };
-  const nameMissing = !who.name;
-
-  useEffect(() => {
-    if (canWrite) void rememberedHandle().then((h) => setHasRemembered(Boolean(h)));
-  }, [canWrite]);
-
+function StartCard({ children }: { children: ReactNode }) {
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 px-4 py-10 dark:bg-slate-950">
       <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-blue-400/20 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-amber-400/20 blur-3xl" />
-      <div className="relative w-full max-w-lg rounded-2xl border border-slate-200/80 bg-white/90 p-7 shadow-xl shadow-slate-200/60 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-none">
+      <div className="relative w-full max-w-md rounded-2xl border border-slate-200/80 bg-white/90 p-7 shadow-xl shadow-slate-200/60 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-none">
         <div className="mb-6 flex items-center gap-2.5">
           <BrandMark className="h-10 w-10" />
           <div>
@@ -189,74 +283,249 @@ function Setup({
             </div>
           </div>
         </div>
-
-        <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Nama">
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nama Anda" autoFocus />
-            </Field>
-            <Field label="Peran">
-              <Select value={role} onChange={(e) => setRole(e.target.value as Role)}>
-                {ROLE_OPTIONS.map((r) => (
-                  <option key={r.value} value={r.value}>
-                    {r.label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
-          <p className="-mt-2 text-xs text-slate-500 dark:text-slate-400">{ROLE_OPTIONS.find((r) => r.value === role)?.note}</p>
-
-          {canWrite ? (
-            <div className="space-y-2">
-              <Button variant="primary" className="w-full" disabled={nameMissing} onClick={() => onStart(who, "folder")}>
-                <FolderOpen size={16} aria-hidden /> {hasRemembered ? "Buka folder data" : "Pilih folder data"}
-              </Button>
-              {hasRemembered && (
-                <button
-                  type="button"
-                  disabled={nameMissing}
-                  onClick={() => onStart(who, "pick-other")}
-                  className="w-full text-center text-xs font-medium text-blue-700 hover:underline disabled:opacity-50 dark:text-blue-300"
-                >
-                  Pilih folder lain
-                </button>
-              )}
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Pilih folder <b>CAMP Data</b> di OneDrive (yang muncul di File Explorer), lalu izinkan <b>lihat dan edit</b>.
-                Semua orang memakai folder yang sama; input Anda disimpan di <code>{DATA_DIR}/events</code>.
-              </p>
-            </div>
-          ) : (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-              Browser ini tidak bisa menyimpan ke folder (butuh Edge/Chrome di laptop, dan file dibuka langsung, bukan di dalam
-              halaman lain). Data tetap bisa dilihat.
-            </div>
-          )}
-
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Button variant="secondary" disabled={nameMissing} onClick={() => fileInput.current?.click()}>
-              <Eye size={15} aria-hidden /> Buka folder (lihat saja)
-            </Button>
-            <Button variant="secondary" disabled={nameMissing} onClick={() => onStart(who, "sample")}>
-              <FlaskConical size={15} aria-hidden /> Coba data contoh
-            </Button>
-          </div>
-          <input
-            ref={fileInput}
-            type="file"
-            className="hidden"
-            {...({ webkitdirectory: "", directory: "" } as object)}
-            multiple
-            onChange={(e) => e.target.files && e.target.files.length > 0 && onStart(who, "readonly", e.target.files)}
-          />
-          {nameMissing && <p className="text-xs text-slate-500 dark:text-slate-400">Isi nama dulu.</p>}
-          {error && (
-            <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">{error}</p>
-          )}
-        </div>
+        {children}
       </div>
     </div>
+  );
+}
+
+function ErrorBox({ text }: { text: string }) {
+  if (!text) return null;
+  return <p className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">{text}</p>;
+}
+
+type OpenHow = "folder" | "pick-other" | "readonly" | "sample";
+
+function FolderStep({ error, onOpen }: { error: string; onOpen: (how: OpenHow, files?: FileList) => void }) {
+  const [hasRemembered, setHasRemembered] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const canWrite = hasDirectoryPicker();
+
+  useEffect(() => {
+    if (canWrite) void rememberedHandle().then((h) => setHasRemembered(Boolean(h)));
+  }, [canWrite]);
+
+  return (
+    <StartCard>
+      <div className="space-y-4">
+        {canWrite ? (
+          <div className="space-y-2">
+            <Button variant="primary" className="w-full" onClick={() => onOpen("folder")}>
+              <FolderOpen size={16} aria-hidden /> {hasRemembered ? "Buka folder data" : "Pilih folder data"}
+            </Button>
+            {hasRemembered && (
+              <button
+                type="button"
+                onClick={() => onOpen("pick-other")}
+                className="w-full text-center text-xs font-medium text-blue-700 hover:underline dark:text-blue-300"
+              >
+                Pilih folder lain
+              </button>
+            )}
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Pilih folder <b>CAMP Data</b> di OneDrive (yang muncul di File Explorer), lalu izinkan <b>lihat dan edit</b>.
+              Setelah itu login dengan Noreg dan password dari superadmin.
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            Browser ini tidak bisa menyimpan ke folder (butuh Edge/Chrome di laptop, dan file dibuka langsung, bukan di dalam
+            halaman lain). Data tetap bisa dilihat.
+          </div>
+        )}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Button variant="secondary" onClick={() => fileInput.current?.click()}>
+            <Eye size={15} aria-hidden /> Buka folder (lihat saja)
+          </Button>
+          <Button variant="secondary" onClick={() => onOpen("sample")}>
+            <FlaskConical size={15} aria-hidden /> Coba data contoh
+          </Button>
+        </div>
+        <input
+          ref={fileInput}
+          type="file"
+          className="hidden"
+          {...({ webkitdirectory: "", directory: "" } as object)}
+          multiple
+          onChange={(e) => e.target.files && e.target.files.length > 0 && onOpen("readonly", e.target.files)}
+        />
+        <ErrorBox text={error} />
+      </div>
+    </StartCard>
+  );
+}
+
+function LoginStep({
+  backend,
+  state,
+  code,
+  error,
+  onBack,
+  onLogin,
+  onCreate,
+}: {
+  backend: Backend;
+  state: RegistryState;
+  code: string;
+  error: string;
+  onBack: () => void;
+  onLogin: (noreg: string, password: string) => Promise<void>;
+  onCreate: (first: NewAccount) => Promise<void>;
+}) {
+  const [noreg, setNoreg] = useState("");
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [localError, setLocalError] = useState("");
+
+  const folderLine = (
+    <div className="mb-4 flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+      <span className="flex min-w-0 items-center gap-1.5">
+        <HardDrive size={13} aria-hidden className="shrink-0" />
+        <span className="truncate font-medium">{backend.label}</span>
+        {code && <span className="shrink-0 text-slate-500">· kode {code}</span>}
+      </span>
+      <button type="button" onClick={onBack} className="shrink-0 font-medium text-blue-700 hover:underline dark:text-blue-300">
+        Ganti folder
+      </button>
+    </div>
+  );
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    try {
+      await fn();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (state.kind === "bad") {
+    return (
+      <StartCard>
+        {folderLine}
+        <ErrorBox text={state.message} />
+      </StartCard>
+    );
+  }
+
+  if (state.kind === "missing") {
+    if (backend.kind !== "rw" || state.signed) {
+      return (
+        <StartCard>
+          {folderLine}
+          <ErrorBox
+            text={
+              state.signed
+                ? "Daftar pengguna (users.json) di folder ini hilang. Pulihkan lewat Version history / Recycle bin di OneDrive atau SharePoint."
+                : "Folder ini belum disiapkan. Superadmin perlu membukanya dulu dengan Edge/Chrome (Pilih folder data)."
+            }
+          />
+        </StartCard>
+      );
+    }
+    return (
+      <StartCard>
+        {folderLine}
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setLocalError("");
+            if (!normNoreg(noreg) || !name.trim()) return setLocalError("Isi Noreg dan nama.");
+            const p = passwordProblem(password);
+            if (p) return setLocalError(p);
+            if (password !== again) return setLocalError("Ulangi password dengan sama persis.");
+            void run(() => onCreate({ noreg, name, password, role: "admin", superadmin: true }));
+          }}
+        >
+          <div>
+            <h1 className="flex items-center gap-1.5 text-base font-semibold text-slate-800 dark:text-slate-100">
+              <ShieldCheck size={17} aria-hidden className="text-violet-600" /> Siapkan folder: akun superadmin
+            </h1>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Folder ini belum punya daftar pengguna. Akun pertama menjadi <b>superadmin</b>: hanya superadmin yang bisa membuat
+              akun lain dan menentukan perannya.
+              {state.legacy > 0 && ` ${state.legacy} file input lama (tanpa login) tidak akan dipakai.`}
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Noreg">
+              <Input value={noreg} onChange={(e) => setNoreg(e.target.value)} autoFocus autoComplete="username" />
+            </Field>
+            <Field label="Nama">
+              <Input value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+          </div>
+          <Field label="Password">
+            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
+          </Field>
+          <Field label="Ulangi password">
+            <Input type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" />
+          </Field>
+          <p className="text-xs text-slate-500">Minimal 8 karakter, berisi huruf dan angka. Simpan baik-baik.</p>
+          <ErrorBox text={localError || error} />
+          <Button type="submit" variant="primary" className="w-full" disabled={busy}>
+            {busy ? "Menyiapkan…" : "Buat akun superadmin & masuk"}
+          </Button>
+        </form>
+      </StartCard>
+    );
+  }
+
+  return (
+    <StartCard>
+      {folderLine}
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!noreg.trim() || !password) return;
+          void run(() => onLogin(noreg, password));
+        }}
+      >
+        <Field label="Noreg">
+          <Input value={noreg} onChange={(e) => setNoreg(e.target.value)} autoFocus autoComplete="username" />
+        </Field>
+        <Field label="Password">
+          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+        </Field>
+        <ErrorBox text={error} />
+        <Button type="submit" variant="primary" className="w-full" disabled={busy || !noreg.trim() || !password}>
+          <LogIn size={16} aria-hidden /> {busy ? "Memeriksa…" : "Masuk"}
+        </Button>
+        {backend.kind === "ro" && (
+          <p className="text-xs text-amber-700 dark:text-amber-300">
+            Mode lihat saja: data bisa dilihat, perubahan tidak disimpan.
+          </p>
+        )}
+        {backend.kind === "memory" ? (
+          <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs text-violet-800 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-200">
+            <b>Akun contoh</b> (password <code>{SAMPLE_PASSWORD}</code>):
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {SAMPLE_ACCOUNTS.map((a) => (
+                <button
+                  key={a.noreg}
+                  type="button"
+                  onClick={() => {
+                    setNoreg(a.noreg);
+                    setPassword(SAMPLE_PASSWORD);
+                  }}
+                  className="rounded-lg bg-white px-2 py-1 font-medium text-violet-800 shadow-sm hover:bg-violet-100 dark:bg-slate-900 dark:text-violet-200"
+                >
+                  {a.noreg} · {a.superadmin ? "Superadmin" : ROLE_LABEL[a.role]}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Belum punya akun atau lupa password? Hubungi superadmin CAMP.
+          </p>
+        )}
+      </form>
+    </StartCard>
   );
 }
 
@@ -277,45 +546,48 @@ const ROUTES: { pattern: string; render: (p: Record<string, string>) => ReactNod
   { pattern: "/upload", render: () => <UploadCenterClient /> },
   { pattern: "/errors", render: () => <ErrorLogClient /> },
   { pattern: "/data", render: () => <DataFolderPage /> },
+  { pattern: "/users", render: () => <UsersPage /> },
+  { pattern: "/akun", render: () => <MyAccountPage /> },
 ];
 
 /** Same gate as each page.tsx: guests see the Dashboard only; Upload,
- * Handover and Log Error are admin's. */
-function allowed(role: Role, path: string): boolean {
-  if (path === "/data") return true;
-  if (path.startsWith("/handover")) return role === "admin";
-  return canAccessModule(role, path);
+ * Handover and Log Error are admin's. Pengguna is the superadmin's. */
+function allowed(who: Identity, path: string): boolean {
+  if (path === "/data" || path === "/akun") return true;
+  if (path === "/users") return who.superadmin;
+  if (path.startsWith("/handover")) return who.role === "admin";
+  return canAccessModule(who.role, path);
 }
-
-const ShellContext = createContext<{ report: LoadReport | null; backend: Backend | null; reload: () => Promise<void> }>({
-  report: null,
-  backend: null,
-  reload: async () => undefined,
-});
 
 function Shell({
   identity,
+  session,
   backend,
   report,
   onReload,
 }: {
   identity: Identity;
+  session: Session;
   backend: Backend;
   report: LoadReport | null;
   onReload: () => Promise<void>;
 }) {
   const path = usePath();
+  const lastUsersStamp = useRef<number | undefined>(undefined);
 
   useEffect(() => {
-    if (!allowed(identity.role, path) || !ROUTES.some((r) => matchRoute(r.pattern, path))) navigate("/dashboard", true);
-  }, [identity.role, path]);
+    if (!allowed(identity, path) || !ROUTES.some((r) => matchRoute(r.pattern, path))) navigate("/dashboard", true);
+  }, [identity, path]);
 
   // Pick up other people's changes while the page is open.
   useEffect(() => {
     if (backend.kind !== "rw") return;
     const t = setInterval(async () => {
       if (document.visibilityState !== "visible") return;
-      if (await folderChanged().catch(() => false)) {
+      const usersStamp = (await backend.list(DATA_DIR).catch(() => [])).find((f) => f.path === USERS_FILE)?.lastModified;
+      const usersChanged = usersStamp !== undefined && usersStamp !== lastUsersStamp.current;
+      lastUsersStamp.current = usersStamp;
+      if (usersChanged || (await folderChanged().catch(() => false))) {
         await onReload();
         pushToast("Ada perubahan dari pengguna lain — data diperbarui.", "success");
       }
@@ -334,17 +606,17 @@ function Shell({
   }
 
   return (
-    <ShellContext.Provider value={{ report, backend, reload: onReload }}>
+    <ShellContext.Provider value={{ report, backend, identity, session, reload: onReload }}>
       <RoleProvider role={identity.role}>
         <MpProfileProvider>
           <ToastHost />
           <NavTracker />
-          <Sidebar role={identity.role} email={identity.name} />
+          <Sidebar role={identity.role} email={`${identity.name} · ${identity.noreg}`} />
           <div className="flex min-h-screen flex-col md:pl-64">
             <MobileNav role={identity.role} />
             <main className="flex-1 p-4 md:p-8">
-              <LiteBar backend={backend} onReload={onReload} />
-              <PageBoundary key={path}>{allowed(identity.role, path) ? page : null}</PageBoundary>
+              <LiteBar backend={backend} identity={identity} onReload={onReload} />
+              <PageBoundary key={path}>{allowed(identity, path) ? page : null}</PageBoundary>
             </main>
           </div>
         </MpProfileProvider>
@@ -359,7 +631,7 @@ function useSaveState(): SaveState {
   return s;
 }
 
-function LiteBar({ backend, onReload }: { backend: Backend; onReload: () => Promise<void> }) {
+function LiteBar({ backend, identity, onReload }: { backend: Backend; identity: Identity; onReload: () => Promise<void> }) {
   const save = useSaveState();
   const [busy, setBusy] = useState(false);
   const time = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "");
@@ -393,7 +665,15 @@ function LiteBar({ backend, onReload }: { backend: Backend; onReload: () => Prom
         <HardDrive size={13} aria-hidden className="shrink-0" />
         <span className="truncate">{backend.label}</span>
       </a>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        {identity.superadmin && (
+          <a href="#/users" className="flex items-center gap-1 font-medium text-violet-700 hover:underline dark:text-violet-300">
+            <Users size={13} aria-hidden /> Pengguna
+          </a>
+        )}
+        <a href="#/akun" className="flex items-center gap-1 font-medium text-slate-600 hover:text-blue-700 dark:text-slate-300">
+          <UserRound size={13} aria-hidden /> Akun saya
+        </a>
         <span className={`flex items-center gap-1 ${status.tone}`}>
           <Icon size={13} aria-hidden className={save.status === "saving" ? "animate-spin" : ""} /> {status.text}
         </span>
@@ -442,8 +722,6 @@ class PageBoundary extends Component<{ children: ReactNode }, { error: Error | n
 // Data folder page
 // ---------------------------------------------------------------------------
 
-const ROLE_LABEL: Record<string, string> = { admin: "Admin", hr: "HR", shop: "Shop", guest: "Guest" };
-
 function describeOps(ops: { op: string; table: string; count?: number }[]): string {
   const names: Record<string, string> = {
     demands: "demand",
@@ -486,9 +764,12 @@ function DataFolderPage() {
           {report && report.people.length > 0 ? (
             <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
               {report.people.map((p) => (
-                <li key={`${p.user}-${p.role}`} className="flex items-center justify-between gap-3 py-2">
+                <li key={p.noreg} className="flex items-center justify-between gap-3 py-2">
                   <span className="font-medium text-slate-700 dark:text-slate-200">
-                    {p.user} <span className="text-xs text-slate-500">· {ROLE_LABEL[p.role] ?? p.role}</span>
+                    {p.user}{" "}
+                    <span className="text-xs text-slate-500">
+                      · {p.noreg} · {ROLE_LABEL[p.role] ?? p.role}
+                    </span>
                   </span>
                   <span className="text-xs text-slate-500">
                     {p.events} perubahan · {p.updated ? new Date(p.updated).toLocaleString("id-ID") : "-"}
@@ -498,6 +779,11 @@ function DataFolderPage() {
             </ul>
           ) : (
             <p className="text-sm text-slate-500">Belum ada input di folder ini.</p>
+          )}
+          {report && report.rejected.length > 0 && (
+            <p className="mt-3 text-xs text-red-700">
+              Ditolak (tanda tangan/peran/isi tidak cocok, kemungkinan diedit manual): {report.rejected.join("; ")}
+            </p>
           )}
           {report && report.unreadable.length > 0 && (
             <p className="mt-3 text-xs text-amber-700">Tidak terbaca (mungkin masih sync): {report.unreadable.join(", ")}</p>
@@ -523,7 +809,8 @@ function DataFolderPage() {
             {`${backend?.label ?? "CAMP Data"}/
 ├─ CAMP-Lite.html
 └─ ${DATA_DIR}/
-   ├─ events/   input tiap orang (<nama>-<peran>.json)
+   ├─ users.json  daftar pengguna (diatur superadmin)
+   ├─ events/   input tiap orang (<noreg>.json, bertanda tangan)
    ├─ zpar/     karyawan per snapshot ZPAR (dari Upload Center)
    └─ blobs/    data besar: Vokasi, review PKWT`}
           </pre>

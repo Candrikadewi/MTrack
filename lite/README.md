@@ -16,7 +16,8 @@ Kaizen, Potential, Supply Pool), History, Handover, Project/Takt, and Upload Cen
 CAMP Data/                    (shared folder in SharePoint/OneDrive)
 ├─ CAMP-Lite.html
 └─ CAMP-Lite-data/            created automatically
-   ├─ events/<nama>-<peran>.json   each person's input (only they write to it)
+   ├─ users.json                   accounts (Noreg, name, role), managed by the superadmin
+   ├─ events/<noreg>.json          each person's input (only they write to it, signed)
    ├─ zpar/<id>.json.gz            employees for each ZPAR snapshot (from Upload Center)
    └─ blobs/…                      large data: Vokasi, PKWT reviews
 ```
@@ -35,27 +36,46 @@ CAMP Data/                    (shared folder in SharePoint/OneDrive)
 
 1. In SharePoint, click **Add shortcut to My files** (or **Sync**) on the `CAMP Data` folder.
 2. Open `CAMP-Lite.html` in **Edge or Chrome** on a laptop.
-3. Enter a name, choose a role, click **Pilih folder data**, choose `CAMP Data`, and allow _lihat dan edit_
-   (view and edit). On later visits it opens automatically, or asks for permission once.
+3. Click **Pilih folder data**, choose `CAMP Data`, and allow _lihat dan edit_ (view and edit). Then log in
+   with your **Noreg and password**. On later visits the folder and the session (12 hours) open automatically.
+   - **First time on an empty folder:** the app asks you to create the **superadmin** account (Noreg, name,
+     password). Only a superadmin can create other accounts.
+   - The superadmin adds people on the **Pengguna** page (top bar): Noreg, name, role, and an initial password.
+     From the same page they can change roles, deactivate accounts, reset forgotten passwords, and make someone
+     else a superadmin.
+   - Each person can change their own password in **Akun saya**.
 4. The admin uploads ZPAR (and Vokasi) through **Upload Center**, just like in CAMP. PKWT reviews and Vokasi
    Ended demands are created automatically. CAMP's daily job runs when an admin or HR user opens the app.
 
 | Role        | Access (same as CAMP)                                                          |
 | ----------- | ------------------------------------------------------------------------------ |
+| Superadmin  | Admin / PAD, plus managing users (Pengguna)                                     |
 | HR          | Dashboard, Demand (Enrollment Review, verification), Supply, History           |
 | Shop        | Dashboard, Demand (propose Kontrak candidates, confirm received), Supply        |
 | Admin / PAD | Everything, including Upload Center, Input Demand Baru, New Supply, Handover   |
 | Guest       | Dashboard only                                                                 |
 
-The role is chosen by each user, so it is **not a security control**. Real write access is set by the folder
-permissions in SharePoint. Every change is recorded with the user's name.
+### How login is protected without a server
+
+- Passwords are stored only as PBKDF2 hashes (250,000 rounds) in `users.json`.
+- `users.json` is **signed** with a key that only superadmins hold, and that key is encrypted with their
+  password. If someone edits roles or accounts by hand, the signature fails and nobody can log in until the
+  file is restored from OneDrive's Version history. Each browser also remembers the folder's key (the
+  **kode** shown on the login screen), so replacing the whole file is detected too.
+- Every person's input file is **signed** with their own key. A file edited by hand or written under someone
+  else's name is ignored and listed as _Ditolak_ on the Data Folder page. Input made under a role the person
+  never had is ignored too. Blob and ZPAR files must match the hash their writer signed.
+- Limits: anyone with access to the folder can still read the data files (as they could before), and can
+  delete them. Restrict the SharePoint folder to the CAMP team and keep Version history on. Choose strong
+  passwords, because `users.json` is readable by everyone with folder access.
 
 Other ways to open it:
 
 - **Buka folder (lihat saja)**: for Firefox/Safari, phones, or when the HTML is opened inside another page. All
   data is shown, but changes are not saved.
 - **Coba data contoh**: a synthetic plant (about 1,200 MP, 3 ZPAR months, Vokasi, a project, Takt Up/Down,
-  Kaizen) run through CAMP's engine. Nothing is saved.
+  Kaizen) run through CAMP's engine, with demo accounts (SA001 superadmin, PAD001, HR001, SHOP01, GUEST1;
+  password `contoh123`). Nothing is saved.
 
 ## Limitations
 
