@@ -1,176 +1,421 @@
-# CAMP di Power Apps (canvas app + YAML), lisensi Microsoft 365 E3
+# CAMP di Power Apps: panduan langkah demi langkah (lisensi Microsoft 365 E3)
 
-Versi CAMP yang berjalan di Power Apps memakai lisensi E3 saja, tanpa Premium. Isinya:
+Panduan ini membuat **tahap 1** CAMP di Power Apps: tempat data, upload ZPAR otomatis, dan layar **Dashboard**.
+Ikuti bagian A sampai G **berurutan**. Setiap langkah menyebut halaman yang dibuka dan tombol yang diklik.
 
-- **Login:** akun Microsoft kantor. Peran diatur di list `CAMP_Users`.
-- **Data:** SharePoint List.
-- **Upload ZPAR:** file Excel diolah Power Automate bersama Office Script.
-- **Tampilan:** canvas app yang dibuat dengan menempelkan (paste) YAML dari folder `screens/`.
+> Nama menu ditulis dalam bahasa Inggris, sesuai tampilan Microsoft 365. Kalau tampilan Anda berbahasa Indonesia,
+> namanya sedikit berbeda tapi letaknya sama. Microsoft juga kadang memindahkan tombol; kalau ada yang tidak
+> ketemu, kirim screenshot-nya.
 
-Dikerjakan bertahap. **Tahap ini: fondasi data, upload ZPAR, dan layar Dashboard (bagian Demography).**
-Berikutnya: Monitoring PKWT dan Enrollment Review, Demand (add demand), Supply (add supply), lalu Pengguna.
+**Yang perlu disiapkan:**
 
-```
-powerapps/
-├─ office-scripts/ZparRekap.ts   Office Script: ZPAR (.xlsx) -> rekap per Dept × Status
-└─ screens/Dashboard.pa.yaml     layar Dashboard (paste ke canvas app)
-```
+- Laptop dengan **Microsoft Edge** atau Chrome, login dengan akun kantor.
+- File dari paket ini:
+  - `office-scripts/ZparRekap.ts`
+  - `screens/Dashboard.pa.yaml`
+- Satu file ZPAR asli untuk uji coba.
 
-## Kenapa datanya direkap
+**Perkiraan waktu:** 1–2 jam untuk pertama kali.
 
-Power Apps dengan SharePoint hanya mengambil maksimal **2.000 baris** untuk fungsi seperti `CountRows` dan `Sum`.
-ZPAR berisi sekitar 20.000 baris per bulan, jadi kalau dihitung langsung di Power Apps hasilnya salah.
-
-Karena itu, saat upload, Office Script menghitung rekap per **Directorat × Division × Dept × Status Kontrak**
-(jumlah L, P, dan total). Hasilnya beberapa ratus baris, disimpan di `CAMP_Rekap`. Dashboard membaca rekap ini,
-sehingga angkanya selalu benar.
-
-Aturannya sama dengan Upload Center CAMP:
-- Hanya karyawan dengan EG `Active` yang dihitung.
-- **Kontrak** = Kontrak 1.1, 1.2, 2, dan AKTI. Status lain (Permanen, Kontrak Profesi, Prolongation, Expatriate,
-  ICT) masuk **Permanen**.
-
-Hasilnya sudah dicek dengan file ZPAR uji: 3.008 MP, 1.290 Kontrak, 752 P. Angkanya sama persis dengan CAMP.
+| Bagian | Isi                                                     | Dibuka di                   |
+| ------ | ------------------------------------------------------- | --------------------------- |
+| A      | Membuat SharePoint site                                 | SharePoint                  |
+| B      | Membuat 4 list + 1 library                              | SharePoint                  |
+| C      | Mendaftarkan diri sebagai superadmin                    | SharePoint                  |
+| D      | Memasang Office Script                                  | Excel for the web           |
+| E      | Membuat flow upload ZPAR                                | Power Automate              |
+| F      | Mencoba upload ZPAR                                     | SharePoint + Power Automate |
+| G      | Membuat aplikasi Power Apps dan memasang layar Dashboard | Power Apps                  |
+| H      | Membagikan ke tim                                       | SharePoint + Power Apps     |
 
 ---
 
-## Langkah 1: SharePoint site dan list
+## A. Membuat SharePoint site untuk CAMP
 
-Buat (atau pakai) satu SharePoint site untuk CAMP, misalnya **CAMP**. Lalu buat 4 list dengan
-**New > List > Blank list**, dan tambahkan kolom dengan **nama persis** seperti tabel di bawah.
+Semua data CAMP disimpan di satu SharePoint site.
 
-Untuk setiap list, buka **List settings > Title**, lalu set _Require that this column contains information_ ke
-**No**. Kolom Title tidak dipakai.
+1. Buka **https://www.office.com** dan login dengan akun kantor.
+2. Klik ikon **App launcher** (titik-titik 3×3 di kiri atas), lalu pilih **SharePoint**.
+3. Di halaman SharePoint, klik **+ Create site** di kiri atas.
+4. Pilih **Team site**.
+5. Isi:
+   - **Site name:** `CAMP`
+   - **Privacy settings:** **Private – only members can access this site**
+6. Klik **Next**. Tambahkan anggota tim CAMP sekarang atau nanti di bagian H, lalu klik **Finish**.
+7. Site terbuka. **Simpan alamatnya**, misalnya `https://namaperusahaan.sharepoint.com/sites/CAMP`, karena akan
+   dipakai berkali-kali.
 
-**`CAMP_Users`**: siapa yang boleh masuk, dan perannya.
+> Kalau tombol **+ Create site** tidak ada, berarti pembuatan site dibatasi oleh IT. Minta IT membuatkan site
+> bernama **CAMP** dan menjadikan Anda **Owner**, lalu lanjut ke bagian B.
 
-| Kolom | Tipe |
-|---|---|
-| Noreg | Single line of text |
-| Nama | Single line of text |
-| Email | Single line of text (email Microsoft kantor, contoh `nama@perusahaan.co.id`) |
-| Peran | Single line of text: `Admin`, `HR`, `Shop`, atau `Guest` |
-| Superadmin | Yes/No |
-| Aktif | Yes/No |
+---
 
-Isi satu baris untuk Anda sendiri: Peran `Admin`, Superadmin `Yes`, Aktif `Yes`.
+## B. Membuat 4 list dan 1 library
 
-**`CAMP_Periode`**: periode ZPAR yang sudah diupload.
+Lakukan langkah B.1 untuk setiap list, lalu B.2 dan B.3 untuk mengatur kolomnya.
 
-| Kolom | Tipe |
-|---|---|
-| Periode | Single line of text (`YYYY-MM`) |
-| NamaFile | Single line of text |
-| JumlahMP | Number |
-| Aktif | Yes/No |
+### B.1 Cara membuat sebuah list
 
-**`CAMP_Rekap`**: diisi oleh flow, jangan diedit manual.
+1. Buka site CAMP (alamat dari langkah A.7).
+2. Klik **+ New**, pilih **List**, lalu pilih **Blank list**.
+3. Isi **Name** (misalnya `CAMP_Users`). Kosongkan Description, hapus centang **Show in site navigation** kalau
+   tidak ingin muncul di menu, lalu klik **Create**.
+4. List kosong terbuka dengan satu kolom bawaan, **Title**.
 
-| Kolom | Tipe |
-|---|---|
-| Periode | Single line of text (**buat indexed**: List settings > Indexed columns) |
-| Directorat | Single line of text |
-| Division | Single line of text |
-| Dept | Single line of text |
-| StatusKontrak | Single line of text |
-| Kelompok | Single line of text (`Permanen` / `Kontrak`) |
-| Laki | Number |
-| Perempuan | Number |
-| Total | Number |
+### B.2 Cara menambah kolom
 
-**`CAMP_Vokasi`**: peserta Vokasi. Untuk sementara diisi manual atau lewat Edit in grid view. Upload Vokasi
-menyusul di tahap berikutnya.
+1. Di list yang terbuka, klik **+ Add column** (di sebelah kanan judul kolom terakhir).
+2. Pilih tipe kolom sesuai tabel, lalu klik **Next**:
+   - **Single line of text**
+   - **Number**
+   - **Yes/No**
+   - **Date and time**
+3. Isi **Name** **persis** seperti di tabel. Huruf besar/kecil sama dan tanpa spasi, karena aplikasi mencari kolom
+   berdasarkan nama ini.
+4. Klik **Save**. Ulangi untuk kolom berikutnya.
 
-| Kolom | Tipe |
-|---|---|
-| Noreg | Single line of text |
-| Nama | Single line of text |
-| Batch | Single line of text |
-| Division | Single line of text |
-| Dept | Single line of text |
-| Gender | Single line of text (`L` / `P`) |
-| TglMasuk | Date |
-| TglEnded | Date (buat indexed) |
+### B.3 Cara membuat kolom Title tidak wajib
 
-Buat juga satu **Document library** bernama **ZPAR Upload**, tempat admin menaruh file ZPAR.
+Kolom Title bawaan tidak dipakai, jadi harus dibuat tidak wajib. Kalau tidak, flow akan gagal saat menulis data.
 
-**Hak akses yang disarankan:**
-- `CAMP_Users`: hanya superadmin yang bisa edit, yang lain Read.
-- `CAMP_Rekap` dan `CAMP_Periode`: Read untuk pengguna, karena yang menulis adalah flow.
-- `ZPAR Upload`: hanya admin.
+1. Di list tersebut, klik ikon **⚙ Settings** (kanan atas), lalu **List settings**.
+2. Di bagian **Columns**, klik **Title**.
+3. Pada **Require that this column contains information**, pilih **No**, lalu klik **OK**.
 
-Atur lewat _Settings > Permissions for this list > Stop inheriting permissions_.
+### B.4 Daftar list yang dibuat
 
-## Langkah 2: Office Script
+Buat keempat list berikut, masing-masing dengan langkah B.1, B.2, dan B.3.
 
-1. Buka file Excel apa saja di **Excel for the web**, lalu pilih tab **Automate > New Script**.
-2. Hapus isi editor, lalu tempel isi `office-scripts/ZparRekap.ts`.
-3. Klik **Save script** dengan nama **ZparRekap**.
+**1) `CAMP_Users`**: daftar orang yang boleh masuk ke aplikasi.
 
-Kalau tab Automate tidak ada, Office Scripts belum diaktifkan oleh admin Microsoft 365.
+| Nama kolom | Tipe                 | Keterangan                                       |
+| ---------- | -------------------- | ------------------------------------------------ |
+| Noreg      | Single line of text  |                                                  |
+| Nama       | Single line of text  |                                                  |
+| Email      | Single line of text  | email kantor, persis seperti di Outlook          |
+| Peran      | Single line of text  | isi salah satu: `Admin`, `HR`, `Shop`, `Guest`   |
+| Superadmin | Yes/No               | default value: **No**                            |
+| Aktif      | Yes/No               | default value: **Yes**                           |
 
-## Langkah 3: Flow "CAMP - Proses ZPAR" (Power Automate, connector standar)
+**2) `CAMP_Periode`**: periode ZPAR yang sudah diupload. Diisi oleh flow.
 
-Buat flow di make.powerautomate.com dengan **Create > Automated cloud flow**.
+| Nama kolom | Tipe                | Keterangan          |
+| ---------- | ------------------- | ------------------- |
+| Periode    | Single line of text | format `YYYY-MM`    |
+| NamaFile   | Single line of text |                     |
+| JumlahMP   | Number              | 0 decimal places    |
+| Aktif      | Yes/No              | default value: No   |
 
-1. **Trigger:** SharePoint _When a file is created (properties only)_. Site: CAMP, Library: ZPAR Upload.
-2. **Excel Online (Business): Run script.**
-   - Location: site CAMP. Document Library: ZPAR Upload.
-   - File: _Identifier_ (dari trigger). Script: **ZparRekap**.
-   - `periodeManual`: kosongkan. Periode dibaca dari kolom `Period` di file.
-3. **SharePoint: Get items** dari `CAMP_Rekap`.
-   - Filter Query: `Periode eq '` + _periode_ (hasil Run script) + `'`.
-   - Top Count: 5000.
-   - Lalu **Apply to each** pada hasilnya, berisi **Delete item**. Langkah ini membuat upload ulang periode yang
-     sama mengganti data lama.
-4. **Apply to each** pada _rekap_ (hasil Run script), berisi **SharePoint: Create item** ke `CAMP_Rekap`.
-   - Petakan setiap kolom (Periode, Directorat, Division, Dept, StatusKontrak, Kelompok, Laki, Perempuan, Total)
-     ke field rekap yang namanya sama.
-   - Di _Settings_ Apply to each, nyalakan **Concurrency** (misalnya 20) supaya cepat.
-5. **SharePoint: Get items** dari `CAMP_Periode`, lalu **Apply to each** berisi **Update item** dengan `Aktif` = **No**.
-6. **SharePoint: Create item** ke `CAMP_Periode`.
-   - Periode = _periode_, NamaFile = _Name_ (dari trigger), JumlahMP = _jumlahMP_, Aktif = **Yes**.
+**3) `CAMP_Rekap`**: rekap jumlah MP. Diisi oleh flow, **jangan diedit manual**.
 
-Catatan:
-- File harus **.xlsx**. Kalau ZPAR berbentuk .xls atau .csv, buka di Excel lalu **Save As .xlsx**.
-- Satu upload hanya memakai beberapa ratus aksi flow, jauh di bawah batas harian lisensi E3.
-- Hasil Run script juga berisi _dilewati_ dan _alasanDilewati_ (baris dengan Status yang tidak dikenali). Hasil
-  ini bisa dikirim ke email admin dengan langkah _Send an email (V2)_ kalau diperlukan.
+| Nama kolom    | Tipe                | Keterangan                                   |
+| ------------- | ------------------- | -------------------------------------------- |
+| Periode       | Single line of text | **buat index**, lihat langkah di bawah tabel |
+| Directorat    | Single line of text |                                              |
+| Division      | Single line of text |                                              |
+| Dept          | Single line of text |                                              |
+| StatusKontrak | Single line of text |                                              |
+| Kelompok      | Single line of text | `Permanen` / `Kontrak`                       |
+| Laki          | Number              | 0 decimal places                             |
+| Perempuan     | Number              | 0 decimal places                             |
+| Total         | Number              | 0 decimal places                             |
 
-## Langkah 4: Canvas app dan paste Dashboard
+Cara membuat index pada kolom **Periode**:
 
-1. Di make.powerapps.com: **Create > Blank app > Blank canvas app**. Nama: **CAMP**, Format: **Tablet**.
-2. Klik **Data > Add data > SharePoint**, pilih site CAMP, lalu centang `CAMP_Users`, `CAMP_Periode`, `CAMP_Rekap`,
-   dan `CAMP_Vokasi`.
-3. Buka **Settings > General > Data row limit** dan ubah menjadi **2000**.
-4. Buka `screens/Dashboard.pa.yaml`, lalu salin **seluruh** isinya.
-5. Di **Tree view**, klik **…** pada `Screen1`, lalu pilih **Paste**. Bisa juga dengan Ctrl+V. Layar baru
-   **scrDashboard** akan muncul.
-   - Kalau browser menolak clipboard, izinkan clipboard untuk make.powerapps.com di pengaturan Edge.
-6. Hapus `Screen1`. Pastikan `scrDashboard` berada paling atas, atau set App **StartScreen** = `scrDashboard`.
-7. Klik **Save**, **Publish**, lalu **Share** ke grup tim CAMP.
-   - Orang yang di-share juga perlu akses Read ke list-list di atas.
-   - Mereka hanya bisa masuk kalau sudah terdaftar dan Aktif di `CAMP_Users`.
+1. Buka **⚙ Settings**, lalu **List settings**.
+2. Gulir ke bawah, klik **Indexed columns**, lalu **Create a new index**.
+3. Pilih **Periode** dan klik **Create**.
 
-Perkiraan tampilannya (simulasi dari YAML yang sama dengan angka contoh, bukan tangkapan layar Power Apps):
+**4) `CAMP_Vokasi`**: peserta Vokasi. Untuk sementara diisi manual; upload Vokasi menyusul di tahap berikutnya.
+
+| Nama kolom | Tipe                | Keterangan                                |
+| ---------- | ------------------- | ----------------------------------------- |
+| Noreg      | Single line of text |                                           |
+| Nama       | Single line of text |                                           |
+| Batch      | Single line of text | contoh `Vokasi 2026-09`                   |
+| Division   | Single line of text | ditulis sama persis seperti di ZPAR       |
+| Dept       | Single line of text | ditulis sama persis seperti di ZPAR       |
+| Gender     | Single line of text | `L` atau `P`                              |
+| TglMasuk   | Date and time       | pilih **Date only**                       |
+| TglEnded   | Date and time       | pilih **Date only**; **buat index** juga  |
+
+> Cara cepat mengisi banyak baris Vokasi: buka list, klik **Edit in grid view**, lalu copy-paste kolom dari Excel.
+
+### B.5 Membuat library `ZPAR Upload`
+
+Library ini adalah tempat admin menaruh file ZPAR.
+
+1. Di site CAMP, klik **+ New**, lalu **Document library**.
+2. Pilih **Blank library**, isi **Name**: `ZPAR Upload`, lalu klik **Create**.
+
+---
+
+## C. Mendaftarkan diri sebagai superadmin
+
+1. Buka list **CAMP_Users** (dari menu kiri site, atau lewat **⚙ Settings**, lalu **Site contents**).
+2. Klik **+ New** dan isi:
+   - **Noreg:** Noreg Anda
+   - **Nama:** nama Anda
+   - **Email:** email kantor Anda. Cara mengeceknya: klik foto profil di kanan atas Office; email tertulis di bawah
+     nama.
+   - **Peran:** `Admin`
+   - **Superadmin:** Yes
+   - **Aktif:** Yes
+3. Klik **Save**.
+
+Orang lain didaftarkan dengan cara yang sama.
+
+- Peran **HR**, **Shop**, atau **Guest** sesuai tugasnya.
+- Isi **Aktif = No** untuk mencabut akses tanpa menghapus datanya.
+
+---
+
+## D. Memasang Office Script (Excel for the web)
+
+Office Script ini membaca file ZPAR dan menghitung rekapnya.
+
+1. Buka **https://www.office.com**, klik **Excel**, lalu **Blank workbook**. Workbook ini hanya dipakai untuk membuka
+   editor script, dan boleh dihapus setelahnya.
+2. Klik tab **Automate** di menu atas, lalu **New Script** (di beberapa versi: **New** dan **Create in Code
+   Editor**). Editor kode terbuka di panel kanan.
+3. Buka file `office-scripts/ZparRekap.ts` (dari lampiran atau dari GitHub), lalu salin **seluruh** isinya dengan
+   **Ctrl+A** lalu **Ctrl+C**.
+4. Di editor, hapus semua isi bawaan (**Ctrl+A**, lalu **Delete**), kemudian tempel dengan **Ctrl+V**.
+5. Klik nama script di bagian atas panel (biasanya `Script 1`), lalu ganti menjadi **`ZparRekap`**.
+6. Klik **Save script**. Script tersimpan di OneDrive Anda (folder _Documents/Office Scripts_).
+
+> Kalau tab **Automate** tidak muncul, berarti Office Scripts belum diaktifkan untuk akun Anda. Minta IT
+> mengaktifkan **Office Scripts** di Microsoft 365 admin center (_Settings > Org settings > Office Scripts_).
+
+---
+
+## E. Membuat flow "CAMP - Proses ZPAR" (Power Automate)
+
+Flow ini otomatis berjalan setiap kali ada file baru di library **ZPAR Upload**.
+
+### E.1 Membuat flow dan trigger
+
+1. Buka **https://make.powerautomate.com**. Pastikan **Environment** di kanan atas sama dengan yang dipakai Power
+   Apps (misalnya _PT TMMIN (Upgrade)_).
+2. Klik **+ Create** di menu kiri, lalu **Automated cloud flow**.
+3. Isi **Flow name**: `CAMP - Proses ZPAR`.
+4. Di kotak pencarian trigger, ketik `When a file is created`, lalu pilih **When a file is created (properties only)**
+   (SharePoint). Klik **Create**.
+5. Di kotak trigger, isi:
+   - **Site Address:** pilih site CAMP. Kalau tidak muncul, pilih **Enter custom value** dan tempel alamat dari A.7.
+   - **Library Name:** `ZPAR Upload`
+
+Cara menambah langkah berikutnya: klik tanda **+** di bawah langkah terakhir, lalu **Add an action**, ketik nama
+aksinya, dan pilih.
+
+### E.2 Langkah 1: Jalankan Office Script
+
+1. Tambahkan aksi **Run script** (Excel Online (Business)).
+2. Isi:
+   - **Location:** pilih site **CAMP**
+   - **Document Library:** `ZPAR Upload`
+   - **File:** klik kotaknya, pilih ikon petir (**dynamic content**), lalu pilih **Identifier** dari trigger
+   - **Script:** `ZparRekap`
+   - **periodeManual:** biarkan kosong. Periode dibaca dari kolom _Period_ di file.
+
+### E.3 Langkah 2: Hapus rekap lama untuk periode yang sama
+
+Langkah ini membuat upload ulang periode yang sama mengganti data lama, bukan menggandakan.
+
+1. Tambahkan aksi **Get items** (SharePoint):
+   - **Site Address:** CAMP
+   - **List Name:** `CAMP_Rekap`
+   - Klik **Advanced parameters** (atau **Show all**), lalu isi **Filter Query** dengan:
+     - ketik `Periode eq '`
+     - sisipkan dynamic content **periode** (dari _Run script_)
+     - ketik `'`
+
+     Hasilnya terlihat seperti `Periode eq '[periode]'`.
+   - **Top Count:** `5000`
+2. Tambahkan aksi **Apply to each**. Di kotak **Select an output from previous steps**, pilih dynamic content
+   **body/value** (atau **value**) dari _Get items_.
+3. **Di dalam** Apply to each, tambahkan aksi **Delete item** (SharePoint):
+   - **Site Address:** CAMP
+   - **List Name:** `CAMP_Rekap`
+   - **Id:** dynamic content **ID** (dari _Get items_)
+
+### E.4 Langkah 3: Tulis rekap baru
+
+1. **Di luar** Apply to each sebelumnya (klik **+** di bawahnya), tambahkan **Apply to each** baru. Pada **Select an
+   output**, pilih dynamic content **rekap** dari _Run script_.
+2. Di dalamnya, tambahkan **Create item** (SharePoint):
+   - **Site Address:** CAMP
+   - **List Name:** `CAMP_Rekap`
+   - Isi setiap kolom dengan dynamic content dari **rekap** yang namanya sama (_Periode_, _Directorat_,
+     _Division_, _Dept_, _StatusKontrak_, _Kelompok_, _Laki_, _Perempuan_, _Total_).
+   - Kalau dynamic content-nya tidak muncul, klik ikon **fx** (Expression) dan ketik, misalnya,
+     `items('Apply_to_each_1')?['Directorat']`. Ganti `Apply_to_each_1` dengan nama Apply to each ini, dan ganti
+     `Directorat` sesuai kolomnya.
+3. Supaya cepat: klik **…** pada Apply to each ini, lalu **Settings**. Nyalakan **Concurrency control** dan isi
+   **Degree of Parallelism** = `20`.
+
+### E.5 Langkah 4: Tandai periode aktif
+
+1. Tambahkan **Get items** (SharePoint) dengan List Name `CAMP_Periode`, tanpa filter.
+2. Tambahkan **Apply to each** atas **value** dari Get items tersebut. Di dalamnya, tambahkan **Update item**:
+   - **Site Address:** CAMP
+   - **List Name:** `CAMP_Periode`
+   - **Id:** dynamic content **ID**
+   - **Aktif:** **No**
+3. Di luar loop itu, tambahkan **Create item** (SharePoint) dengan List Name `CAMP_Periode`:
+   - **Periode:** dynamic content **periode** (dari _Run script_)
+   - **NamaFile:** dynamic content **Name** (dari trigger)
+   - **JumlahMP:** dynamic content **jumlahMP** (dari _Run script_)
+   - **Aktif:** **Yes**
+
+### E.6 Simpan
+
+1. Klik **Save** (kanan atas).
+2. Klik **Flow checker**. Pastikan tidak ada error merah.
+
+---
+
+## F. Mencoba upload ZPAR
+
+1. Buka file ZPAR di Excel. Kalau formatnya **.xls** atau **.csv**, pilih **File > Save As** dengan tipe **Excel
+   Workbook (.xlsx)**. Flow hanya bisa membaca **.xlsx**.
+2. Buka site CAMP, lalu library **ZPAR Upload**. Klik **Upload**, lalu **Files**, dan pilih file .xlsx tadi.
+3. Tunggu 1–3 menit.
+4. Cek hasilnya di **https://make.powerautomate.com**: **My flows**, lalu **CAMP - Proses ZPAR**. Di **28-day run
+   history**, status harus **Succeeded** (hijau).
+   - Kalau **Failed**, klik run tersebut. Langkah yang merah menunjukkan masalahnya. Kirim screenshot langkah itu
+     ke saya.
+5. Buka list **CAMP_Rekap**: harus berisi beberapa puluh sampai ratusan baris dengan periode file tadi.
+6. Buka list **CAMP_Periode**: ada satu baris dengan **Aktif = Yes** dan **JumlahMP** sesuai jumlah karyawan aktif.
+
+---
+
+## G. Membuat aplikasi Power Apps dan memasang layar Dashboard
+
+### G.1 Membuat aplikasi kosong
+
+1. Buka **https://make.powerapps.com**. Cek **Environment** di kanan atas; samakan dengan langkah E.1.
+2. Klik **+ Create** di menu kiri, lalu **Blank app**, lalu **Create** pada kartu **Blank canvas app**.
+3. Isi **App name**: `CAMP`, pilih **Format: Tablet**, lalu klik **Create**. Power Apps Studio terbuka dengan layar
+   kosong `Screen1`.
+
+### G.2 Menyambungkan ke list SharePoint
+
+1. Di bilah kiri Studio, klik ikon **Data** (gambar tabung/silinder), lalu **+ Add data**.
+2. Ketik `SharePoint` di kotak pencarian, lalu pilih **SharePoint**. Kalau diminta, pilih koneksi akun Anda atau
+   **Connect directly (cloud services)**.
+3. Pilih site **CAMP**. Kalau tidak ada di daftar, tempel alamat dari A.7 di kotak **Enter the SharePoint URL**.
+4. Centang **CAMP_Users**, **CAMP_Periode**, **CAMP_Rekap**, dan **CAMP_Vokasi**, lalu klik **Connect**.
+5. Keempat list muncul di panel Data.
+
+### G.3 Mengatur batas baris data
+
+1. Klik **Settings** (ikon ⚙ di bilah atas Studio, atau menu **…**, lalu **Settings**).
+2. Pilih **General** dan cari **Data row limit**. Ubah dari 500 menjadi **2000**, lalu tutup jendela Settings.
+
+### G.4 Mengizinkan clipboard di Edge (sekali saja)
+
+Paste YAML butuh akses clipboard.
+
+1. Di Edge, buka `edge://settings/content/clipboard`.
+2. Pada **Allow**, klik **Add** dan isi `https://make.powerapps.com`.
+
+Di Chrome, caranya: `chrome://settings/content/clipboard`.
+
+### G.5 Paste layar Dashboard
+
+1. Buka file `screens/Dashboard.pa.yaml` dengan Notepad, salin **seluruh** isinya (**Ctrl+A**, **Ctrl+C**).
+2. Kembali ke Power Apps Studio. Di bilah kiri, klik ikon **Tree view** (ikon lapisan).
+3. Arahkan mouse ke **Screen1**, klik **…** di sebelahnya, lalu pilih **Paste** (atau klik Screen1 lalu tekan
+   **Ctrl+V**).
+4. Layar baru bernama **scrDashboard** muncul di Tree view.
+   - Kalau muncul error, catat atau screenshot pesannya, lalu lihat bagian **Kalau ada masalah** di bawah.
+5. Hapus Screen1: klik **…** pada **Screen1**, lalu **Delete**.
+6. Pastikan **scrDashboard** berada paling atas di Tree view. Layar paling atas adalah layar yang dibuka pertama
+   kali.
+
+### G.6 Mencoba aplikasi
+
+1. Tekan **F5** (atau klik ▶ **Play** di kanan atas).
+2. Dashboard tampil dengan angka dari ZPAR yang diupload di bagian F.
+   - Kalau muncul **"belum terdaftar"**, cek bahwa email di **CAMP_Users** sama persis dengan email login Anda,
+     dan **Aktif = Yes**.
+3. Coba filter Directorat, Division, dan Department. Tekan **Esc** untuk keluar dari mode Play.
+
+### G.7 Simpan dan publish
+
+1. Klik ikon **Save** (disket) di kanan atas.
+2. Klik **Publish** (ikon di sebelah Save), lalu **Publish this version**.
+
+---
+
+## H. Membagikan ke tim
+
+Orang lain butuh **dua** akses: ke site SharePoint (data) dan ke aplikasi Power Apps.
+
+1. **Akses data:**
+   1. Buka site CAMP, klik **⚙ Settings**, lalu **Site permissions**.
+   2. Klik **Share site** (atau **Add members**). Masukkan nama orang atau grup tim CAMP.
+   3. Pilih izin **Read** untuk pengguna biasa, lalu klik **Add**/**Share**.
+2. **Akses aplikasi:**
+   1. Buka **https://make.powerapps.com**, lalu **Apps**.
+   2. Klik **…** pada aplikasi **CAMP**, lalu **Share**.
+   3. Masukkan nama orang atau grup yang sama, lalu klik **Share**. Jangan centang _Co-owner_.
+3. **Daftarkan** setiap orang di list **CAMP_Users** (langkah C) dengan perannya.
+4. Mereka membuka aplikasi dari **https://make.powerapps.com > Apps > CAMP**, atau dari link di email undangan.
+   Aplikasi juga bisa ditambahkan ke Teams.
+
+**Disarankan:**
+
+- Hanya superadmin yang bisa mengedit **CAMP_Users**. Caranya:
+  1. Buka list, lalu **⚙ Settings** dan **List settings**.
+  2. Pilih **Permissions for this list**, lalu **Stop Inheriting Permissions**.
+  3. Atur supaya pengguna lain hanya **Read**.
+- Library **ZPAR Upload** cukup bisa diedit oleh admin.
+
+---
+
+## Kalau ada masalah
+
+| Masalah                                                    | Yang dicek                                                                                                   |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Tab **Automate** tidak ada di Excel                        | Office Scripts belum aktif; minta IT (langkah D).                                                           |
+| Flow **Run script** gagal: _script not found_              | Nama script harus persis `ZparRekap`, disimpan dengan akun yang sama dengan pemilik flow.                   |
+| Flow gagal: _Kolom wajib tidak ditemukan_                  | File ZPAR harus punya header di baris 1, dengan kolom `Noreg` dan `Status`.                                 |
+| Flow gagal: _Periode tidak ditemukan_                      | Kolom `Period` kosong atau tidak ada; isi **periodeManual** di langkah E.2 dengan format `YYYY-MM`.          |
+| Create item gagal: _Title is required_                     | Langkah B.3 terlewat di list itu.                                                                            |
+| Paste YAML: error pada kontrol tertentu (Gallery/Container) | Sisipkan kontrol itu manual (**Insert**), klik kanan, pilih **View code**, salin, lalu kirim ke saya untuk disesuaikan. |
+| Paste tidak melakukan apa-apa                              | Izin clipboard (G.4) belum diberikan.                                                                        |
+| Rumus bergaris merah setelah paste                         | Nama list atau kolom berbeda ejaan dengan panduan ini. Cek huruf besar/kecil.                               |
+| Dashboard kosong atau angka 0                              | Belum ada baris **Aktif = Yes** di CAMP_Periode, atau flow belum berhasil (bagian F).                       |
+
+---
+
+## Lampiran: cara kerja dan isi paket
+
+```
+powerapps/
+├─ README.md                      panduan ini
+├─ preview-dashboard.png          perkiraan tampilan Dashboard
+├─ office-scripts/ZparRekap.ts    Office Script: ZPAR (.xlsx) -> rekap per Dept × Status
+└─ screens/Dashboard.pa.yaml      layar Dashboard (paste ke canvas app)
+```
+
+Perkiraan tampilannya: simulasi dari YAML yang sama dengan angka contoh, bukan screenshot Power Apps.
 
 ![Perkiraan tampilan Dashboard](preview-dashboard.png)
 
-Yang ada di layar Dashboard:
-- Sidebar bergaya CAMP. Menu menyesuaikan peran: Guest hanya Dashboard, Upload hanya Admin.
-- Filter Directorat > Division > Department.
-- Tile **Total Manpower**, **Permanen**, **Kontrak**, dan **Vokasi Aktif** (masing-masing dengan L/P).
-- Bar **Rasio Permanen : Kontrak : Vokasi**.
-- Tabel per Division. Kalau satu Division dipilih, tabel berubah menjadi per Department.
-- Orang yang belum terdaftar di `CAMP_Users` hanya melihat pesan "belum terdaftar".
+**Kenapa datanya direkap?**
 
-## Kalau paste gagal
+- Power Apps dengan SharePoint hanya menghitung maksimal **2.000 baris** untuk fungsi seperti `CountRows` dan `Sum`,
+  padahal ZPAR berisi ±20.000 baris per bulan.
+- Karena itu, saat upload, Office Script menghitung rekap per Directorat × Division × Dept × Status Kontrak, dan
+  Dashboard membaca rekap itu.
+- Aturannya sama dengan Upload Center CAMP:
+  - Hanya EG `Active` yang dihitung.
+  - **Kontrak** = Kontrak 1.1, 1.2, 2, dan AKTI.
+  - Status lain masuk **Permanen**.
+- Sudah dicek dengan file ZPAR uji: 3.008 MP, 1.290 Kontrak, 752 P. Angkanya sama persis dengan CAMP.
 
-YAML ini ditulis mengikuti format resmi Power Apps (code view), tetapi **belum dicoba di tenant Anda**.
-
-- **Kontrol tertentu ditolak**, misalnya Gallery atau container:
-  1. Sisipkan kontrol itu secara manual (Insert > Vertical gallery atau Container).
-  2. Klik kanan kontrol itu, pilih **View code**, lalu salin kodenya.
-  3. Kirim ke saya. Saya sesuaikan YAML-nya dengan versi kontrol di tenant Anda.
-- **Muncul error rumus** (garis merah): biasanya karena nama kolom list berbeda dari tabel di atas. Cek ejaan
-  nama kolomnya.
+**Tahap berikutnya:** Monitoring PKWT dan Enrollment Review, Demand (add demand), Supply (add supply), dan halaman
+Pengguna.
