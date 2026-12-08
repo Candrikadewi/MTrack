@@ -26,7 +26,7 @@ Ikuti bagian A sampai G **berurutan**. Setiap langkah menyebut halaman yang dibu
 | E      | Membuat flow upload ZPAR                                | Power Automate              |
 | F      | Mencoba upload ZPAR                                     | SharePoint + Power Automate |
 | G      | Membuat aplikasi Power Apps dan memasang layar Dashboard | Power Apps                  |
-| H      | Membagikan ke tim                                       | SharePoint + Power Apps     |
+| H      | Akses privat dan menambah pengguna                      | SharePoint + Power Apps     |
 
 ---
 
@@ -41,9 +41,31 @@ Semua data CAMP disimpan di satu SharePoint site.
 5. Isi:
    - **Site name:** `CAMP`
    - **Privacy settings:** **Private – only members can access this site**
-6. Klik **Next**. Tambahkan anggota tim CAMP sekarang atau nanti di bagian H, lalu klik **Finish**.
+6. Klik **Next**. Di layar **Add members**, **jangan tambahkan siapa pun**. Langsung klik **Finish**, sehingga
+   hanya Anda yang menjadi Owner. Pengguna lain ditambahkan nanti di bagian H, satu per satu, dengan izin baca saja.
 7. Site terbuka. **Simpan alamatnya**, misalnya `https://namaperusahaan.sharepoint.com/sites/CAMP`, karena akan
    dipakai berkali-kali.
+
+### A.8 Mengunci akses site (wajib)
+
+Tujuannya: hanya Anda dan orang yang Anda tambahkan sendiri yang bisa membuka site ini.
+
+1. Di site CAMP, klik **⚙ Settings** (kanan atas), lalu **Site permissions**.
+2. Periksa tiga grup di panel itu:
+   - **Site owners**: hanya Anda.
+   - **Site members**: kosong.
+   - **Site visitors**: kosong.
+
+   Kalau ada **Everyone**, **Everyone except external users**, atau nama orang lain, klik panah di sebelahnya, lalu
+   **Remove**.
+3. Di panel yang sama, klik **Change how members can share** (di beberapa versi: **Site sharing**). Pilih **Only site
+   owners can share files, folders, and the site**, lalu klik **Save**.
+4. Masih di bagian itu, pastikan **Allow access requests** dimatikan, atau permintaan akses hanya dikirim ke email
+   Anda. Dengan begitu, orang yang mencoba membuka link tidak otomatis mendapat akses.
+5. Aturan berbagi selanjutnya:
+   - Jangan pernah membagikan file atau list CAMP dengan link **Anyone** atau **People in your organization**.
+   - Kalau terpaksa berbagi link, selalu pilih **Specific people**.
+   - Jangan menambahkan tamu dari luar perusahaan (guest).
 
 > Kalau tombol **+ Create site** tidak ada, berarti pembuatan site dibatasi oleh IT. Minta IT membuatkan site
 > bernama **CAMP** dan menjadikan Anda **Owner**, lalu lanjut ke bagian B.
@@ -349,29 +371,60 @@ Di Chrome, caranya: `chrome://settings/content/clipboard`.
 
 ---
 
-## H. Membagikan ke tim
+## H. Akses privat dan menambah pengguna
 
-Orang lain butuh **dua** akses: ke site SharePoint (data) dan ke aplikasi Power Apps.
+Aturan aksesnya:
 
-1. **Akses data:**
+- **Hanya Anda** yang bisa mengubah apa pun: site, list, library, flow, dan aplikasi.
+- Pengguna lain hanya **membaca**, dan hanya jika Anda tambahkan **satu per satu**.
+- **File ZPAR mentah** (berisi data pribadi lengkap karyawan) **hanya bisa dibuka oleh Anda**.
+
+Flow berjalan atas nama Anda, jadi tetap bisa menulis rekap walaupun pengguna lain hanya punya izin baca.
+
+### H.1 Menutup library ZPAR Upload (wajib, lakukan sekali)
+
+1. Buka library **ZPAR Upload**, lalu **⚙ Settings** dan **Library settings**. Kalau yang muncul panel kecil, klik
+   **More library settings**.
+2. Klik **Permissions for this document library**, lalu **Stop Inheriting Permissions**, dan klik **OK**.
+3. Centang semua grup **kecuali** _CAMP Owners_ (grup Anda), lalu klik **Remove User Permissions**.
+4. Hasilnya, hanya Anda yang bisa melihat dan mengupload file ZPAR. Pengguna yang nanti ditambahkan ke site tidak
+   akan bisa membukanya.
+
+### H.2 Menambah seorang pengguna
+
+Lakukan tiga langkah ini untuk setiap orang yang akan memakai CAMP.
+
+1. **Izin baca ke site (data rekap):**
    1. Buka site CAMP, klik **⚙ Settings**, lalu **Site permissions**.
-   2. Klik **Share site** (atau **Add members**). Masukkan nama orang atau grup tim CAMP.
-   3. Pilih izin **Read** untuk pengguna biasa, lalu klik **Add**/**Share**.
+   2. Klik **Share site only**. **Jangan** pakai _Add members to group_, karena itu memberi izin edit.
+   3. Ketik nama atau email orangnya, pilih izin **Read**, hapus centang _Send email_ kalau tidak perlu, lalu klik
+      **Add**.
 2. **Akses aplikasi:**
    1. Buka **https://make.powerapps.com**, lalu **Apps**.
    2. Klik **…** pada aplikasi **CAMP**, lalu **Share**.
-   3. Masukkan nama orang atau grup yang sama, lalu klik **Share**. Jangan centang _Co-owner_.
-3. **Daftarkan** setiap orang di list **CAMP_Users** (langkah C) dengan perannya.
-4. Mereka membuka aplikasi dari **https://make.powerapps.com > Apps > CAMP**, atau dari link di email undangan.
-   Aplikasi juga bisa ditambahkan ke Teams.
+   3. Ketik nama atau email orang yang sama, lalu klik **Share**.
+   4. **Jangan** centang _Co-owner_, dan **jangan** pernah membagikan ke _Everyone_ atau seluruh organisasi.
+3. **Daftarkan di CAMP_Users** (langkah C) dengan perannya.
 
-**Disarankan:**
+Orang itu lalu membuka aplikasi dari link di email undangan, atau dari **https://make.powerapps.com > Apps > CAMP**.
 
-- Hanya superadmin yang bisa mengedit **CAMP_Users**. Caranya:
-  1. Buka list, lalu **⚙ Settings** dan **List settings**.
-  2. Pilih **Permissions for this list**, lalu **Stop Inheriting Permissions**.
-  3. Atur supaya pengguna lain hanya **Read**.
-- Library **ZPAR Upload** cukup bisa diedit oleh admin.
+### H.3 Mencabut akses
+
+1. Isi **Aktif = No** di CAMP_Users. Aplikasi langsung menolak orang itu.
+2. Hapus izinnya di **Site permissions**: klik namanya, lalu **Remove**.
+3. Hapus juga dari daftar **Share** aplikasi.
+
+### H.4 Yang perlu diketahui
+
+- Pengguna dengan izin **Read** bisa membuka list `CAMP_Rekap`, `CAMP_Periode`, `CAMP_Users`, dan `CAMP_Vokasi`
+  langsung di SharePoint. Tidak hanya lewat aplikasi, karena begitulah cara Power Apps membaca data. Mereka tidak
+  bisa mengubahnya.
+  - Rekap hanya berisi angka per departemen, bukan data per karyawan.
+  - `CAMP_Vokasi` berisi nama peserta Vokasi. Kalau ini dianggap sensitif, beri tahu saya; tahap berikutnya bisa
+    memindahkan data Vokasi ke rekap juga.
+- Flow, Office Script (di OneDrive Anda), dan aplikasi semuanya **milik Anda**. Kalau suatu saat Anda pindah tugas,
+  tambahkan satu orang kepercayaan sebagai **Owner** site dan **Co-owner** aplikasi/flow supaya CAMP tetap berjalan.
+- Cek berkala di **⚙ Settings > Site permissions** bahwa hanya orang yang Anda kenal yang terdaftar.
 
 ---
 
