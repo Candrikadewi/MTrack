@@ -34,8 +34,10 @@ Ikuti bagian A sampai G **berurutan**. Setiap langkah menyebut halaman yang dibu
 
 Semua data CAMP disimpan di satu SharePoint site.
 
-1. Buka **https://www.office.com** dan login dengan akun kantor.
-2. Klik ikon **App launcher** (titik-titik 3×3 di kiri atas), lalu pilih **SharePoint**.
+1. Buka **https://www.office.com** dan login dengan akun kantor. (Alamat ini sekarang bisa langsung membuka
+   aplikasi **Microsoft 365 Copilot**. Itu normal, karena Microsoft mengalihkannya ke sana.)
+2. Klik ikon **App launcher** (titik-titik 3×3 di kiri atas), lalu pilih **SharePoint**. Kalau ikon itu tidak ada,
+   buka langsung **https://namaperusahaan.sharepoint.com** (ganti dengan domain kantor Anda).
 3. Di halaman SharePoint, klik **+ Create site** di kiri atas.
 4. Pilih **Team site**.
 5. Isi:
@@ -196,8 +198,11 @@ Orang lain didaftarkan dengan cara yang sama.
 
 Office Script ini membaca file ZPAR dan menghitung rekapnya.
 
-1. Buka **https://www.office.com**, klik **Excel**, lalu **Blank workbook**. Workbook ini hanya dipakai untuk membuka
-   editor script, dan boleh dihapus setelahnya.
+1. Buka site **CAMP** Anda di SharePoint, klik **Documents** di menu kiri, lalu **+ New** > **Excel workbook**.
+   Excel for the web terbuka di tab baru. Workbook ini hanya dipakai untuk membuka editor script, dan boleh
+   dihapus setelahnya.
+   > Jangan lewat office.com: alamat itu sekarang dialihkan ke aplikasi **Microsoft 365 Copilot**
+   > (copilot.cloud.microsoft), bukan ke Excel. Alternatif lain: buka langsung **https://excel.cloud.microsoft**.
 2. Klik tab **Automate** di menu atas, lalu **New Script** (di beberapa versi: **New** dan **Create in Code
    Editor**). Editor kode terbuka di panel kanan.
 3. Buka file `office-scripts/ZparRekap.ts` (dari lampiran atau dari GitHub), lalu salin **seluruh** isinya dengan
