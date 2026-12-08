@@ -152,6 +152,10 @@ Catatan:
    - Orang yang di-share juga perlu akses Read ke list-list di atas.
    - Mereka hanya bisa masuk kalau sudah terdaftar dan Aktif di `CAMP_Users`.
 
+Perkiraan tampilannya (simulasi dari YAML yang sama dengan angka contoh, bukan tangkapan layar Power Apps):
+
+![Perkiraan tampilan Dashboard](preview-dashboard.png)
+
 Yang ada di layar Dashboard:
 - Sidebar bergaya CAMP. Menu menyesuaikan peran: Guest hanya Dashboard, Upload hanya Admin.
 - Filter Directorat > Division > Department.
