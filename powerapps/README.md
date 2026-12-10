@@ -209,7 +209,9 @@ Office Script ini membaca file ZPAR dan menghitung rekapnya.
    **Ctrl+A** lalu **Ctrl+C**.
 4. Di editor, hapus semua isi bawaan (**Ctrl+A**, lalu **Delete**), kemudian tempel dengan **Ctrl+V**.
 5. Klik nama script di bagian atas panel (biasanya `Script 1`), lalu ganti menjadi **`ZparRekap`**.
-6. Klik **Save script**. Script tersimpan di OneDrive Anda (folder _Documents/Office Scripts_).
+6. Klik **Save script** kalau tombol itu ada. Editor versi baru **tidak punya tombol Save**: script tersimpan
+   otomatis di OneDrive Anda (folder _Documents/Office Scripts_). Untuk memastikan, klik **← All scripts**; script
+   **ZparRekap** harus ada di daftar.
 
 > Kalau tab **Automate** tidak muncul, berarti Office Scripts belum diaktifkan untuk akun Anda. Minta IT
 > mengaktifkan **Office Scripts** di Microsoft 365 admin center (_Settings > Org settings > Office Scripts_).
