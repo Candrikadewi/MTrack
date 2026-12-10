@@ -250,6 +250,9 @@ aksinya, dan pilih.
    - **File:** klik kotaknya, pilih ikon petir (**dynamic content**), lalu pilih **Identifier** dari trigger
    - **Script:** `ZparRekap`
    - **periodeManual:** biarkan kosong. Periode dibaca dari kolom _Period_ di file.
+     > Kalau Flow checker menolak dengan pesan _'ScriptParameters/periodeManual' is required_ (script versi lama):
+     > klik kotak **periodeManual** → ikon **fx** → ketik `''` (dua tanda kutip tunggal) → **Add**. Isinya tetap
+     > kosong, jadi periode tetap dibaca dari file.
 
 ### E.3 Langkah 2: Hapus rekap lama untuk periode yang sama
 

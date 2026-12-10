@@ -33,7 +33,7 @@ interface Hasil {
   rekap: RekapRow[];
 }
 
-function main(workbook: ExcelScript.Workbook, periodeManual: string): Hasil {
+function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
   const sheet = workbook.getWorksheets()[0];
   const used = sheet.getUsedRange(true);
   if (!used) throw new Error("Sheet pertama kosong");
