@@ -230,7 +230,11 @@ Flow ini otomatis berjalan setiap kali ada file baru di library **ZPAR Upload**.
 3. Isi **Flow name**: `CAMP - Proses ZPAR`.
 4. Di kotak pencarian trigger, ketik `When a file is created`, lalu pilih **When a file is created (properties only)**
    (SharePoint). Klik **Create**.
-5. Di kotak trigger, isi:
+   > Ada beberapa trigger dengan nama yang sama. Pilih yang ikonnya **"S" hijau-toska (SharePoint)**, bukan yang ikonnya
+   > **awan biru (OneDrive for Business)**. Kalau terlanjur salah: klik kotak trigger → **⋯** → **Delete**, lalu klik
+   > **Add a trigger** dan cari lagi.
+5. Klik kotak trigger di kanvas (tulisan _Invalid parameters_ hilang setelah diisi). Panel pengaturan terbuka di kiri.
+   Isi:
    - **Site Address:** pilih site CAMP. Kalau tidak muncul, pilih **Enter custom value** dan tempel alamat dari A.7.
    - **Library Name:** `ZPAR Upload`
 
