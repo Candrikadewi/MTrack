@@ -116,7 +116,11 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
     throw new Error("Kolom wajib tidak ditemukan: " + missing.join(", "));
   }
 
-  let periode = (periodeManual || "").trim();
+  // Only a real "yyyy-mm" counts as a manual period; anything else (blank,
+  // or the literal '' Power Automate sends when the field holds text) is
+  // ignored and the period is read from the file.
+  const manual = (periodeManual || "").trim();
+  let periode = /^\d{4}-\d{2}$/.test(manual) ? manual : "";
   const groups: { [key: string]: RekapRow } = {};
   const details: { [key: string]: Detail } = {};
   let counted = 0;

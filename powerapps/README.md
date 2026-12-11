@@ -250,9 +250,9 @@ aksinya, dan pilih.
    - **File:** klik kotaknya, pilih ikon petir (**dynamic content**), lalu pilih **Identifier** dari trigger
    - **Script:** `ZparRekap`
    - **periodeManual:** biarkan kosong. Periode dibaca dari kolom _Period_ di file.
-     > Kalau Flow checker menolak dengan pesan _'ScriptParameters/periodeManual' is required_ (script versi lama):
-     > klik kotak **periodeManual** → ikon **fx** → ketik `''` (dua tanda kutip tunggal) → **Add**. Isinya tetap
-     > kosong, jadi periode tetap dibaca dari file.
+     > Jangan ketik `''` sebagai teks biasa: tanda kutip itu ikut terbaca sebagai periode. Kalau kotak
+     > **periodeManual** muncul, kosongkan saja (atau buang lewat **Advanced parameters**, lalu **Clear all**).
+     > Script terbaru mengabaikan isi yang bukan format `YYYY-MM`.
 
 ### E.3 Langkah 2: Hapus rekap lama untuk periode yang sama
 
@@ -475,7 +475,7 @@ Kerjakan berurutan: kolom dulu, lalu script, flow, upload ulang, baru aplikasi.
 
 1. Buka flow **CAMP - Proses ZPAR**, lalu klik **Edit**.
 2. Klik aksi **Run script**. Pada **Script**, pilih ulang **ZparRekap** (supaya Power Automate membaca output
-   baru). Kalau **periodeManual** jadi kosong, isi lagi dengan ekspresi `''` seperti di E.2.
+   baru). Biarkan **periodeManual** kosong.
 3. Buka **Apply to each** yang berisi **Create item** ke **CAMP_Rekap**, lalu klik **Create item**.
 4. Klik **Show all** (Advanced parameters). Empat kolom baru muncul. Isi masing-masing dengan dynamic content
    bernama sama dari _Run script_ (**PosisiJson**, **LaborJson**, **UmurJson**, **PensiunJson**). Kalau tidak
