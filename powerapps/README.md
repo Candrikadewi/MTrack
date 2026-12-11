@@ -292,7 +292,8 @@ Langkah ini membuat upload ulang periode yang sama mengganti data lama, bukan me
 
 ### E.5 Langkah 4: Tandai periode aktif
 
-1. Tambahkan **Get items** (SharePoint) dengan List Name `CAMP_Periode`, tanpa filter.
+1. Tambahkan **Get items** (SharePoint) dengan List Name `CAMP_Periode`, dan **Filter Query** `Aktif eq 1` (hanya
+   periode yang sedang aktif, sekaligus menghilangkan peringatan Flow checker).
 2. Tambahkan **Apply to each** atas **value** dari Get items tersebut. Di dalamnya, tambahkan **Update item**:
    - **Site Address:** CAMP
    - **List Name:** `CAMP_Periode`
