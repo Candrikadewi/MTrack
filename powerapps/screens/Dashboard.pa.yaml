@@ -461,6 +461,8 @@ Screens:
           Control: GroupContainer
           Variant: AutoLayout
           Properties:
+            BorderThickness: =0
+            DropShadow: =DropShadow.None
             X: =236
             Y: =192
             Width: =Parent.Width - 248
@@ -1199,6 +1201,8 @@ Screens:
           Control: GroupContainer
           Variant: AutoLayout
           Properties:
+            BorderThickness: =0
+            DropShadow: =DropShadow.None
             X: =236
             Y: =192
             Width: =Parent.Width - 248
@@ -1427,6 +1431,8 @@ Screens:
                 Control: GroupContainer
                 Variant: ManualLayout
                 Properties:
+                  BorderThickness: =0
+                  DropShadow: =DropShadow.None
                   Height: =120
                   FillPortions: =0
                   LayoutMinHeight: =120
