@@ -13,7 +13,8 @@ Screens:
         Set(gFY, If(Month(Today()) >= 4, Year(Today()), Year(Today()) - 1));
         Clear(colRekapFY);
         ForAll(Sequence(12, 0) As i,
-            Collect(colRekapFY, Filter(CAMP_Rekap, Periode = Text(DateAdd(Date(gFY, 4, 1), i.Value, TimeUnit.Months), "yyyy-mm"))));
+            With({p: Text(DateAdd(Date(gFY, 4, 1), i.Value, TimeUnit.Months), "yyyy-mm")},
+                Collect(colRekapFY, Filter(CAMP_Rekap, Periode = p))));
         Set(gVokBulan, Text(Today(), "yyyy-mm"));
         ClearCollect(colPosisi, Ungroup(ForAll(colRekap As r,
             {Baris: ForAll(Table(ParseJSON(Coalesce(r.PosisiJson, "[]"))) As j,
