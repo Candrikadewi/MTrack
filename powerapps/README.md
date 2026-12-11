@@ -451,6 +451,59 @@ Orang itu lalu membuka aplikasi dari link di email undangan, atau dari **https:/
 
 ---
 
+## I. Data tambahan Dashboard: Posisi, Labor Type, Age Movement
+
+Bagian ini mengisi **Breakdown Posisi (Struktural)**, **Labor Type Movement**, dan **Age Movement**. Datanya ikut
+direkap oleh Office Script ke 4 kolom baru di **CAMP_Rekap** (berisi teks JSON), jadi tidak perlu list atau flow baru.
+Kerjakan berurutan: kolom dulu, lalu script, flow, upload ulang, baru aplikasi.
+
+### I.1 Menambah 4 kolom di CAMP_Rekap
+
+1. Buka site **CAMP**, lalu klik **CAMP_Rekap** di menu kiri.
+2. Klik **+ Add column** (di kanan judul kolom terakhir), pilih **Multiple lines of text**, lalu **Next**.
+3. Isi **Name**: `PosisiJson`. Pastikan **Use enhanced rich text** _mati_ (teks biasa). Klik **Save**.
+4. Ulangi untuk `LaborJson`, `UmurJson`, dan `PensiunJson`. Nama harus persis sama (huruf besar/kecil
+   berpengaruh).
+
+### I.2 Mengganti Office Script
+
+1. Buka Excel for the web (site CAMP, lalu **Documents**, **+ New**, **Excel workbook**), lalu tab **Automate**.
+2. Klik **All scripts**, lalu buka **ZparRekap**.
+3. Di editor: **Ctrl+A**, **Delete**, lalu tempel isi terbaru `office-scripts/ZparRekap.ts`. Tersimpan otomatis.
+
+### I.3 Memperbarui flow
+
+1. Buka flow **CAMP - Proses ZPAR**, lalu klik **Edit**.
+2. Klik aksi **Run script**. Pada **Script**, pilih ulang **ZparRekap** (supaya Power Automate membaca output
+   baru). Kalau **periodeManual** jadi kosong, isi lagi dengan ekspresi `''` seperti di E.2.
+3. Buka **Apply to each** yang berisi **Create item** ke **CAMP_Rekap**, lalu klik **Create item**.
+4. Klik **Show all** (Advanced parameters). Empat kolom baru muncul. Isi masing-masing dengan dynamic content
+   bernama sama dari _Run script_ (**PosisiJson**, **LaborJson**, **UmurJson**, **PensiunJson**). Kalau tidak
+   muncul, pakai ekspresi (**fx**) `items('Apply_to_each')?['PosisiJson']` dan seterusnya (ganti
+   `Apply_to_each` dengan nama loop itu, spasi jadi `_`).
+5. Klik **Save**.
+
+### I.4 Upload ulang ZPAR
+
+1. Klik **Test**, lalu **Manually**, lalu **Test**.
+2. Di library **ZPAR Upload**, hapus file ZPAR lalu upload lagi.
+3. Setelah semua langkah hijau, buka **CAMP_Rekap**: kolom **PosisiJson** dan lainnya terisi teks seperti
+   `[{"k":"TM","n":12}]`.
+4. Ulangi upload untuk ZPAR bulan-bulan lain tahun fiskal ini kalau ingin Labor Type Movement terisi per bulan.
+
+### I.5 Memperbarui aplikasi
+
+1. Di Power Apps Studio, buka panel **Data**, klik **⋯** pada **CAMP_Rekap**, lalu **Refresh**.
+2. Ganti layar Dashboard dengan `screens/Dashboard.pa.yaml` terbaru (layar kosong sementara, hapus
+   **scrDashboard**, paste, **Move up**, hapus layar kosong).
+3. Tekan **F5**. Di tab **Demography**: Breakdown Posisi terisi, **Age Movement** menampilkan forecast (klik batang
+   untuk daftar yang pensiun), dan **Labor Type Movement** menampilkan tabel Labor Type per bulan.
+
+Catatan: berbeda dengan CAMP web, filter Labor Type/Status/Posisi di Age Movement dan detail New In/Retagging di
+Labor Type Movement belum ada, karena keduanya butuh data per karyawan.
+
+---
+
 ## Kalau ada masalah
 
 | Masalah                                                    | Yang dicek                                                                                                   |

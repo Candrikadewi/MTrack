@@ -9,6 +9,16 @@
 //   * Kelompok "Kontrak" = Kontrak 1.1 / 1.2 / 2 and AKTI, everything else
 //     (Permanen, Kontrak Profesi, Prolongation, Expatriate, ICT) = "Permanen".
 //
+// Each rekap row also carries four JSON texts for the Dashboard, so no extra
+// list (and no extra flow requests) is needed:
+//   * PosisiJson  [{k:"DpH", n:1}, ...]   Breakdown Posisi (Struktural)
+//   * LaborJson   [{k:"A", n:10}, ...]    Labor Type per period
+//   * UmurJson    [{i:0, c:"Saat Ini", d:"yyyy-mm-dd", b1..b6, p}, ...]  Age Movement
+//                 (buckets <20, 21-30, 31-40, 41-50, 51-54, 55; p = pensiun
+//                 kumulatif; only Permanen retire, 1st of the month after 55)
+//   * PensiunJson [{r:noreg, n:nama, t:"yyyy-mm-01"}, ...] Permanen retiring
+//                 up to the last checkpoint
+//
 // Install: in Excel for the web, Automate > New script, paste this file,
 // save as "ZparRekap". Power Automate runs it with "Run script".
 
@@ -22,7 +32,30 @@ interface RekapRow {
   Laki: number;
   Perempuan: number;
   Total: number;
+  PosisiJson: string;
+  LaborJson: string;
+  UmurJson: string;
+  PensiunJson: string;
 }
+
+interface Detail {
+  posisi: { [k: string]: number };
+  labor: { [k: string]: number };
+  lahir: { noreg: string; nama: string; lahir: Date }[];
+}
+
+const POSISI_GROUPS: [string, string][] = [
+  ["department head", "DpH"],
+  ["master", "Master"],
+  ["senior officer", "SO"],
+  ["section head", "SH"],
+  ["staff", "Staff"],
+  ["group leader", "GL"],
+  ["team leader", "TL"],
+  ["group expert", "GX"],
+  ["team expert", "TX"],
+  ["team member", "TM"],
+];
 
 interface Hasil {
   periode: string;
@@ -55,7 +88,12 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
     division: ["division", "divisi"],
     dept: ["department", "dept", "departemen"],
     period: ["period", "periode"],
+    nama: ["nama", "name", "nama lengkap", "employee name"],
+    labor: ["labor type", "labor_type", "tipe tenaga kerja"],
+    lahir: ["tgl lahir", "tanggal lahir", "birth date", "dob"],
+    posisi: ["posisi (struktural)", "posisi struktural", "jabatan struktural", "structural position"],
   };
+  const optional = ["period", "eg", "nama", "labor", "lahir", "posisi"];
 
   // Read only the columns we need (much faster than the whole sheet).
   const cols: { [key: string]: (string | number | boolean)[] } = {};
@@ -67,7 +105,7 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
       if (idx >= 0) break;
     }
     if (idx < 0) {
-      if (key !== "period" && key !== "eg") missing.push(key);
+      if (optional.indexOf(key) < 0) missing.push(key);
       cols[key] = [];
       continue;
     }
@@ -80,6 +118,7 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
 
   let periode = (periodeManual || "").trim();
   const groups: { [key: string]: RekapRow } = {};
+  const details: { [key: string]: Detail } = {};
   let counted = 0;
   let skipped = 0;
   const reasons: { [key: string]: number } = {};
@@ -114,9 +153,26 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
         Laki: 0,
         Perempuan: 0,
         Total: 0,
+        PosisiJson: "",
+        LaborJson: "",
+        UmurJson: "",
+        PensiunJson: "",
       };
       groups[key] = g;
+      details[key] = { posisi: {}, labor: {}, lahir: [] };
     }
+    const det = details[key];
+    const posisi = text(cols.posisi[i]).toLowerCase();
+    for (const pg of POSISI_GROUPS) {
+      if (posisi.indexOf(pg[0]) >= 0) {
+        det.posisi[pg[1]] = (det.posisi[pg[1]] || 0) + 1;
+        break;
+      }
+    }
+    const labor = text(cols.labor[i]).toUpperCase();
+    if (labor) det.labor[labor] = (det.labor[labor] || 0) + 1;
+    const lahir = toDate(cols.lahir[i]);
+    if (lahir) det.lahir.push({ noreg, nama: text(cols.nama[i]), lahir });
     if (isPerempuan(text(cols.gender[i]))) g.Perempuan++;
     else g.Laki++;
     g.Total++;
@@ -125,9 +181,23 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
   if (!periode) throw new Error("Periode tidak ditemukan di file (kolom Period). Isi periode manual, format YYYY-MM.");
 
   const rekap: RekapRow[] = [];
+  const checkpoints = makeCheckpoints(new Date());
   for (const key of Object.keys(groups)) {
-    groups[key].Periode = periode;
-    rekap.push(groups[key]);
+    const g = groups[key];
+    const det = details[key];
+    g.Periode = periode;
+    g.PosisiJson = JSON.stringify(
+      POSISI_GROUPS.filter((pg) => det.posisi[pg[1]]).map((pg) => ({ k: pg[1], n: det.posisi[pg[1]] }))
+    );
+    g.LaborJson = JSON.stringify(
+      Object.keys(det.labor)
+        .sort()
+        .map((k) => ({ k, n: det.labor[k] }))
+    );
+    const umur = ageForecast(det.lahir, g.StatusKontrak === "Permanen", checkpoints);
+    g.UmurJson = JSON.stringify(umur.rows);
+    g.PensiunJson = JSON.stringify(umur.pensiun);
+    rekap.push(g);
   }
   return {
     periode,
@@ -146,6 +216,94 @@ function norm(s: string): string {
     .replace(/﻿/g, "")
     .toLowerCase()
     .replace(/[\s()]+/g, "");
+}
+
+/** Excel serial number, "yyyy-mm-dd" or "dd.mm.yyyy" -> Date (local). */
+function toDate(v: string | number | boolean | undefined): Date | null {
+  if (v === undefined || v === null || v === "") return null;
+  if (typeof v === "number") {
+    if (v < 1) return null;
+    const d = new Date(Math.round((v - 25569) * 86400000));
+    return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  }
+  const s = String(v).trim();
+  const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+  const dmy = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+  if (dmy) return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+  return null;
+}
+
+interface Checkpoint {
+  key: string;
+  date: Date;
+}
+
+/** Same checkpoints as CAMP's Age Movement: now, end of this year, then the
+ * end of each of the next 5 years. */
+function makeCheckpoints(today: Date): Checkpoint[] {
+  const y = today.getFullYear();
+  const out: Checkpoint[] = [{ key: "Saat Ini", date: today }];
+  for (let i = 0; i <= 5; i++) out.push({ key: `Akhir ${y + i}`, date: new Date(y + i, 11, 31) });
+  return out;
+}
+
+function fullYears(from: Date, to: Date): number {
+  let age = to.getFullYear() - from.getFullYear();
+  if (to.getMonth() < from.getMonth() || (to.getMonth() === from.getMonth() && to.getDate() < from.getDate())) age--;
+  return age;
+}
+
+function ymd(d: Date): string {
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  return `${d.getFullYear()}-${m < 10 ? "0" + m : m}-${day < 10 ? "0" + day : day}`;
+}
+
+/** Age buckets per checkpoint, assuming nobody is replaced. Permanen MP
+ * retire the 1st of the month after their 55th birthday and leave the
+ * buckets; everyone else just keeps aging (last bucket = 55 and up). */
+function ageForecast(
+  people: { noreg: string; nama: string; lahir: Date }[],
+  permanen: boolean,
+  checkpoints: Checkpoint[]
+): { rows: object[]; pensiun: object[] } {
+  const rows: object[] = [];
+  const last = checkpoints[checkpoints.length - 1].date;
+  const pensiun: object[] = [];
+  for (const cp of checkpoints) {
+    const b = [0, 0, 0, 0, 0, 0];
+    let p = 0;
+    for (const e of people) {
+      const pensiunAt = permanen ? new Date(e.lahir.getFullYear() + 55, e.lahir.getMonth() + 1, 1) : null;
+      if (pensiunAt && cp.date >= pensiunAt) {
+        p++;
+        continue;
+      }
+      const age = fullYears(e.lahir, cp.date);
+      const idx = age <= 20 ? 0 : age <= 30 ? 1 : age <= 40 ? 2 : age <= 50 ? 3 : age <= 54 ? 4 : 5;
+      b[idx]++;
+    }
+    rows.push({
+      i: checkpoints.indexOf(cp),
+      c: cp.key,
+      d: ymd(cp.date),
+      b1: b[0],
+      b2: b[1],
+      b3: b[2],
+      b4: b[3],
+      b5: b[4],
+      b6: b[5],
+      p,
+    });
+  }
+  if (permanen) {
+    for (const e of people) {
+      const pensiunAt = new Date(e.lahir.getFullYear() + 55, e.lahir.getMonth() + 1, 1);
+      if (pensiunAt <= last) pensiun.push({ r: e.noreg, n: e.nama, t: ymd(pensiunAt) });
+    }
+  }
+  return { rows, pensiun };
 }
 
 function text(v: string | number | boolean | undefined): string {
