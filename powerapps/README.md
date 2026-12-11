@@ -135,7 +135,7 @@ Buat keempat list berikut, masing-masing dengan langkah B.1, B.2, dan B.3.
 | Nama kolom    | Tipe                | Keterangan                                   |
 | ------------- | ------------------- | -------------------------------------------- |
 | Periode       | Single line of text | **buat index**, lihat langkah di bawah tabel |
-| Directorat    | Single line of text |                                              |
+| Directorate   | Single line of text |                                              |
 | Division      | Single line of text |                                              |
 | Dept          | Single line of text |                                              |
 | StatusKontrak | Single line of text |                                              |

@@ -10,7 +10,7 @@ Screens:
         ClearCollect(colF, colRekap);
         ClearCollect(colVF, colVokasi);
         ClearCollect(colDir, {Value: "(Semua)"});
-        Collect(colDir, ForAll(Sort(GroupBy(colRekap, Directorat, grp), Directorat), {Value: Directorat}));
+        Collect(colDir, ForAll(Sort(GroupBy(colRekap, Directorate, grp), Directorate), {Value: Directorate}));
         ClearCollect(colDiv, {Value: "(Semua)"});
         Collect(colDiv, ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}));
         ClearCollect(colDept, {Value: "(Semua)"});
@@ -242,13 +242,13 @@ Screens:
                   ChevronFill: =RGBA(100, 116, 139, 1)
                   OnChange: |-
                     =ClearCollect(colDiv, {Value: "(Semua)"});
-                    Collect(colDiv, ForAll(Sort(GroupBy(Filter(colRekap, ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value), Division, grp), Division), {Value: Division}));
+                    Collect(colDiv, ForAll(Sort(GroupBy(Filter(colRekap, ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value), Division, grp), Division), {Value: Division}));
                     Reset(ddDiv);
                     ClearCollect(colDept, {Value: "(Semua)"});
-                    Collect(colDept, ForAll(Sort(GroupBy(Filter(colRekap, (ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value) && (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)), Dept, grp), Dept), {Value: Dept}));
+                    Collect(colDept, ForAll(Sort(GroupBy(Filter(colRekap, (ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value) && (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)), Dept, grp), Dept), {Value: Dept}));
                     Reset(ddDept);
-                    ClearCollect(colF, Filter(colRekap, ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value));
-                    ClearCollect(colVF, Filter(colVokasi, ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorat = ddDir.Selected.Value).Division))
+                    ClearCollect(colF, Filter(colRekap, ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value));
+                    ClearCollect(colVF, Filter(colVokasi, ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorate = ddDir.Selected.Value).Division))
             - ddDiv:
                 Control: Classic/DropDown
                 Properties:
@@ -264,14 +264,14 @@ Screens:
                   ChevronFill: =RGBA(100, 116, 139, 1)
                   OnChange: |-
                     =ClearCollect(colDept, {Value: "(Semua)"});
-                    Collect(colDept, ForAll(Sort(GroupBy(Filter(colRekap, (ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value) && (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)), Dept, grp), Dept), {Value: Dept}));
+                    Collect(colDept, ForAll(Sort(GroupBy(Filter(colRekap, (ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value) && (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)), Dept, grp), Dept), {Value: Dept}));
                     Reset(ddDept);
                     ClearCollect(colF, Filter(colRekap,
-                        (ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value) &&
+                        (ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value) &&
                         (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)));
                     ClearCollect(colVF, Filter(colVokasi,
                         If(ddDiv.Selected.Value <> "(Semua)", Division = ddDiv.Selected.Value,
-                           ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorat = ddDir.Selected.Value).Division)))
+                           ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorate = ddDir.Selected.Value).Division)))
             - ddDept:
                 Control: Classic/DropDown
                 Properties:
@@ -287,13 +287,13 @@ Screens:
                   ChevronFill: =RGBA(100, 116, 139, 1)
                   OnChange: |-
                     =ClearCollect(colF, Filter(colRekap,
-                        (ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value) &&
+                        (ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value) &&
                         (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value) &&
                         (ddDept.Selected.Value = "(Semua)" || Dept = ddDept.Selected.Value)));
                     ClearCollect(colVF, Filter(colVokasi,
                         If(ddDept.Selected.Value <> "(Semua)", Dept = ddDept.Selected.Value,
                            ddDiv.Selected.Value <> "(Semua)", Division = ddDiv.Selected.Value,
-                           ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorat = ddDir.Selected.Value).Division)))
+                           ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorate = ddDir.Selected.Value).Division)))
             - icoReset:
                 Control: Classic/Icon
                 Properties:
