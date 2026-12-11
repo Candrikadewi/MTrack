@@ -379,12 +379,13 @@ Di Chrome, caranya: `chrome://settings/content/clipboard`.
    - Kalau muncul **"belum terdaftar"**, cek bahwa email di **CAMP_Users** sama persis dengan email login Anda,
      dan **Aktif = Yes**.
 3. Coba filter Directorate, Division, dan Department.
-4. Klik tombol **Tren & Monitoring** di kanan atas. Tab ini berisi:
-   - **Manpower Movement**: batang Permanen/Kontrak/Vokasi per bulan untuk tahun fiskal berjalan (Apr–Mar). Bulan
-     tanpa upload ZPAR bertanda "–", jadi upload ZPAR setiap bulan supaya grafiknya lengkap.
-   - **Vokasi Monitoring**: jumlah vokasi yang berakhir per bulan (3 bulan lalu sampai 5 bulan ke depan). Klik
-     batangnya untuk melihat daftar namanya. Datanya dari list **CAMP_Vokasi**.
-   Klik **Ringkasan** untuk kembali. Tekan **Esc** untuk keluar dari mode Play.
+4. Susunannya mengikuti Dashboard CAMP web: filter di atas, lalu dua tab **Demography** dan **Monitoring** (isi tab
+   bisa di-scroll, filter tetap terlihat).
+   - **Demography**: Total Manpower & Status, Rasio Permanen : Kontrak : Vokasi, Manpower Movement (per bulan tahun
+     fiskal berjalan; upload ZPAR tiap bulan supaya lengkap), lalu Age Movement dan Labor Type Movement (menyusul).
+   - **Monitoring**: PKWT Monitoring (menyusul bersama modul Demand), Vokasi Monitoring (klik batang untuk daftar
+     nama, data dari **CAMP_Vokasi**), Project dan Takt Time Monitoring (menyusul).
+   Tekan **Esc** untuk keluar dari mode Play.
 
 ### G.7 Simpan dan publish
 
