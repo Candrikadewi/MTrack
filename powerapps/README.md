@@ -378,7 +378,13 @@ Di Chrome, caranya: `chrome://settings/content/clipboard`.
 2. Dashboard tampil dengan angka dari ZPAR yang diupload di bagian F.
    - Kalau muncul **"belum terdaftar"**, cek bahwa email di **CAMP_Users** sama persis dengan email login Anda,
      dan **Aktif = Yes**.
-3. Coba filter Directorat, Division, dan Department. Tekan **Esc** untuk keluar dari mode Play.
+3. Coba filter Directorate, Division, dan Department.
+4. Klik tombol **Tren & Monitoring** di kanan atas. Tab ini berisi:
+   - **Manpower Movement**: batang Permanen/Kontrak/Vokasi per bulan untuk tahun fiskal berjalan (Apr–Mar). Bulan
+     tanpa upload ZPAR bertanda "–", jadi upload ZPAR setiap bulan supaya grafiknya lengkap.
+   - **Vokasi Monitoring**: jumlah vokasi yang berakhir per bulan (3 bulan lalu sampai 5 bulan ke depan). Klik
+     batangnya untuk melihat daftar namanya. Datanya dari list **CAMP_Vokasi**.
+   Klik **Ringkasan** untuk kembali. Tekan **Esc** untuk keluar dari mode Play.
 
 ### G.7 Simpan dan publish
 
