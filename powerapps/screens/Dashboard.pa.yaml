@@ -4,7 +4,9 @@ Screens:
       Fill: =RGBA(248, 250, 252, 1)
       OnVisible: |-
         =Set(gMe, LookUp(CAMP_Users, Email = User().Email && Aktif = true));
-        Set(gPeriode, First(Sort(Filter(CAMP_Periode, Aktif = true), Periode, SortOrder.Descending)).Periode);
+        Set(gPeriode, Coalesce(
+            First(Sort(CAMP_Rekap, Periode, SortOrder.Descending)).Periode,
+            First(Sort(Filter(CAMP_Periode, Aktif = true), Periode, SortOrder.Descending)).Periode));
         ClearCollect(colRekap, Filter(CAMP_Rekap, Periode = gPeriode));
         ClearCollect(colVokasi, Filter(CAMP_Vokasi, TglEnded >= Today()));
         ClearCollect(colVokasiAll, CAMP_Vokasi);
@@ -617,8 +619,12 @@ Screens:
                         X: =340
                         Y: =94
                         Width: =Parent.Width - 380
-                        Height: =48
-                        Text: ="Tidak ada data posisi struktural."
+                        Height: =64
+                        Text: |-
+                          =If(CountRows(colRekap) = 0, "Belum ada data rekap untuk periode " & gPeriode & ".",
+                            CountRows(Filter(colRekap, !IsBlank(PosisiJson) && PosisiJson <> "[]")) = 0,
+                              "Data periode " & gPeriode & " belum berisi Posisi/Umur/Labor. Pastikan kolom PosisiJson dkk ada di CAMP_Rekap, script ZparRekap terbaru tersimpan, lalu upload ulang ZPAR periode ini.",
+                            "Tidak ada data posisi struktural untuk filter ini.")
                         Size: =8
                         Color: =RGBA(100, 116, 139, 1)
                         Visible: =CountRows(galPosisi.AllItems) = 0
