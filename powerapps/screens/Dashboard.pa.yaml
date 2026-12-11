@@ -8,7 +8,13 @@ Screens:
         ClearCollect(colRekap, Filter(CAMP_Rekap, Periode = gPeriode));
         ClearCollect(colVokasi, Filter(CAMP_Vokasi, TglEnded >= Today()));
         ClearCollect(colF, colRekap);
-        ClearCollect(colVF, colVokasi)
+        ClearCollect(colVF, colVokasi);
+        ClearCollect(colDir, {Value: "(Semua)"});
+        Collect(colDir, ForAll(Sort(GroupBy(colRekap, Directorat, grp), Directorat), {Value: Directorat}));
+        ClearCollect(colDiv, {Value: "(Semua)"});
+        Collect(colDiv, ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}));
+        ClearCollect(colDept, {Value: "(Semua)"});
+        Collect(colDept, ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}))
     Children:
       - conSidebar:
           Control: GroupContainer
@@ -229,20 +235,17 @@ Screens:
                   Width: =(Parent.Width - 200) / 3
                   Height: =32
                   Size: =9
-                  Items: |-
-                    =Ungroup(
-                        Table(
-                            {Isi: Table({Value: "(Semua)"})},
-                            {Isi: Sort(Distinct(colRekap, Directorat), Value)}
-                        ),
-                        Isi
-                    )
+                  Items: =colDir
                   Default: ="(Semua)"
                   BorderColor: =RGBA(203, 213, 225, 1)
                   ChevronBackground: =RGBA(255, 255, 255, 1)
                   ChevronFill: =RGBA(100, 116, 139, 1)
                   OnChange: |-
-                    =Reset(ddDiv);
+                    =ClearCollect(colDiv, {Value: "(Semua)"});
+                    Collect(colDiv, ForAll(Sort(GroupBy(Filter(colRekap, ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value), Division, grp), Division), {Value: Division}));
+                    Reset(ddDiv);
+                    ClearCollect(colDept, {Value: "(Semua)"});
+                    Collect(colDept, ForAll(Sort(GroupBy(Filter(colRekap, (ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value) && (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)), Dept, grp), Dept), {Value: Dept}));
                     Reset(ddDept);
                     ClearCollect(colF, Filter(colRekap, ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value));
                     ClearCollect(colVF, Filter(colVokasi, ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorat = ddDir.Selected.Value).Division))
@@ -254,20 +257,15 @@ Screens:
                   Width: =(Parent.Width - 200) / 3
                   Height: =32
                   Size: =9
-                  Items: |-
-                    =Ungroup(
-                        Table(
-                            {Isi: Table({Value: "(Semua)"})},
-                            {Isi: Sort(Distinct(Filter(colRekap, ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value), Division), Value)}
-                        ),
-                        Isi
-                    )
+                  Items: =colDiv
                   Default: ="(Semua)"
                   BorderColor: =RGBA(203, 213, 225, 1)
                   ChevronBackground: =RGBA(255, 255, 255, 1)
                   ChevronFill: =RGBA(100, 116, 139, 1)
                   OnChange: |-
-                    =Reset(ddDept);
+                    =ClearCollect(colDept, {Value: "(Semua)"});
+                    Collect(colDept, ForAll(Sort(GroupBy(Filter(colRekap, (ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value) && (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)), Dept, grp), Dept), {Value: Dept}));
+                    Reset(ddDept);
                     ClearCollect(colF, Filter(colRekap,
                         (ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value) &&
                         (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)));
@@ -282,16 +280,7 @@ Screens:
                   Width: =(Parent.Width - 200) / 3
                   Height: =32
                   Size: =9
-                  Items: |-
-                    =Ungroup(
-                        Table(
-                            {Isi: Table({Value: "(Semua)"})},
-                            {Isi: Sort(Distinct(Filter(colRekap,
-                                (ddDir.Selected.Value = "(Semua)" || Directorat = ddDir.Selected.Value) &&
-                                (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)), Dept), Value)}
-                        ),
-                        Isi
-                    )
+                  Items: =colDept
                   Default: ="(Semua)"
                   BorderColor: =RGBA(203, 213, 225, 1)
                   ChevronBackground: =RGBA(255, 255, 255, 1)
@@ -317,7 +306,11 @@ Screens:
                   Tooltip: ="Reset filter"
                   OnSelect: |-
                     =Reset(ddDir);
+                    ClearCollect(colDiv, {Value: "(Semua)"});
+                    Collect(colDiv, ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}));
                     Reset(ddDiv);
+                    ClearCollect(colDept, {Value: "(Semua)"});
+                    Collect(colDept, ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}));
                     Reset(ddDept);
                     ClearCollect(colF, colRekap);
                     ClearCollect(colVF, colVokasi)
@@ -592,7 +585,7 @@ Screens:
                          k: Sum(Filter(colF, Kelompok = "Kontrak"), Total),
                          v: CountRows(colVF)},
                         With({t: Max(1, p + k + v)},
-                            Text(p / t, "0%") & " : " & Text(k / t, "0%") & " : " & Text(v / t, "0%") &
+                            Text(100 * p / t, "0") & "% : " & Text(100 * k / t, "0") & "% : " & Text(100 * v / t, "0") & "%" &
                             If(ddDir.Selected.Value = "(Semua)" && ddDiv.Selected.Value = "(Semua)" && ddDept.Selected.Value = "(Semua)",
                                "   ·   Seluruh plant", "   ·   Sesuai filter")
                         )
@@ -811,7 +804,7 @@ Screens:
                         Y: =0
                         Width: =(Parent.TemplateWidth - 24) * 0.08
                         Height: =34
-                        Text: =Text(ThisItem.Kontrak / Max(1, ThisItem.Jumlah), "0%")
+                        Text: =Text(100 * ThisItem.Kontrak / Max(1, ThisItem.Jumlah), "0") & "%"
                         Size: =8
                         Color: =RGBA(100, 116, 139, 1)
                   - recRowLine:
