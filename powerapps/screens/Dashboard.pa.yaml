@@ -513,7 +513,7 @@ Screens:
                         Size: =8
                         Color: =RGBA(100, 116, 139, 1)
                   - recTotalBox:
-                      Control: Rectangle
+                      Control: GroupContainer
                       Properties:
                         X: =20
                         Y: =64
@@ -526,6 +526,7 @@ Screens:
                         RadiusTopRight: =14
                         RadiusBottomLeft: =14
                         RadiusBottomRight: =14
+                      Variant: ManualLayout
                   - icoTotal:
                       Control: Classic/Icon
                       Properties:
@@ -540,10 +541,6 @@ Screens:
                         PaddingBottom: =8
                         PaddingLeft: =8
                         PaddingRight: =8
-                        RadiusTopLeft: =18
-                        RadiusTopRight: =18
-                        RadiusBottomLeft: =18
-                        RadiusBottomRight: =18
                   - lblTotalCaption:
                       Control: Label
                       Properties:
@@ -828,10 +825,6 @@ Screens:
                         Width: =Parent.Width - 40
                         Height: =12
                         Fill: =RGBA(241, 245, 249, 1)
-                        RadiusTopLeft: =6
-                        RadiusTopRight: =6
-                        RadiusBottomLeft: =6
-                        RadiusBottomRight: =6
                   - recRasioPermanen:
                       Control: Rectangle
                       Properties:
@@ -864,10 +857,6 @@ Screens:
                         Width: =8
                         Height: =8
                         Fill: =RGBA(16, 185, 129, 1)
-                        RadiusTopLeft: =4
-                        RadiusTopRight: =4
-                        RadiusBottomLeft: =4
-                        RadiusBottomRight: =4
                   - lblLgPermanen:
                       Control: Label
                       Properties:
@@ -886,10 +875,6 @@ Screens:
                         Width: =8
                         Height: =8
                         Fill: =RGBA(245, 158, 11, 1)
-                        RadiusTopLeft: =4
-                        RadiusTopRight: =4
-                        RadiusBottomLeft: =4
-                        RadiusBottomRight: =4
                   - lblLgKontrak:
                       Control: Label
                       Properties:
@@ -908,10 +893,6 @@ Screens:
                         Width: =8
                         Height: =8
                         Fill: =RGBA(139, 92, 246, 1)
-                        RadiusTopLeft: =4
-                        RadiusTopRight: =4
-                        RadiusBottomLeft: =4
-                        RadiusBottomRight: =4
                   - lblLgVokasi:
                       Control: Label
                       Properties:
@@ -1126,7 +1107,7 @@ Screens:
                         Size: =8
                         Color: =RGBA(100, 116, 139, 1)
                   - recAgeNote:
-                      Control: Rectangle
+                      Control: GroupContainer
                       Properties:
                         X: =20
                         Y: =66
@@ -1139,6 +1120,7 @@ Screens:
                         RadiusTopRight: =10
                         RadiusBottomLeft: =10
                         RadiusBottomRight: =10
+                      Variant: ManualLayout
                   - lblAgeNote:
                       Control: Label
                       Properties:
@@ -1188,7 +1170,7 @@ Screens:
                         Size: =8
                         Color: =RGBA(100, 116, 139, 1)
                   - recLaborNote:
-                      Control: Rectangle
+                      Control: GroupContainer
                       Properties:
                         X: =20
                         Y: =66
@@ -1201,6 +1183,7 @@ Screens:
                         RadiusTopRight: =10
                         RadiusBottomLeft: =10
                         RadiusBottomRight: =10
+                      Variant: ManualLayout
                   - lblLaborNote:
                       Control: Label
                       Properties:
@@ -1268,7 +1251,7 @@ Screens:
                         Size: =8
                         Color: =RGBA(100, 116, 139, 1)
                   - recPkwtNote:
-                      Control: Rectangle
+                      Control: GroupContainer
                       Properties:
                         X: =20
                         Y: =66
@@ -1281,6 +1264,7 @@ Screens:
                         RadiusTopRight: =10
                         RadiusBottomLeft: =10
                         RadiusBottomRight: =10
+                      Variant: ManualLayout
                   - lblPkwtNote:
                       Control: Label
                       Properties:
