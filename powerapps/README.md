@@ -347,7 +347,8 @@ Langkah ini membuat upload ulang periode yang sama mengganti data lama, bukan me
 
 ### G.3 Mengatur batas baris data
 
-1. Klik **Settings** (ikon ⚙ di bilah atas Studio, atau menu **…**, lalu **Settings**).
+1. Klik ikon **⚙ Settings** di **pojok kiri bawah** Studio (atau menu **…** di sebelah **Back**, lalu **Settings**).
+   Jangan pakai ⚙ di bar ungu paling atas: itu pengaturan portal Power Apps, bukan pengaturan aplikasi.
 2. Pilih **General** dan cari **Data row limit**. Ubah dari 500 menjadi **2000**, lalu tutup jendela Settings.
 
 ### G.4 Mengizinkan clipboard di Edge (sekali saja)
