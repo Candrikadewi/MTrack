@@ -9,7 +9,7 @@
 //   * Kelompok "Kontrak" = Kontrak 1.1 / 1.2 / 2 and AKTI, everything else
 //     (Permanen, Kontrak Profesi, Prolongation, Expatriate, ICT) = "Permanen".
 //
-// Each rekap row also carries four JSON texts for the Dashboard, so no extra
+// Each rekap row also carries JSON texts for the Dashboard, so no extra
 // list (and no extra flow requests) is needed:
 //   * PosisiJson  [{k:"DpH", n:1}, ...]   Breakdown Posisi (Struktural)
 //   * LaborJson   [{k:"A", n:10}, ...]    Labor Type per period
@@ -18,6 +18,9 @@
 //                 kumulatif; only Permanen retire, 1st of the month after 55)
 //   * PensiunJson [{r:noreg, n:nama, t:"yyyy-mm-01"}, ...] Permanen retiring
 //                 up to the last checkpoint
+//   * DetailJson  [{l, p, L, P}, ...]  headcount by Labor Type x Posisi
+//   * MoveJson    [{t, r, n, ...}, ...]  Pergerakan Bulan Ini (in, out, ICT/GST, mutasi, ...)
+//   * PeopleJson  [{r, n, l, p, k, v}, ...]  every active person, for Perbandingan
 //
 // Install: in Excel for the web, Automate > New script, paste this file,
 // save as "ZparRekap". Power Automate runs it with "Run script".
@@ -39,6 +42,7 @@ interface RekapRow {
   PensiunJson: string;
   DetailJson: string;
   MoveJson: string;
+  PeopleJson: string;
 }
 
 /** One person in "Pergerakan Bulan Ini". t = in | out | dep | ong | arr | mut | pos | kls | sub;
@@ -56,12 +60,24 @@ interface Move {
   g: string;
 }
 
+/** One active person, for comparing two months: r noreg, n nama, l labor, p posisi group,
+ * k kelas ("6B"), v kelas as a number (6B -> 62) so a promotion is v going up. */
+interface Person {
+  r: string;
+  n: string;
+  l: string;
+  p: string;
+  k: string;
+  v: number;
+}
+
 interface Detail {
   cross: { [k: string]: { L: number; P: number } };
   moves: Move[];
   posisi: { [k: string]: number };
   labor: { [k: string]: number };
   lahir: { noreg: string; nama: string; lahir: Date }[];
+  people: Person[];
 }
 
 const POSISI_GROUPS: [string, string][] = [
@@ -209,8 +225,9 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
         PensiunJson: "",
         DetailJson: "",
         MoveJson: "",
+        PeopleJson: "",
       };
-      details[key] = { cross: {}, moves: [], posisi: {}, labor: {}, lahir: [] };
+      details[key] = { cross: {}, moves: [], posisi: {}, labor: {}, lahir: [], people: [] };
     }
     return details[key];
   };
@@ -274,6 +291,14 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
     if (POSISI_GROUPS.some((pg) => pg[1] === posisi)) det.posisi[posisi] = (det.posisi[posisi] || 0) + 1;
     if (labor) det.labor[labor] = (det.labor[labor] || 0) + 1;
     if (lahir) det.lahir.push({ noreg, nama, lahir });
+    det.people.push({
+      r: noreg,
+      n: nama.slice(0, 40),
+      l: labor,
+      p: posisi,
+      k: kelas.n ? `${kelas.n}${kelas.s}` : "",
+      v: kelas.n ? kelas.n * 10 + "ABCDEFGH".indexOf(kelas.s) + 1 : 0,
+    });
     if (perempuan) g.Perempuan++;
     else g.Laki++;
     g.Total++;
@@ -360,6 +385,7 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
       Object.keys(det.cross).map((k) => ({ l: k.split("|")[0], p: k.split("|")[1], L: det.cross[k].L, P: det.cross[k].P }))
     );
     g.MoveJson = JSON.stringify(det.moves);
+    g.PeopleJson = JSON.stringify(det.people);
     rekap.push(g);
   }
   return {

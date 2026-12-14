@@ -534,6 +534,23 @@ Batasan Tahap 1:
 - Kolom **Naik/turun** dan perbandingan bulan lalu hanya muncul jika ZPAR bulan sebelumnya sudah pernah diupload.
 - Ganti Labor Type dan pengecekan Out terhadap ZPAR bulan lalu masuk Tahap 2.
 
+## K. Tab Perbandingan dan rincian Labor Type
+
+Tab **Perbandingan** membandingkan dua bulan orang per orang (Masuk, Keluar, Pindah labor, Pindah unit, Ganti posisi,
+Naik kelas, jumlah per dimensi, matriks pindah Labor Type). Angka **Naik / turun** di card Jumlah MP per Labor Type kini
+bisa diklik untuk rinciannya. Keduanya memakai kolom baru **PeopleJson**:
+
+1. Di list **CAMP_Rekap**, tambah kolom **PeopleJson**: Multiple lines of text, plain text.
+2. Ganti isi Office Script **ZparRekap2** dengan `office-scripts/ZparRekap.ts`, lalu **Save script**.
+3. Di flow, buka **Run script** dan pilih ulang script-nya, lalu di **Create item** isi **PeopleJson** dari dynamic
+   content _Run script_. **Save**.
+4. Di **All runs**, centang semua run yang **Succeeded** (setiap bulan ZPAR) lalu **Resubmit**, supaya PeopleJson
+   terisi untuk semua bulan.
+5. Di Power Apps, refresh **CAMP_Rekap**, ganti layar Dashboard dengan `screens/Dashboard.pa.yaml`, lalu tekan **F5**.
+
+Catatan: perbandingan hanya bisa untuk bulan yang PeopleJson-nya sudah terisi. Alasan keluar diambil dari baris EG
+Terminated di ZPAR bulan-bulan di antaranya; jika tidak ada, tertulis "Tidak tercatat".
+
 ---
 
 ## Kalau ada masalah
