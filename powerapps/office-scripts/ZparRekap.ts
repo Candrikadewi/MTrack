@@ -20,7 +20,8 @@
 //                 up to the last checkpoint
 //   * DetailJson  [{l, p, L, P}, ...]  headcount by Labor Type x Posisi
 //   * MoveJson    [{t, r, n, ...}, ...]  Pergerakan Bulan Ini (in, out, ICT/GST, mutasi, ...)
-//   * PeopleJson  [{r, n, l, p, k, v}, ...]  every active person, for Perbandingan
+//   * PeopleJson  [{r, n, l, p, k, v, m}, ...]  every active person, for Perbandingan
+//                 (m = Tgl Masuk yyyy-mm-dd, contracts only, for PKWT Monitoring)
 //
 // Install: in Excel for the web, Automate > New script, paste this file,
 // save as "ZparRekap". Power Automate runs it with "Run script".
@@ -69,6 +70,7 @@ interface Person {
   p: string;
   k: string;
   v: number;
+  m?: string;
 }
 
 interface Detail {
@@ -115,6 +117,7 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
     nama: ["nama", "name", "nama lengkap", "employee name"],
     labor: ["labor type", "labor_type", "tipe tenaga kerja"],
     lahir: ["tgl lahir", "tanggal lahir", "birth date", "dob"],
+    masuk: ["tgl masuk", "tanggal masuk", "hire date", "join date", "entry date"],
     posisi: ["posisi (struktural)", "posisi struktural", "jabatan struktural", "structural position"],
     area: ["pers area", "personnel area", "persarea"],
     esg: ["esg", "kelas"],
@@ -291,14 +294,18 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
     if (POSISI_GROUPS.some((pg) => pg[1] === posisi)) det.posisi[posisi] = (det.posisi[posisi] || 0) + 1;
     if (labor) det.labor[labor] = (det.labor[labor] || 0) + 1;
     if (lahir) det.lahir.push({ noreg, nama, lahir });
-    det.people.push({
+    const person: Person = {
       r: noreg,
       n: nama.slice(0, 40),
       l: labor,
       p: posisi,
       k: kelas.n ? `${kelas.n}${kelas.s}` : "",
       v: kelas.n ? kelas.n * 10 + "ABCDEFGH".indexOf(kelas.s) + 1 : 0,
-    });
+    };
+    // Tgl Masuk only for contracts: PKWT Monitoring derives the end date from it.
+    const masuk = isKontrak(status) ? toDate(cols.masuk[i]) : null;
+    if (masuk) person.m = ymd(masuk);
+    det.people.push(person);
     if (perempuan) g.Perempuan++;
     else g.Laki++;
     g.Total++;

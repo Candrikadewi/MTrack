@@ -537,7 +537,7 @@ Batasan Tahap 1:
 ## K. Tab Perbandingan dan rincian Labor Type
 
 Tab **Perbandingan** membandingkan dua bulan orang per orang (Masuk, Keluar, Pindah labor, Pindah unit, Ganti posisi,
-Naik kelas, jumlah per dimensi, matriks pindah Labor Type). Angka **Naik / turun** di card Jumlah MP per Labor Type kini
+Naik kelas, jumlah per dimensi). Angka **Naik / turun** di card Jumlah MP per Labor Type kini
 bisa diklik untuk rinciannya. Keduanya memakai kolom baru **PeopleJson**:
 
 1. Di list **CAMP_Rekap**, tambah kolom **PeopleJson**: Multiple lines of text, plain text.
@@ -550,6 +550,136 @@ bisa diklik untuk rinciannya. Keduanya memakai kolom baru **PeopleJson**:
 
 Catatan: perbandingan hanya bisa untuk bulan yang PeopleJson-nya sudah terisi. Alasan keluar diambil dari baris EG
 Terminated di ZPAR bulan-bulan di antaranya; jika tidak ada, tertulis "Tidak tercatat".
+
+---
+
+## L. Tab Monitoring (layar baru) dan rincian Perbandingan
+
+Tab **Monitoring** sekarang berada di layar terpisah, **scrMonitoring**, karena isinya terlalu besar untuk digabung
+dengan Dashboard. Tab di atas tetap sama; klik **Monitoring** akan pindah layar, lalu klik **Demography** atau
+**Perbandingan** untuk kembali (filter dan hasil perbandingan tidak hilang). Monitoring memakai filter Pers Area,
+Directorate, Division, Department, Labor Type, dan Posisi yang sedang dipilih di Dashboard.
+
+Isi Monitoring, berurutan: Total Demand vs Total Supply, Simulasi Demand & Supply Total, PKWT Monitoring, Vokasi
+Monitoring, Permanen Monitoring, Project Monitoring, Takt Time Monitoring, dan Kaizen Labor A/F & B/C. Semua kotak
+ringkasan bisa diklik; daftar di bawahnya menyesuaikan.
+
+Di tab **Perbandingan**, tabel _Jumlah per dimensi_ (Labor Type, Posisi, Status, Department) menampilkan Bulan X,
+Bulan Y, dan Naik / turun. Klik angka **Naik / turun** untuk rinciannya: Masuk baru, Pindahan dari dimensi lain,
+Keluar, Pindah ke dimensi lain, dan daftar namanya. Matriks pindah Labor Type dihapus.
+
+### L.1 Tanggal masuk untuk PKWT
+
+Tanggal kontrak berakhir dihitung dari **Tgl Masuk** di ZPAR: + 24 bulan untuk Kontrak 1.1 / 1.2, + 36 bulan untuk
+Kontrak 2. Office Script sekarang ikut menyimpan Tgl Masuk karyawan kontrak.
+
+1. Ganti isi Office Script **ZparRekap2** dengan `office-scripts/ZparRekap.ts`, lalu **Save script**.
+2. Upload ulang (atau **Resubmit** run) ZPAR bulan terakhir supaya PeopleJson-nya berisi Tgl Masuk. Bulan-bulan
+   lama tidak perlu.
+
+### L.2 Empat list baru
+
+Buat dengan cara B.1 dan B.3. Ada dua tipe kolom baru yang belum ada di B.2:
+
+- **Choice**: saat **+ Add column**, pilih **Choice**, isi pilihannya satu per baris persis seperti di tabel.
+- **Lookup**: pilih **Lookup**, lalu pada **Select a list as a source** pilih list yang disebut di tabel dan kolom
+  **Title**.
+
+**1) `CAMP_Area`**: pengelompokan Pers Area untuk aturan _Cross area_. Kolom **Title** diisi nama Pers Area
+**persis** seperti di ZPAR (lihat filter Pers Area di Dashboard). Satu baris per Pers Area.
+
+| Nama kolom | Tipe                | Keterangan                                                                      |
+| ---------- | ------------------- | ------------------------------------------------------------------------------- |
+| Title      | (bawaan)            | nama Pers Area, misalnya `Karawang 1`                                           |
+| Grup       | Single line of text | plant yang boleh saling mengisi saat _Cross area: Tidak_: `STR`, `KRW 1-2`, `KRW 3` |
+| Kota       | Single line of text | `STR` atau `KRW`; dipakai saat _Cross area: Partial_                           |
+
+Contoh: Sunter 1 dan Sunter 2 → Grup `STR`, Kota `STR`; Karawang 1 dan Karawang 2 → Grup `KRW 1-2`, Kota `KRW`;
+Karawang 3 → Grup `KRW 3`, Kota `KRW`. Pers Area yang tidak terdaftar dianggap grup sendiri.
+
+**2) `CAMP_Pemenuhan`**: hasil review dan pemenuhan pengganti untuk PKWT, Vokasi, dan Permanen. Satu baris per orang
+yang kontraknya berakhir, pensiun, atau resign.
+
+| Nama kolom     | Tipe                | Keterangan                                                        |
+| -------------- | ------------------- | ----------------------------------------------------------------- |
+| Noreg          | Single line of text | Noreg orang yang berakhir                                         |
+| Nama           | Single line of text |                                                                   |
+| Jenis          | Choice              | `PKWT`, `Vokasi`, `Permanen`                                      |
+| Division       | Single line of text | persis seperti di ZPAR                                            |
+| Dept           | Single line of text | persis seperti di ZPAR                                            |
+| TglBerakhir    | Date and time       | tanggal saja                                                      |
+| Hasil          | Choice              | `Continue`, `Terminate` (PKWT); `Lanjut`, `Selesai` (Vokasi); kosongkan untuk Permanen |
+| Diganti        | Choice              | `Ya`, `Tidak`                                                     |
+| PenggantiNama  | Single line of text | diisi saat pengganti sudah ada                                    |
+| PenggantiNoreg | Single line of text |                                                                   |
+| TglTerisi      | Date and time       | tanggal saja                                                      |
+
+- PKWT dan Vokasi tanpa baris di list ini dianggap **Belum direview**. Permanen tanpa baris dianggap **Belum
+  ditentukan** (tetap dihitung sebagai demand).
+- **Resign permanen** dimasukkan dengan Jenis `Permanen` dan TglBerakhir = tanggal keluar.
+
+**3) `CAMP_Rencana`**: satu baris per Project, perubahan Takt Time, atau kelompok Kaizen. Kolom **Title** = nama.
+
+| Nama kolom  | Tipe                | Keterangan                                       |
+| ----------- | ------------------- | ------------------------------------------------ |
+| Title       | (bawaan)            | nama project / plant takt / nama kaizen          |
+| Jenis       | Choice              | `Project`, `Takt`, `Kaizen`                      |
+| Status      | Choice              | `Persiapan`, `Berjalan`, `Selesai`               |
+| TglSOP      | Date and time       | SOP project atau tanggal berlaku takt            |
+| Plant       | Single line of text | untuk Takt                                       |
+| TaktSebelum | Number              | menit, 2 desimal                                 |
+| TaktSesudah | Number              | menit, 2 desimal                                 |
+| LaborGroup  | Choice              | `A/F`, `B/C` (untuk Kaizen)                      |
+
+**4) `CAMP_RencanaBaris`**: kebutuhan dan release MP per departemen untuk setiap rencana. Satu rencana bisa punya
+banyak baris dengan tanggal yang berbeda-beda (bertahap).
+
+| Nama kolom  | Tipe                | Keterangan                                                          |
+| ----------- | ------------------- | ------------------------------------------------------------------- |
+| Title       | (bawaan)            | aktivitas / keterangan (boleh kosong)                               |
+| Rencana     | Lookup              | ke list **CAMP_Rencana**, kolom Title                               |
+| Division    | Single line of text | persis seperti di ZPAR                                              |
+| Dept        | Single line of text | persis seperti di ZPAR                                              |
+| PersArea    | Single line of text | kosongkan untuk memakai Pers Area dept tersebut                     |
+| StatusMP    | Choice              | `Kontrak`, `Permanen`, `Vokasi`                                     |
+| MPRole      | Single line of text | misalnya `Proses`, `Backup`                                         |
+| LaborType   | Single line of text | `A`, `F`, `B1`, ... (kosong = bebas)                                |
+| Posisi      | Single line of text | `TM`, `TL`, `GL`, ... (kosong = bebas)                              |
+| Qty         | Number              |                                                                     |
+| TglButuh    | Date and time       | mulai butuh MP (kosong jika baris ini hanya release)                |
+| TglRelease  | Date and time       | MP dilepas (kosong = tidak dilepas)                                 |
+| Terisi      | Number              | kebutuhan yang sudah terpenuhi                                      |
+| AdaNama     | Number              | MP release yang sudah ada namanya (Kaizen)                          |
+| Diutilisasi | Number              | MP release yang sudah terserap                                      |
+
+### L.3 Akses tetap privat
+
+Keempat list baru ada di site CAMP, jadi otomatis mengikuti izin site dari bagian H: hanya Anda yang bisa mengubah,
+pengguna yang Anda tambahkan hanya bisa membaca. **Jangan** klik _Share_ pada list-list ini dan jangan membuat izin
+khusus. `CAMP_Pemenuhan` berisi nama karyawan; perlakukan sama seperti `CAMP_Vokasi` (lihat H.4).
+
+### L.4 Memasang layar
+
+1. Di Power Apps Studio, panel **Data** > **+ Add data** > **SharePoint** > site CAMP, centang **CAMP_Area**,
+   **CAMP_Pemenuhan**, **CAMP_Rencana**, **CAMP_RencanaBaris**, lalu **Connect**. Refresh juga **CAMP_Rekap**.
+2. Ganti layar Dashboard dengan `screens/Dashboard.pa.yaml`: hapus **scrDashboard** lama, lalu paste seperti G.5.
+3. Buka `screens/Monitoring.pa.yaml`, salin seluruh isinya, lalu di Tree view klik **…** pada **scrDashboard** dan
+   pilih **Paste**. Layar **scrMonitoring** muncul. File ini besar; tunggu sampai paste selesai.
+4. Pastikan **scrDashboard** tetap paling atas di Tree view.
+5. Tekan **F5**, buka tab **Monitoring**. Card yang list-nya masih kosong menampilkan pesan "Belum ada data".
+
+### L.5 Cara kerja simulasi
+
+- **Demand** per bulan: PKWT Terminate yang belum terisi, plus PKWT yang belum direview × persentase terminate
+  bulan itu; Vokasi dan Permanen yang belum terisi atau belum ditentukan; kebutuhan Project dan Takt Time yang
+  belum terisi. Demand bulan lalu yang belum terisi ikut dihitung di bulan pertama.
+- **Supply**: release Kaizen A/F, Kaizen B/C, Project, dan Takt Time sesuai TglRelease (bisa dimatikan satu per satu),
+  plus angka **MP excess di Supply Pool** yang Anda isi sendiri.
+- Pencocokan: demand paling awal diisi lebih dulu dari supply yang paling lama tersedia. Vokasi hanya boleh mengisi
+  demand Vokasi. Shop, Plant, Labor type, dan Posisi bisa diatur **Sama** atau **Boleh beda**. Jika Plant boleh beda,
+  **Cross area** menentukan jangkauannya: _Tidak_ (dalam grup `CAMP_Area`), _Partial_ (dalam kota yang sama), atau
+  _All Area_. **Leader: Exclude** berarti supply berposisi DpH, SH, GL, atau TL tidak dipakai.
+- **Hasil per skenario** dihitung saat panelnya dibuka; klik satu baris untuk memakai aturannya.
 
 ---
 
@@ -576,7 +706,8 @@ powerapps/
 ├─ README.md                      panduan ini
 ├─ preview-dashboard.png          perkiraan tampilan Dashboard
 ├─ office-scripts/ZparRekap.ts    Office Script: ZPAR (.xlsx) -> rekap per Dept × Status
-└─ screens/Dashboard.pa.yaml      layar Dashboard (paste ke canvas app)
+├─ screens/Dashboard.pa.yaml      layar Dashboard (paste ke canvas app)
+└─ screens/Monitoring.pa.yaml     layar Monitoring (paste ke canvas app, lihat bagian L)
 ```
 
 Perkiraan tampilannya: simulasi dari YAML yang sama dengan angka contoh, bukan screenshot Power Apps.
