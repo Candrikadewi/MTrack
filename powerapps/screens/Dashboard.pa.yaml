@@ -7,42 +7,79 @@ Screens:
         Set(gPeriode, Coalesce(
             First(Sort(CAMP_Rekap, Periode, SortOrder.Descending)).Periode,
             First(Sort(Filter(CAMP_Periode, Aktif = true), Periode, SortOrder.Descending)).Periode));
+        Set(gPD, If(IsBlank(gPeriode), Date(Year(Today()), Month(Today()), 1), Date(Value(Left(gPeriode, 4)), Value(Right(gPeriode, 2)), 1)));
+        Set(gPrev, Text(DateAdd(gPD, -1, TimeUnit.Months), "yyyy-mm"));
+        Set(gFY, If(Month(gPD) >= 4, Year(gPD), Year(gPD) - 1));
         ClearCollect(colRekap, Filter(CAMP_Rekap, Periode = gPeriode));
         ClearCollect(colVokasi, Filter(CAMP_Vokasi, TglEnded >= Today()));
         ClearCollect(colVokasiAll, CAMP_Vokasi);
-        Set(gFY, If(Month(Today()) >= 4, Year(Today()), Year(Today()) - 1));
         Clear(colRekapFY);
-        ForAll(Sequence(12, 0) As i,
+        ForAll(Sequence(13, -1) As i,
             With({p: Text(DateAdd(Date(gFY, 4, 1), i.Value, TimeUnit.Months), "yyyy-mm")},
                 Collect(colRekapFY, Filter(CAMP_Rekap, Periode = p))));
+        Set(gHasPrev, CountRows(Filter(colRekapFY, Periode = gPrev)) > 0);
         Set(gVokBulan, Text(Today(), "yyyy-mm"));
-        ClearCollect(colPosisi, Ungroup(ForAll(colRekap As r,
-            {Baris: ForAll(Table(ParseJSON(Coalesce(r.PosisiJson, "[]"))) As j,
-                {Directorate: r.Directorate, Division: r.Division, Dept: r.Dept, k: Text(j.Value.k), n: Value(j.Value.n)})}), Baris));
+        ClearCollect(colFY, ForAll(colRekapFY As r, {Periode: r.Periode, Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Kelompok: r.Kelompok, Total: r.Total}));
+        ClearCollect(colDet, Ungroup(ForAll(colRekap As r,
+            {Baris: ForAll(Table(ParseJSON(Coalesce(r.DetailJson, "[]"))) As j,
+                {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Kel: r.Kelompok,
+                 Lab: Text(j.Value.l), Pos: Text(j.Value.p), L: Value(j.Value.L), P: Value(j.Value.P)})}), Baris));
+        ClearCollect(colMove, Ungroup(ForAll(colRekap As r,
+            {Baris: ForAll(Table(ParseJSON(Coalesce(r.MoveJson, "[]"))) As j,
+                {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, T: Text(j.Value.t), Noreg: Text(j.Value.r), Nama: Text(j.Value.n),
+                 Lab: Text(j.Value.l), Pos: Text(j.Value.p), A: Text(j.Value.a), B: Text(j.Value.b), C: Text(j.Value.c),
+                 Tgl: Text(j.Value.d), G: Text(j.Value.g)})}), Baris));
         ClearCollect(colLabor, Ungroup(ForAll(colRekapFY As r,
             {Baris: ForAll(Table(ParseJSON(Coalesce(r.LaborJson, "[]"))) As j,
-                {Periode: r.Periode, Directorate: r.Directorate, Division: r.Division, Dept: r.Dept, k: Text(j.Value.k), n: Value(j.Value.n)})}), Baris));
+                {Periode: r.Periode, Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, k: Text(j.Value.k), n: Value(j.Value.n)})}), Baris));
         ClearCollect(colUmur, Ungroup(ForAll(colRekap As r,
             {Baris: ForAll(Table(ParseJSON(Coalesce(r.UmurJson, "[]"))) As j,
-                {Directorate: r.Directorate, Division: r.Division, Dept: r.Dept,
+                {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak,
                  i: Value(j.Value.i), c: Text(j.Value.c), d: DateValue(Text(j.Value.d)),
                  b1: Value(j.Value.b1), b2: Value(j.Value.b2), b3: Value(j.Value.b3),
                  b4: Value(j.Value.b4), b5: Value(j.Value.b5), b6: Value(j.Value.b6), p: Value(j.Value.p)})}), Baris));
         ClearCollect(colPensiun, Ungroup(ForAll(colRekap As r,
             {Baris: ForAll(Table(ParseJSON(Coalesce(r.PensiunJson, "[]"))) As j,
-                {Directorate: r.Directorate, Division: r.Division, Dept: r.Dept,
-                 Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Tgl: DateValue(Text(j.Value.t))})}), Baris));
+                {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Tgl: DateValue(Text(j.Value.t))})}), Baris));
         Set(gUmurI, 0);
+        Set(gSumOpen, true);
+        Set(gMvSel, "in");
+        Set(gMvLast, "in");
         If(IsBlank(gSection), Set(gSection, "demography"));
-        ClearCollect(colF, colRekap);
-        ClearCollect(colVF, colVokasi);
-        ClearCollect(colVAF, colVokasiAll);
+        ClearCollect(colArea, {Value: "(Semua)"});
+        Collect(colArea, ForAll(Sort(GroupBy(colRekap, PersArea, grp), PersArea), {Value: PersArea}));
         ClearCollect(colDir, {Value: "(Semua)"});
         Collect(colDir, ForAll(Sort(GroupBy(colRekap, Directorate, grp), Directorate), {Value: Directorate}));
         ClearCollect(colDiv, {Value: "(Semua)"});
         Collect(colDiv, ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}));
         ClearCollect(colDept, {Value: "(Semua)"});
-        Collect(colDept, ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}))
+        Collect(colDept, ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}));
+        ClearCollect(colSt, {Value: "(Semua)"});
+        Collect(colSt, ForAll(Sort(GroupBy(Filter(colRekap, Total > 0), StatusKontrak, grp), StatusKontrak), {Value: StatusKontrak}));
+        ClearCollect(colLab, {Value: "(Semua)"});
+        Collect(colLab, Filter(ForAll(["A", "F", "T", "D", "E1", "E2", "B1", "B2", "B3", "B4", "C1", "C2"] As x, {Value: x.Value}), Value in colDet.Lab));
+        ClearCollect(colPos, {Value: "(Semua)"});
+        Collect(colPos, Filter(ForAll(["DpH", "Master", "SO", "SH", "Staff", "GL", "TL", "GX", "TX", "TM"] As x, {Value: x.Value}), Value in colDet.Pos));
+        With({fA: ddArea.Selected.Value, fR: ddDir.Selected.Value, fV: ddDiv.Selected.Value, fD: ddDept.Selected.Value,
+               fS: ddStatus.Selected.Value, fL: ddLabor.Selected.Value, fQ: ddPosisi.Selected.Value},
+            ClearCollect(colDetF, Filter(colDet, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+            ClearCollect(colMoveF, Filter(colMove, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+            ClearCollect(colLaborF, Filter(colLabor, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || k = fL)));
+            ClearCollect(colFYF, Filter(colFY, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+            ClearCollect(colUmurF, Filter(colUmur, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+            ClearCollect(colPensiunF, Filter(colPensiun, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+            Set(gVokOn, fA = "(Semua)" && fS = "(Semua)" && fL = "(Semua)" && fQ = "(Semua)");
+            ClearCollect(colVF, Filter(colVokasi, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)));
+            ClearCollect(colVAF, Filter(colVokasiAll, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)))
+        )
     Children:
       - conSidebar:
           Control: GroupContainer
@@ -295,7 +332,7 @@ Screens:
             Y: =42
             Width: =800
             Height: =22
-            Text: ="Ringkasan kondisi manpower, read-only, mengagregasi semua modul."
+            Text: =If(IsBlank(gPeriode), "Belum ada ZPAR", "Data ZPAR periode " & gPeriode & If(gHasPrev, " · dibandingkan dengan " & gPrev, ""))
             Size: =9
             Color: =RGBA(100, 116, 139, 1)
       - conFilter:
@@ -305,10 +342,11 @@ Screens:
             X: =244
             Y: =72
             Width: =Parent.Width - 264
-            Height: =52
+            Height: =132
             Fill: =RGBA(255, 255, 255, 1)
             BorderColor: =RGBA(226, 232, 240, 1)
             BorderThickness: =1
+            DropShadow: =DropShadow.None
             RadiusTopLeft: =16
             RadiusTopRight: =16
             RadiusBottomLeft: =16
@@ -318,19 +356,75 @@ Screens:
                 Control: Label
                 Properties:
                   X: =14
-                  Y: =11
-                  Width: =70
-                  Height: =30
+                  Y: =6
+                  Width: =120
+                  Height: =24
                   Text: ="Filter"
-                  Size: =9
-                  FontWeight: =FontWeight.Semibold
+                  Size: =10
+                  Color: =RGBA(15, 23, 42, 1)
+                  FontWeight: =FontWeight.Bold
+            - lblFArea:
+                Control: Label
+                Properties:
+                  X: =14 + 0 * ((Parent.Width - 64) / 4 + 12)
+                  Y: =32
+                  Width: =(Parent.Width - 64) / 4
+                  Height: =18
+                  Text: ="Pers Area (Plant)"
+                  Size: =8
                   Color: =RGBA(71, 85, 105, 1)
+                  FontWeight: =FontWeight.Semibold
+            - ddArea:
+                Control: Classic/DropDown
+                Properties:
+                  X: =14 + 0 * ((Parent.Width - 64) / 4 + 12)
+                  Y: =52
+                  Width: =(Parent.Width - 64) / 4
+                  Height: =32
+                  Size: =9
+                  Items: =colArea
+                  Default: ="(Semua)"
+                  BorderColor: =RGBA(203, 213, 225, 1)
+                  ChevronBackground: =RGBA(255, 255, 255, 1)
+                  ChevronFill: =RGBA(100, 116, 139, 1)
+                  OnChange: |-
+                    =With({fA: ddArea.Selected.Value, fR: ddDir.Selected.Value, fV: ddDiv.Selected.Value, fD: ddDept.Selected.Value,
+                           fS: ddStatus.Selected.Value, fL: ddLabor.Selected.Value, fQ: ddPosisi.Selected.Value},
+                        ClearCollect(colDetF, Filter(colDet, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colMoveF, Filter(colMove, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colLaborF, Filter(colLabor, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || k = fL)));
+                        ClearCollect(colFYF, Filter(colFY, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colUmurF, Filter(colUmur, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colPensiunF, Filter(colPensiun, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        Set(gVokOn, fA = "(Semua)" && fS = "(Semua)" && fL = "(Semua)" && fQ = "(Semua)");
+                        ClearCollect(colVF, Filter(colVokasi, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)));
+                        ClearCollect(colVAF, Filter(colVokasiAll, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)))
+                    )
+            - lblFDir:
+                Control: Label
+                Properties:
+                  X: =14 + 1 * ((Parent.Width - 64) / 4 + 12)
+                  Y: =32
+                  Width: =(Parent.Width - 64) / 4
+                  Height: =18
+                  Text: ="Directorate"
+                  Size: =8
+                  Color: =RGBA(71, 85, 105, 1)
+                  FontWeight: =FontWeight.Semibold
             - ddDir:
                 Control: Classic/DropDown
                 Properties:
-                  X: =80
-                  Y: =10
-                  Width: =(Parent.Width - 200) / 3
+                  X: =14 + 1 * ((Parent.Width - 64) / 4 + 12)
+                  Y: =52
+                  Width: =(Parent.Width - 64) / 4
                   Height: =32
                   Size: =9
                   Items: =colDir
@@ -345,15 +439,43 @@ Screens:
                     ClearCollect(colDept, {Value: "(Semua)"});
                     Collect(colDept, ForAll(Sort(GroupBy(Filter(colRekap, (ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value) && (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)), Dept, grp), Dept), {Value: Dept}));
                     Reset(ddDept);
-                    ClearCollect(colF, Filter(colRekap, ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value));
-                    ClearCollect(colVF, Filter(colVokasi, ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorate = ddDir.Selected.Value).Division));
-                    ClearCollect(colVAF, Filter(colVokasiAll, ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorate = ddDir.Selected.Value).Division))
+                    With({fA: ddArea.Selected.Value, fR: ddDir.Selected.Value, fV: "(Semua)", fD: "(Semua)",
+                           fS: ddStatus.Selected.Value, fL: ddLabor.Selected.Value, fQ: ddPosisi.Selected.Value},
+                        ClearCollect(colDetF, Filter(colDet, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colMoveF, Filter(colMove, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colLaborF, Filter(colLabor, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || k = fL)));
+                        ClearCollect(colFYF, Filter(colFY, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colUmurF, Filter(colUmur, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colPensiunF, Filter(colPensiun, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        Set(gVokOn, fA = "(Semua)" && fS = "(Semua)" && fL = "(Semua)" && fQ = "(Semua)");
+                        ClearCollect(colVF, Filter(colVokasi, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)));
+                        ClearCollect(colVAF, Filter(colVokasiAll, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)))
+                    )
+            - lblFDiv:
+                Control: Label
+                Properties:
+                  X: =14 + 2 * ((Parent.Width - 64) / 4 + 12)
+                  Y: =32
+                  Width: =(Parent.Width - 64) / 4
+                  Height: =18
+                  Text: ="Division"
+                  Size: =8
+                  Color: =RGBA(71, 85, 105, 1)
+                  FontWeight: =FontWeight.Semibold
             - ddDiv:
                 Control: Classic/DropDown
                 Properties:
-                  X: =88 + (Parent.Width - 200) / 3
-                  Y: =10
-                  Width: =(Parent.Width - 200) / 3
+                  X: =14 + 2 * ((Parent.Width - 64) / 4 + 12)
+                  Y: =52
+                  Width: =(Parent.Width - 64) / 4
                   Height: =32
                   Size: =9
                   Items: =colDiv
@@ -365,21 +487,43 @@ Screens:
                     =ClearCollect(colDept, {Value: "(Semua)"});
                     Collect(colDept, ForAll(Sort(GroupBy(Filter(colRekap, (ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value) && (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)), Dept, grp), Dept), {Value: Dept}));
                     Reset(ddDept);
-                    ClearCollect(colF, Filter(colRekap,
-                        (ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value) &&
-                        (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)));
-                    ClearCollect(colVF, Filter(colVokasi,
-                        If(ddDiv.Selected.Value <> "(Semua)", Division = ddDiv.Selected.Value,
-                           ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorate = ddDir.Selected.Value).Division)));
-                    ClearCollect(colVAF, Filter(colVokasiAll,
-                        If(ddDiv.Selected.Value <> "(Semua)", Division = ddDiv.Selected.Value,
-                           ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorate = ddDir.Selected.Value).Division)))
+                    With({fA: ddArea.Selected.Value, fR: ddDir.Selected.Value, fV: ddDiv.Selected.Value, fD: "(Semua)",
+                           fS: ddStatus.Selected.Value, fL: ddLabor.Selected.Value, fQ: ddPosisi.Selected.Value},
+                        ClearCollect(colDetF, Filter(colDet, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colMoveF, Filter(colMove, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colLaborF, Filter(colLabor, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || k = fL)));
+                        ClearCollect(colFYF, Filter(colFY, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colUmurF, Filter(colUmur, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colPensiunF, Filter(colPensiun, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        Set(gVokOn, fA = "(Semua)" && fS = "(Semua)" && fL = "(Semua)" && fQ = "(Semua)");
+                        ClearCollect(colVF, Filter(colVokasi, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)));
+                        ClearCollect(colVAF, Filter(colVokasiAll, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)))
+                    )
+            - lblFDept:
+                Control: Label
+                Properties:
+                  X: =14 + 3 * ((Parent.Width - 64) / 4 + 12)
+                  Y: =32
+                  Width: =(Parent.Width - 64) / 4
+                  Height: =18
+                  Text: ="Department"
+                  Size: =8
+                  Color: =RGBA(71, 85, 105, 1)
+                  FontWeight: =FontWeight.Semibold
             - ddDept:
                 Control: Classic/DropDown
                 Properties:
-                  X: =96 + 2 * (Parent.Width - 200) / 3
-                  Y: =10
-                  Width: =(Parent.Width - 200) / 3
+                  X: =14 + 3 * ((Parent.Width - 64) / 4 + 12)
+                  Y: =52
+                  Width: =(Parent.Width - 64) / 4
                   Height: =32
                   Size: =9
                   Items: =colDept
@@ -388,45 +532,218 @@ Screens:
                   ChevronBackground: =RGBA(255, 255, 255, 1)
                   ChevronFill: =RGBA(100, 116, 139, 1)
                   OnChange: |-
-                    =ClearCollect(colF, Filter(colRekap,
-                        (ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value) &&
-                        (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value) &&
-                        (ddDept.Selected.Value = "(Semua)" || Dept = ddDept.Selected.Value)));
-                    ClearCollect(colVF, Filter(colVokasi,
-                        If(ddDept.Selected.Value <> "(Semua)", Dept = ddDept.Selected.Value,
-                           ddDiv.Selected.Value <> "(Semua)", Division = ddDiv.Selected.Value,
-                           ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorate = ddDir.Selected.Value).Division)));
-                    ClearCollect(colVAF, Filter(colVokasiAll,
-                        If(ddDept.Selected.Value <> "(Semua)", Dept = ddDept.Selected.Value,
-                           ddDiv.Selected.Value <> "(Semua)", Division = ddDiv.Selected.Value,
-                           ddDir.Selected.Value = "(Semua)" || Division in Filter(colRekap, Directorate = ddDir.Selected.Value).Division)))
-            - icoReset:
-                Control: Classic/Icon
+                    =With({fA: ddArea.Selected.Value, fR: ddDir.Selected.Value, fV: ddDiv.Selected.Value, fD: ddDept.Selected.Value,
+                           fS: ddStatus.Selected.Value, fL: ddLabor.Selected.Value, fQ: ddPosisi.Selected.Value},
+                        ClearCollect(colDetF, Filter(colDet, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colMoveF, Filter(colMove, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colLaborF, Filter(colLabor, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || k = fL)));
+                        ClearCollect(colFYF, Filter(colFY, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colUmurF, Filter(colUmur, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colPensiunF, Filter(colPensiun, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        Set(gVokOn, fA = "(Semua)" && fS = "(Semua)" && fL = "(Semua)" && fQ = "(Semua)");
+                        ClearCollect(colVF, Filter(colVokasi, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)));
+                        ClearCollect(colVAF, Filter(colVokasiAll, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)))
+                    )
+            - lblFLabor:
+                Control: Label
                 Properties:
-                  X: =Parent.Width - 44
-                  Y: =12
-                  Width: =28
+                  X: =14 + 0 * ((Parent.Width - 64) / 4 + 12)
+                  Y: =88
+                  Width: =(Parent.Width - 64) / 4
+                  Height: =18
+                  Text: ="Labor Type"
+                  Size: =8
+                  Color: =RGBA(71, 85, 105, 1)
+                  FontWeight: =FontWeight.Semibold
+            - ddLabor:
+                Control: Classic/DropDown
+                Properties:
+                  X: =14 + 0 * ((Parent.Width - 64) / 4 + 12)
+                  Y: =108
+                  Width: =(Parent.Width - 64) / 4
+                  Height: =32
+                  Size: =9
+                  Items: =colLab
+                  Default: ="(Semua)"
+                  BorderColor: =RGBA(203, 213, 225, 1)
+                  ChevronBackground: =RGBA(255, 255, 255, 1)
+                  ChevronFill: =RGBA(100, 116, 139, 1)
+                  OnChange: |-
+                    =With({fA: ddArea.Selected.Value, fR: ddDir.Selected.Value, fV: ddDiv.Selected.Value, fD: ddDept.Selected.Value,
+                           fS: ddStatus.Selected.Value, fL: ddLabor.Selected.Value, fQ: ddPosisi.Selected.Value},
+                        ClearCollect(colDetF, Filter(colDet, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colMoveF, Filter(colMove, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colLaborF, Filter(colLabor, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || k = fL)));
+                        ClearCollect(colFYF, Filter(colFY, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colUmurF, Filter(colUmur, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colPensiunF, Filter(colPensiun, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        Set(gVokOn, fA = "(Semua)" && fS = "(Semua)" && fL = "(Semua)" && fQ = "(Semua)");
+                        ClearCollect(colVF, Filter(colVokasi, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)));
+                        ClearCollect(colVAF, Filter(colVokasiAll, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)))
+                    )
+            - lblFStatus:
+                Control: Label
+                Properties:
+                  X: =14 + 1 * ((Parent.Width - 64) / 4 + 12)
+                  Y: =88
+                  Width: =(Parent.Width - 64) / 4
+                  Height: =18
+                  Text: ="Status"
+                  Size: =8
+                  Color: =RGBA(71, 85, 105, 1)
+                  FontWeight: =FontWeight.Semibold
+            - ddStatus:
+                Control: Classic/DropDown
+                Properties:
+                  X: =14 + 1 * ((Parent.Width - 64) / 4 + 12)
+                  Y: =108
+                  Width: =(Parent.Width - 64) / 4
+                  Height: =32
+                  Size: =9
+                  Items: =colSt
+                  Default: ="(Semua)"
+                  BorderColor: =RGBA(203, 213, 225, 1)
+                  ChevronBackground: =RGBA(255, 255, 255, 1)
+                  ChevronFill: =RGBA(100, 116, 139, 1)
+                  OnChange: |-
+                    =With({fA: ddArea.Selected.Value, fR: ddDir.Selected.Value, fV: ddDiv.Selected.Value, fD: ddDept.Selected.Value,
+                           fS: ddStatus.Selected.Value, fL: ddLabor.Selected.Value, fQ: ddPosisi.Selected.Value},
+                        ClearCollect(colDetF, Filter(colDet, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colMoveF, Filter(colMove, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colLaborF, Filter(colLabor, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || k = fL)));
+                        ClearCollect(colFYF, Filter(colFY, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colUmurF, Filter(colUmur, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colPensiunF, Filter(colPensiun, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        Set(gVokOn, fA = "(Semua)" && fS = "(Semua)" && fL = "(Semua)" && fQ = "(Semua)");
+                        ClearCollect(colVF, Filter(colVokasi, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)));
+                        ClearCollect(colVAF, Filter(colVokasiAll, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)))
+                    )
+            - lblFPosisi:
+                Control: Label
+                Properties:
+                  X: =14 + 2 * ((Parent.Width - 64) / 4 + 12)
+                  Y: =88
+                  Width: =(Parent.Width - 64) / 4
+                  Height: =18
+                  Text: ="Posisi (Struktural)"
+                  Size: =8
+                  Color: =RGBA(71, 85, 105, 1)
+                  FontWeight: =FontWeight.Semibold
+            - ddPosisi:
+                Control: Classic/DropDown
+                Properties:
+                  X: =14 + 2 * ((Parent.Width - 64) / 4 + 12)
+                  Y: =108
+                  Width: =(Parent.Width - 64) / 4
+                  Height: =32
+                  Size: =9
+                  Items: =colPos
+                  Default: ="(Semua)"
+                  BorderColor: =RGBA(203, 213, 225, 1)
+                  ChevronBackground: =RGBA(255, 255, 255, 1)
+                  ChevronFill: =RGBA(100, 116, 139, 1)
+                  OnChange: |-
+                    =With({fA: ddArea.Selected.Value, fR: ddDir.Selected.Value, fV: ddDiv.Selected.Value, fD: ddDept.Selected.Value,
+                           fS: ddStatus.Selected.Value, fL: ddLabor.Selected.Value, fQ: ddPosisi.Selected.Value},
+                        ClearCollect(colDetF, Filter(colDet, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colMoveF, Filter(colMove, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colLaborF, Filter(colLabor, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || k = fL)));
+                        ClearCollect(colFYF, Filter(colFY, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colUmurF, Filter(colUmur, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colPensiunF, Filter(colPensiun, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        Set(gVokOn, fA = "(Semua)" && fS = "(Semua)" && fL = "(Semua)" && fQ = "(Semua)");
+                        ClearCollect(colVF, Filter(colVokasi, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)));
+                        ClearCollect(colVAF, Filter(colVokasiAll, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)))
+                    )
+            - btnReset:
+                Control: Classic/Button
+                Properties:
+                  X: =Parent.Width - 124
+                  Y: =6
+                  Width: =110
                   Height: =28
-                  Icon: =Icon.Reset
-                  Color: =RGBA(37, 99, 235, 1)
-                  Tooltip: ="Reset filter"
+                  Text: ="Reset filter"
+                  Size: =9
+                  Fill: =RGBA(255, 255, 255, 1)
+                  Color: =RGBA(31, 95, 184, 1)
+                  HoverFill: =RGBA(241, 245, 249, 1)
+                  HoverColor: =RGBA(23, 74, 143, 1)
+                  BorderColor: =RGBA(203, 213, 225, 1)
+                  BorderThickness: =1
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
                   OnSelect: |-
-                    =Reset(ddDir);
+                    =Reset(ddArea);
+                    Reset(ddDir);
                     ClearCollect(colDiv, {Value: "(Semua)"});
                     Collect(colDiv, ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}));
                     Reset(ddDiv);
                     ClearCollect(colDept, {Value: "(Semua)"});
                     Collect(colDept, ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}));
                     Reset(ddDept);
-                    ClearCollect(colF, colRekap);
-                    ClearCollect(colVF, colVokasi);
-                    ClearCollect(colVAF, colVokasiAll)
+                    Reset(ddLabor);
+                    Reset(ddStatus);
+                    Reset(ddPosisi);
+                    With({fA: "(Semua)", fR: "(Semua)", fV: "(Semua)", fD: "(Semua)",
+                           fS: "(Semua)", fL: "(Semua)", fQ: "(Semua)"},
+                        ClearCollect(colDetF, Filter(colDet, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colMoveF, Filter(colMove, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
+                        ClearCollect(colLaborF, Filter(colLabor, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || k = fL)));
+                        ClearCollect(colFYF, Filter(colFY, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colUmurF, Filter(colUmur, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        ClearCollect(colPensiunF, Filter(colPensiun, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
+                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
+                        Set(gVokOn, fA = "(Semua)" && fS = "(Semua)" && fL = "(Semua)" && fQ = "(Semua)");
+                        ClearCollect(colVF, Filter(colVokasi, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)));
+                        ClearCollect(colVAF, Filter(colVokasiAll, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
+                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)))
+                    )
       - conTabs:
           Control: GroupContainer
           Variant: ManualLayout
           Properties:
             X: =244
-            Y: =136
+            Y: =216
             Width: =Parent.Width - 264
             Height: =44
             Fill: =RGBA(255, 255, 255, 1)
@@ -484,9 +801,9 @@ Screens:
             BorderThickness: =0
             DropShadow: =DropShadow.None
             X: =236
-            Y: =192
+            Y: =268
             Width: =Parent.Width - 248
-            Height: =Parent.Height - 192 - 8
+            Height: =Parent.Height - 268 - 8
             Visible: =gSection = "demography"
             LayoutDirection: =LayoutDirection.Vertical
             LayoutGap: =16
@@ -497,13 +814,121 @@ Screens:
             PaddingRight: =12
             Fill: =RGBA(0, 0, 0, 0)
           Children:
+            - conSummary:
+                Control: GroupContainer
+                Variant: ManualLayout
+                Properties:
+                  Height: =If(gSumOpen, 236, 60)
+                  FillPortions: =0
+                  LayoutMinHeight: =If(gSumOpen, 236, 60)
+                  AlignInContainer: =AlignInContainer.Stretch
+                  Fill: =RGBA(255, 255, 255, 1)
+                  BorderColor: =RGBA(226, 232, 240, 1)
+                  BorderThickness: =1
+                  RadiusTopLeft: =16
+                  RadiusTopRight: =16
+                  RadiusBottomLeft: =16
+                  RadiusBottomRight: =16
+                Children:
+                  - lblSumTitle:
+                      Control: Label
+                      Properties:
+                        X: =20
+                        Y: =16
+                        Width: =Parent.Width - 320
+                        Height: =28
+                        Text: ="Executive Summary · " & Text(gPD, "mmmm yyyy")
+                        Size: =11
+                        Color: =RGBA(15, 23, 42, 1)
+                        FontWeight: =FontWeight.Bold
+                  - btnSumCopy:
+                      Control: Classic/Button
+                      Properties:
+                        X: =Parent.Width - 268
+                        Y: =14
+                        Width: =120
+                        Height: =32
+                        Text: ="Salin teks"
+                        Size: =9
+                        Fill: =RGBA(255, 255, 255, 1)
+                        Color: =RGBA(31, 95, 184, 1)
+                        HoverFill: =RGBA(241, 245, 249, 1)
+                        HoverColor: =RGBA(23, 74, 143, 1)
+                        BorderColor: =RGBA(203, 213, 225, 1)
+                        BorderThickness: =1
+                        RadiusTopLeft: =8
+                        RadiusTopRight: =8
+                        RadiusBottomLeft: =8
+                        RadiusBottomRight: =8
+                        OnSelect: |-
+                          =Copy(lblSumText.Text);
+                          Notify("Executive Summary disalin.", NotificationType.Success)
+                        Visible: =gSumOpen
+                  - btnSumToggle:
+                      Control: Classic/Button
+                      Properties:
+                        X: =Parent.Width - 140
+                        Y: =14
+                        Width: =120
+                        Height: =32
+                        Text: =If(gSumOpen, "Tutup ▲", "Buka ▼")
+                        Size: =9
+                        Fill: =RGBA(255, 255, 255, 1)
+                        Color: =RGBA(51, 65, 85, 1)
+                        HoverFill: =RGBA(241, 245, 249, 1)
+                        HoverColor: =RGBA(23, 74, 143, 1)
+                        BorderColor: =RGBA(203, 213, 225, 1)
+                        BorderThickness: =1
+                        RadiusTopLeft: =8
+                        RadiusTopRight: =8
+                        RadiusBottomLeft: =8
+                        RadiusBottomRight: =8
+                        OnSelect: =Set(gSumOpen, !gSumOpen)
+                  - lblSumText:
+                      Control: Label
+                      Properties:
+                        X: =20
+                        Y: =56
+                        Width: =Parent.Width - 40
+                        Height: =168
+                        Text: |-
+                          =With({t: Sum(colDetF, L + P), pk: Sum(Filter(colDetF, Kel = "Permanen"), L + P), kk: Sum(Filter(colDetF, Kel = "Kontrak"), L + P),
+                                 prevT: Sum(Filter(colLaborF, Periode = gPrev), n),
+                                 mIn: Filter(colMoveF, T = "in"), mOut: Filter(colMoveF, T = "out"),
+                                 sp: Filter(colDetF, Pos in ["GL", "TL", "TM"]),
+                                 last: LookUp(colUmurF, i = 6)},
+                          With({topIn: First(Sort(AddColumns(GroupBy(mIn, G, grp), Jml, CountRows(grp)), Jml, SortOrder.Descending)),
+                                 topOut: First(Sort(AddColumns(GroupBy(mOut, G, grp), Jml, CountRows(grp)), Jml, SortOrder.Descending)),
+                                 gl: Sum(Filter(sp, Pos = "GL"), L + P), tl: Sum(Filter(sp, Pos = "TL"), L + P), tm: Sum(Filter(sp, Pos = "TM"), L + P),
+                                 kurang: CountRows(Filter(AddColumns(GroupBy(Filter(colDetF, Pos in ["GL", "TL"]), Dept, grp),
+                                     G1, Sum(Filter(grp, Pos = "GL"), L + P), T1, Sum(Filter(grp, Pos = "TL"), L + P)), G1 > 0 && T1 / G1 < 2.55)),
+                                 lab: First(Sort(ForAll(["A", "F", "T", "D", "E1", "E2", "B1", "B2", "B3", "B4", "C1", "C2"] As x,
+                                     {k: x.Value, dlt: Sum(Filter(colLaborF, Periode = gPeriode && k = x.Value), n) - Sum(Filter(colLaborF, Periode = gPrev && k = x.Value), n)}),
+                                     Abs(dlt), SortOrder.Descending)),
+                                 pens: Sum(Filter(colUmurF, i = 6), p)},
+                              "• Total MP " & Text(t, "#,##0") & " (Permanen " & Text(If(t = 0, 0, pk / t * 100), "0.0") & "% · Kontrak " & Text(If(t = 0, 0, kk / t * 100), "0.0") & "%)" &
+                                  If(gHasPrev, ", " & If(t - prevT >= 0, "naik ", "turun ") & Text(Abs(t - prevT), "#,##0") & " dibanding " & Text(DateAdd(gPD, -1, TimeUnit.Months), "mmmm yyyy"), "") & "." & Char(10) &
+                              "• " & CountRows(mIn) & " MP baru" & If(CountRows(mIn) > 0, ", terbanyak di " & topIn.G & " (" & topIn.Jml & ")", "") &
+                                  ". Out " & CountRows(mOut) & If(CountRows(mOut) > 0, ", terbanyak karena " & topOut.G & " (" & topOut.Jml & ")", "") & "." & Char(10) &
+                              "• ICT/GST: " & CountRows(Filter(colMoveF, T = "dep")) & " berangkat, " & CountRows(Filter(colMoveF, T = "arr")) & " pulang, " &
+                                  CountRows(Filter(colMoveF, T = "ong")) & " masih on going." & Char(10) &
+                              "• Span of control GL : TL : TM = 1 : " & If(gl = 0, "–", Text(tl / gl, "0.0")) & " : " & If(tl = 0, "–", Text(tm / tl, "0.0")) &
+                                  " (standar 1 : 3 : 8)" & If(kurang > 0, "; " & kurang & " Dept kurang TL", "") & "." & Char(10) &
+                              "• Labor type dengan perubahan terbesar: " & If(gHasPrev && !IsBlank(lab.k) && lab.dlt <> 0, lab.k & " " & If(lab.dlt > 0, "naik ", "turun ") & Text(Abs(lab.dlt), "#,##0"), "–") & "." & Char(10) &
+                              "• " & Text(pens, "#,##0") & " Permanen diperkirakan pensiun sampai " & Coalesce(last.c, "akhir periode forecast") & "."
+                          ))
+                        Size: =10
+                        Color: =RGBA(30, 41, 59, 1)
+                        VerticalAlign: =VerticalAlign.Top
+                        Visible: =gSumOpen
+                        LineHeight: =1.5
             - conTotal:
                 Control: GroupContainer
                 Variant: ManualLayout
                 Properties:
-                  Height: =276
+                  Height: =280
                   FillPortions: =0
-                  LayoutMinHeight: =276
+                  LayoutMinHeight: =280
                   AlignInContainer: =AlignInContainer.Stretch
                   Fill: =RGBA(255, 255, 255, 1)
                   BorderColor: =RGBA(226, 232, 240, 1)
@@ -513,469 +938,299 @@ Screens:
                   RadiusBottomLeft: =16
                   RadiusBottomRight: =16
                 Children:
-                  - lblTotalTitle:
-                      Control: Label
-                      Properties:
-                        X: =20
-                        Y: =14
-                        Width: =Parent.Width - 40
-                        Height: =22
-                        Text: ="Total Manpower & Status"
-                        Size: =10
-                        Color: =RGBA(30, 41, 59, 1)
-                        FontWeight: =FontWeight.Semibold
-                  - lblTotalSub:
-                      Control: Label
-                      Properties:
-                        X: =20
-                        Y: =36
-                        Width: =Parent.Width - 40
-                        Height: =20
-                        Text: =If(IsBlank(gPeriode), "Belum ada ZPAR Active", "Data ZPAR periode " & gPeriode & " (Active)")
-                        Size: =8
-                        Color: =RGBA(100, 116, 139, 1)
-                  - recTotalBox:
+                  - conTotalBox:
                       Control: GroupContainer
+                      Variant: ManualLayout
                       Properties:
                         X: =20
-                        Y: =64
-                        Width: =Parent.Width - 40
-                        Height: =92
-                        Fill: =RGBA(239, 246, 255, 1)
-                        BorderColor: =RGBA(219, 234, 254, 1)
+                        Y: =20
+                        Width: =Parent.Width * 0.64 - 20
+                        Height: =240
+                        Fill: =RGBA(29, 78, 216, 1)
+                        BorderColor: =RGBA(29, 78, 216, 1)
                         BorderThickness: =1
+                        DropShadow: =DropShadow.None
                         RadiusTopLeft: =14
                         RadiusTopRight: =14
                         RadiusBottomLeft: =14
                         RadiusBottomRight: =14
-                      Variant: ManualLayout
-                  - icoTotal:
-                      Control: Classic/Icon
-                      Properties:
-                        X: =36
-                        Y: =92
-                        Width: =36
-                        Height: =36
-                        Icon: =Icon.People
-                        Color: =RGBA(255, 255, 255, 1)
-                        Fill: =RGBA(37, 99, 235, 1)
-                        PaddingTop: =8
-                        PaddingBottom: =8
-                        PaddingLeft: =8
-                        PaddingRight: =8
-                  - lblTotalCaption:
-                      Control: Label
-                      Properties:
-                        X: =84
-                        Y: =72
-                        Width: =200
-                        Height: =18
-                        Text: ="Total Manpower"
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                  - lblTotalValue:
-                      Control: Label
-                      Properties:
-                        X: =84
-                        Y: =88
-                        Width: =220
-                        Height: =40
-                        Text: =Text(Sum(colF, Total) + CountRows(colVF), "#,##0")
-                        Size: =22
-                        Color: =RGBA(37, 99, 235, 1)
-                        FontWeight: =FontWeight.Bold
-                  - lblTotalGender:
-                      Control: Label
-                      Properties:
-                        X: =84
-                        Y: =128
-                        Width: =220
-                        Height: =18
-                        Text: |-
-                          ="L: " & Text(Sum(colF, Laki) + CountRows(Filter(colVF, Gender <> "P")), "#,##0") & " · P: " & Text(Sum(colF, Perempuan) + CountRows(Filter(colVF, Gender = "P")), "#,##0")
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                  - recTotalSep:
-                      Control: Rectangle
-                      Properties:
-                        X: =320
-                        Y: =76
-                        Width: =1
-                        Height: =68
-                        Fill: =RGBA(191, 219, 254, 1)
-                  - lblPosisiTitle:
-                      Control: Label
-                      Properties:
-                        X: =340
-                        Y: =74
-                        Width: =Parent.Width - 380
-                        Height: =18
-                        Text: ="Breakdown Posisi (Struktural)"
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                        FontWeight: =FontWeight.Semibold
-                  - lblPosisiInfo:
-                      Control: Label
-                      Properties:
-                        X: =340
-                        Y: =94
-                        Width: =Parent.Width - 380
-                        Height: =64
-                        Text: |-
-                          =If(CountRows(colRekap) = 0, "Belum ada data rekap untuk periode " & gPeriode & ".",
-                            CountRows(Filter(colRekap, !IsBlank(PosisiJson) && PosisiJson <> "[]")) = 0,
-                              "Data periode " & gPeriode & " belum berisi Posisi/Umur/Labor. Pastikan kolom PosisiJson dkk ada di CAMP_Rekap, script ZparRekap terbaru tersimpan, lalu upload ulang ZPAR periode ini.",
-                            "Tidak ada data posisi struktural untuk filter ini.")
-                        Size: =8
-                        Color: =RGBA(100, 116, 139, 1)
-                        Visible: =CountRows(galPosisi.AllItems) = 0
-                  - galPosisi:
-                      Control: Gallery
-                      Variant: Vertical
-                      Properties:
-                        X: =340
-                        Y: =94
-                        Width: =Parent.Width - 380
-                        Height: =52
-                        Items: |-
-                          =With({f: Filter(colPosisi, (ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value) && (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value) && (ddDept.Selected.Value = "(Semua)" || Dept = ddDept.Selected.Value))},
-                              Filter(ForAll(["DpH", "Master", "SO", "SH", "Staff", "GL", "TL", "GX", "TX", "TM"] As g,
-                                  {Label: g.Value, Jumlah: Sum(Filter(f, k = g.Value), n)}), Jumlah > 0))
-                        TemplateSize: =24
-                        TemplatePadding: =0
-                        ShowScrollbar: =false
-                        WrapCount: =5
                       Children:
-                        - recPosDot:
-                            Control: Rectangle
-                            Properties:
-                              X: =0
-                              Y: =10
-                              Width: =5
-                              Height: =5
-                              Fill: =RGBA(37, 99, 235, 1)
-                        - lblPosLabel:
+                        - lblTotalCap:
                             Control: Label
                             Properties:
-                              X: =10
-                              Y: =0
-                              Width: =Parent.TemplateWidth * 0.55
+                              X: =18
+                              Y: =14
+                              Width: =200
+                              Height: =20
+                              Text: ="Total Manpower"
+                              Size: =9
+                              Color: =RGBA(219, 234, 254, 1)
+                        - lblTotalVal:
+                            Control: Label
+                            Properties:
+                              X: =18
+                              Y: =34
+                              Width: =260
+                              Height: =48
+                              Text: =Text(Sum(colDetF, L + P), "#,##0")
+                              Size: =28
+                              Color: =RGBA(255, 255, 255, 1)
+                              FontWeight: =FontWeight.Bold
+                        - lblTotalLP:
+                            Control: Label
+                            Properties:
+                              X: =Parent.Width - 300
+                              Y: =44
+                              Width: =282
                               Height: =24
-                              Text: =ThisItem.Label
+                              Text: ="Laki-laki " & Text(Sum(colDetF, L), "#,##0") & " · Perempuan " & Text(Sum(colDetF, P), "#,##0")
+                              Size: =9
+                              Color: =RGBA(239, 246, 255, 1)
+                              Align: =Align.Right
+                        - lblPosisiTitle:
+                            Control: Label
+                            Properties:
+                              X: =18
+                              Y: =90
+                              Width: =300
+                              Height: =20
+                              Text: ="Breakdown Posisi (Struktural)"
+                              Size: =8
+                              Color: =RGBA(219, 234, 254, 1)
+                              FontWeight: =FontWeight.Semibold
+                        - galPosisi:
+                            Control: Gallery
+                            Variant: Vertical
+                            Properties:
+                              TemplatePadding: =0
+                              ShowScrollbar: =false
+                              X: =14
+                              Y: =114
+                              Width: =Parent.Width - 28
+                              Height: =116
+                              WrapCount: =5
+                              TemplateSize: =56
+                              Items: |-
+                                =Filter(ForAll(["DpH", "Master", "SO", "SH", "Staff", "GL", "TL", "GX", "TX", "TM"] As g, {Label: g.Value, Jumlah: Sum(Filter(colDetF, Pos = g.Value), L + P)}), Jumlah > 0)
+                            Children:
+                              - conPosChip:
+                                  Control: GroupContainer
+                                  Variant: ManualLayout
+                                  Properties:
+                                    X: =4
+                                    Y: =4
+                                    Width: =Parent.TemplateWidth - 8
+                                    Height: =48
+                                    Fill: =RGBA(255, 255, 255, 0.14)
+                                    BorderColor: =RGBA(255, 255, 255, 0)
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    RadiusTopLeft: =8
+                                    RadiusTopRight: =8
+                                    RadiusBottomLeft: =8
+                                    RadiusBottomRight: =8
+                                  Children:
+                                    - lblPosLabel:
+                                        Control: Label
+                                        Properties:
+                                          X: =8
+                                          Y: =2
+                                          Width: =Parent.Width - 16
+                                          Height: =18
+                                          Text: =ThisItem.Label
+                                          Size: =8
+                                          Color: =RGBA(219, 234, 254, 1)
+                                    - lblPosJumlah:
+                                        Control: Label
+                                        Properties:
+                                          X: =8
+                                          Y: =20
+                                          Width: =Parent.Width - 16
+                                          Height: =24
+                                          Text: =Text(ThisItem.Jumlah, "#,##0")
+                                          Size: =12
+                                          Color: =RGBA(255, 255, 255, 1)
+                                          FontWeight: =FontWeight.Bold
+                  - conTileP:
+                      Control: GroupContainer
+                      Variant: ManualLayout
+                      Properties:
+                        X: =Parent.Width * 0.64 + 12
+                        Y: =20
+                        Width: =Parent.Width * 0.36 - 32
+                        Height: =72
+                        Fill: =RGBA(255, 255, 255, 1)
+                        BorderColor: =RGBA(226, 232, 240, 1)
+                        BorderThickness: =1
+                        DropShadow: =DropShadow.None
+                        RadiusTopLeft: =12
+                        RadiusTopRight: =12
+                        RadiusBottomLeft: =12
+                        RadiusBottomRight: =12
+                      Children:
+                        - conTilePCap:
+                            Control: Label
+                            Properties:
+                              X: =14
+                              Y: =8
+                              Width: =Parent.Width - 110
+                              Height: =18
+                              Text: ="Permanen"
                               Size: =8
                               Color: =RGBA(71, 85, 105, 1)
-                        - lblPosJumlah:
+                        - conTilePVal:
                             Control: Label
                             Properties:
-                              X: =Parent.TemplateWidth * 0.55
-                              Y: =0
-                              Width: =Parent.TemplateWidth * 0.45 - 14
-                              Height: =24
-                              Text: =Text(ThisItem.Jumlah, "#,##0")
+                              X: =14
+                              Y: =26
+                              Width: =Parent.Width - 110
+                              Height: =26
+                              Text: =Text(Sum(Filter(colDetF, Kel = "Permanen"), L + P), "#,##0")
+                              Size: =15
+                              Color: =RGBA(29, 78, 216, 1)
+                              FontWeight: =FontWeight.Bold
+                        - conTilePLP:
+                            Control: Label
+                            Properties:
+                              X: =14
+                              Y: =50
+                              Width: =Parent.Width - 110
+                              Height: =18
+                              Text: ="L " & Text(Sum(Filter(colDetF, Kel = "Permanen"), L), "#,##0") & " · P " & Text(Sum(Filter(colDetF, Kel = "Permanen"), P), "#,##0")
                               Size: =8
-                              Color: =RGBA(30, 41, 59, 1)
-                              FontWeight: =FontWeight.Semibold
+                              Color: =RGBA(71, 85, 105, 1)
+                        - conTilePPct:
+                            Control: Label
+                            Properties:
+                              X: =Parent.Width - 100
+                              Y: =18
+                              Width: =86
+                              Height: =36
+                              Text: =If((Sum(colDetF, L + P) + If(gVokOn, CountRows(colVF), 0)) = 0, "–", Text(Sum(Filter(colDetF, Kel = "Permanen"), L + P) / (Sum(colDetF, L + P) + If(gVokOn, CountRows(colVF), 0)) * 100, "0.0") & "%")
+                              Size: =15
+                              Color: =RGBA(29, 78, 216, 1)
+                              FontWeight: =FontWeight.Bold
                               Align: =Align.Right
-                  - conTilePermanen:
+                  - conTileK:
                       Control: GroupContainer
                       Variant: ManualLayout
                       Properties:
-                        X: =20
-                        Y: =168
-                        Width: =(Parent.Width - 64) / 3
-                        Height: =88
-                        Fill: =RGBA(236, 253, 245, 1)
-                        BorderColor: =RGBA(167, 243, 208, 1)
+                        X: =Parent.Width * 0.64 + 12
+                        Y: =104
+                        Width: =Parent.Width * 0.36 - 32
+                        Height: =72
+                        Fill: =RGBA(255, 255, 255, 1)
+                        BorderColor: =RGBA(226, 232, 240, 1)
                         BorderThickness: =1
-                        RadiusTopLeft: =16
-                        RadiusTopRight: =16
-                        RadiusBottomLeft: =16
-                        RadiusBottomRight: =16
+                        DropShadow: =DropShadow.None
+                        RadiusTopLeft: =12
+                        RadiusTopRight: =12
+                        RadiusBottomLeft: =12
+                        RadiusBottomRight: =12
                       Children:
-                        - icoPermanen:
-                            Control: Classic/Icon
-                            Properties:
-                              X: =14
-                              Y: =14
-                              Width: =22
-                              Height: =22
-                              Icon: =Icon.Person
-                              Color: =RGBA(5, 150, 105, 1)
-                        - lblPermanenLabel:
-                            Control: Label
-                            Properties:
-                              X: =42
-                              Y: =12
-                              Width: =200
-                              Height: =26
-                              Text: ="Permanen"
-                              Size: =9
-                              FontWeight: =FontWeight.Semibold
-                              Color: =RGBA(4, 120, 87, 1)
-                        - lblPermanenValue:
+                        - conTileKCap:
                             Control: Label
                             Properties:
                               X: =14
-                              Y: =36
-                              Width: =Parent.Width - 28
-                              Height: =30
-                              Text: =Text(Sum(Filter(colF, Kelompok = "Permanen"), Total), "#,##0")
-                              Size: =18
-                              FontWeight: =FontWeight.Bold
-                              Color: =RGBA(6, 78, 59, 1)
-                        - lblPermanenSub:
-                            Control: Label
-                            Properties:
-                              X: =14
-                              Y: =64
-                              Width: =Parent.Width - 28
-                              Height: =20
-                              Text: |-
-                                ="L: " & Text(Sum(Filter(colF, Kelompok = "Permanen"), Laki), "#,##0") & " · P: " & Text(Sum(Filter(colF, Kelompok = "Permanen"), Perempuan), "#,##0")
-                              Size: =8
-                              Color: =RGBA(4, 120, 87, 1)
-                  - conTileKontrak:
-                      Control: GroupContainer
-                      Variant: ManualLayout
-                      Properties:
-                        X: =32 + (Parent.Width - 64) / 3
-                        Y: =168
-                        Width: =(Parent.Width - 64) / 3
-                        Height: =88
-                        Fill: =RGBA(255, 251, 235, 1)
-                        BorderColor: =RGBA(253, 230, 138, 1)
-                        BorderThickness: =1
-                        RadiusTopLeft: =16
-                        RadiusTopRight: =16
-                        RadiusBottomLeft: =16
-                        RadiusBottomRight: =16
-                      Children:
-                        - icoKontrak:
-                            Control: Classic/Icon
-                            Properties:
-                              X: =14
-                              Y: =14
-                              Width: =22
-                              Height: =22
-                              Icon: =Icon.DocumentWithContent
-                              Color: =RGBA(217, 119, 6, 1)
-                        - lblKontrakLabel:
-                            Control: Label
-                            Properties:
-                              X: =42
-                              Y: =12
-                              Width: =200
-                              Height: =26
+                              Y: =8
+                              Width: =Parent.Width - 110
+                              Height: =18
                               Text: ="Kontrak"
-                              Size: =9
-                              FontWeight: =FontWeight.Semibold
-                              Color: =RGBA(180, 83, 9, 1)
-                        - lblKontrakValue:
-                            Control: Label
-                            Properties:
-                              X: =14
-                              Y: =36
-                              Width: =Parent.Width - 28
-                              Height: =30
-                              Text: =Text(Sum(Filter(colF, Kelompok = "Kontrak"), Total), "#,##0")
-                              Size: =18
-                              FontWeight: =FontWeight.Bold
-                              Color: =RGBA(120, 53, 15, 1)
-                        - lblKontrakSub:
-                            Control: Label
-                            Properties:
-                              X: =14
-                              Y: =64
-                              Width: =Parent.Width - 28
-                              Height: =20
-                              Text: |-
-                                ="L: " & Text(Sum(Filter(colF, Kelompok = "Kontrak"), Laki), "#,##0") & " · P: " & Text(Sum(Filter(colF, Kelompok = "Kontrak"), Perempuan), "#,##0")
                               Size: =8
-                              Color: =RGBA(180, 83, 9, 1)
-                  - conTileVokasi:
+                              Color: =RGBA(71, 85, 105, 1)
+                        - conTileKVal:
+                            Control: Label
+                            Properties:
+                              X: =14
+                              Y: =26
+                              Width: =Parent.Width - 110
+                              Height: =26
+                              Text: =Text(Sum(Filter(colDetF, Kel = "Kontrak"), L + P), "#,##0")
+                              Size: =15
+                              Color: =RGBA(15, 110, 76, 1)
+                              FontWeight: =FontWeight.Bold
+                        - conTileKLP:
+                            Control: Label
+                            Properties:
+                              X: =14
+                              Y: =50
+                              Width: =Parent.Width - 110
+                              Height: =18
+                              Text: ="L " & Text(Sum(Filter(colDetF, Kel = "Kontrak"), L), "#,##0") & " · P " & Text(Sum(Filter(colDetF, Kel = "Kontrak"), P), "#,##0")
+                              Size: =8
+                              Color: =RGBA(71, 85, 105, 1)
+                        - conTileKPct:
+                            Control: Label
+                            Properties:
+                              X: =Parent.Width - 100
+                              Y: =18
+                              Width: =86
+                              Height: =36
+                              Text: =If((Sum(colDetF, L + P) + If(gVokOn, CountRows(colVF), 0)) = 0, "–", Text(Sum(Filter(colDetF, Kel = "Kontrak"), L + P) / (Sum(colDetF, L + P) + If(gVokOn, CountRows(colVF), 0)) * 100, "0.0") & "%")
+                              Size: =15
+                              Color: =RGBA(15, 110, 76, 1)
+                              FontWeight: =FontWeight.Bold
+                              Align: =Align.Right
+                  - conTileV:
                       Control: GroupContainer
                       Variant: ManualLayout
                       Properties:
-                        X: =44 + 2 * (Parent.Width - 64) / 3
-                        Y: =168
-                        Width: =(Parent.Width - 64) / 3
-                        Height: =88
+                        X: =Parent.Width * 0.64 + 12
+                        Y: =188
+                        Width: =Parent.Width * 0.36 - 32
+                        Height: =72
                         Fill: =RGBA(245, 243, 255, 1)
                         BorderColor: =RGBA(221, 214, 254, 1)
                         BorderThickness: =1
-                        RadiusTopLeft: =16
-                        RadiusTopRight: =16
-                        RadiusBottomLeft: =16
-                        RadiusBottomRight: =16
+                        DropShadow: =DropShadow.None
+                        RadiusTopLeft: =12
+                        RadiusTopRight: =12
+                        RadiusBottomLeft: =12
+                        RadiusBottomRight: =12
                       Children:
-                        - icoVokasi:
-                            Control: Classic/Icon
-                            Properties:
-                              X: =14
-                              Y: =14
-                              Width: =22
-                              Height: =22
-                              Icon: =Icon.AddUser
-                              Color: =RGBA(109, 40, 217, 1)
-                        - lblVokasiLabel:
-                            Control: Label
-                            Properties:
-                              X: =42
-                              Y: =12
-                              Width: =200
-                              Height: =26
-                              Text: ="Vokasi Aktif"
-                              Size: =9
-                              FontWeight: =FontWeight.Semibold
-                              Color: =RGBA(109, 40, 217, 1)
-                        - lblVokasiValue:
+                        - conTileVCap:
                             Control: Label
                             Properties:
                               X: =14
-                              Y: =36
-                              Width: =Parent.Width - 28
-                              Height: =30
-                              Text: =Text(CountRows(colVF), "#,##0")
-                              Size: =18
-                              FontWeight: =FontWeight.Bold
-                              Color: =RGBA(76, 29, 149, 1)
-                        - lblVokasiSub:
-                            Control: Label
-                            Properties:
-                              X: =14
-                              Y: =64
-                              Width: =Parent.Width - 28
-                              Height: =20
-                              Text: |-
-                                ="L: " & Text(CountRows(Filter(colVF, Gender = "L")), "#,##0") & " · P: " & Text(CountRows(Filter(colVF, Gender = "P")), "#,##0")
+                              Y: =8
+                              Width: =Parent.Width - 110
+                              Height: =18
+                              Text: ="Vokasi"
                               Size: =8
-                              Color: =RGBA(109, 40, 217, 1)
-            - conRasio:
-                Control: GroupContainer
-                Variant: ManualLayout
-                Properties:
-                  Height: =100
-                  FillPortions: =0
-                  LayoutMinHeight: =100
-                  AlignInContainer: =AlignInContainer.Stretch
-                  Fill: =RGBA(255, 255, 255, 1)
-                  BorderColor: =RGBA(226, 232, 240, 1)
-                  BorderThickness: =1
-                  RadiusTopLeft: =16
-                  RadiusTopRight: =16
-                  RadiusBottomLeft: =16
-                  RadiusBottomRight: =16
-                Children:
-                  - lblRasioTitle:
-                      Control: Label
-                      Properties:
-                        X: =20
-                        Y: =14
-                        Width: =360
-                        Height: =22
-                        Text: |-
-                          ="Rasio Permanen : Kontrak : Vokasi"
-                        Size: =10
-                        Color: =RGBA(30, 41, 59, 1)
-                        FontWeight: =FontWeight.Semibold
-                  - lblRasioValue:
-                      Control: Label
-                      Properties:
-                        X: =380
-                        Y: =14
-                        Width: =Parent.Width - 400
-                        Height: =22
-                        Text: |-
-                          =If((If(ddDir.Selected.Value <> "(Semua)", 1, 0) + If(ddDiv.Selected.Value <> "(Semua)", 1, 0) + If(ddDept.Selected.Value <> "(Semua)", 1, 0)) > 0, (If(ddDir.Selected.Value <> "(Semua)", 1, 0) + If(ddDiv.Selected.Value <> "(Semua)", 1, 0) + If(ddDept.Selected.Value <> "(Semua)", 1, 0)) & " filter aktif", "Seluruh plant") & "     " & Text(Sum(Filter(colF, Kelompok = "Permanen"), Total)) & " : " & Text(Sum(Filter(colF, Kelompok = "Kontrak"), Total)) & " : " & Text(CountRows(colVF))
-                        Size: =9
-                        Color: =RGBA(51, 65, 85, 1)
-                        Align: =Align.Right
-                  - recRasioTrack:
-                      Control: Rectangle
-                      Properties:
-                        X: =20
-                        Y: =46
-                        Width: =Parent.Width - 40
-                        Height: =12
-                        Fill: =RGBA(241, 245, 249, 1)
-                  - recRasioPermanen:
-                      Control: Rectangle
-                      Properties:
-                        X: =20
-                        Y: =46
-                        Width: =(Parent.Width - 40) * Sum(Filter(colF, Kelompok = "Permanen"), Total) / Max(1, Sum(Filter(colF, Kelompok = "Permanen"), Total) + Sum(Filter(colF, Kelompok = "Kontrak"), Total) + CountRows(colVF))
-                        Height: =12
-                        Fill: =RGBA(16, 185, 129, 1)
-                  - recRasioKontrak:
-                      Control: Rectangle
-                      Properties:
-                        X: =recRasioPermanen.X + recRasioPermanen.Width
-                        Y: =46
-                        Width: =(Parent.Width - 40) * Sum(Filter(colF, Kelompok = "Kontrak"), Total) / Max(1, Sum(Filter(colF, Kelompok = "Permanen"), Total) + Sum(Filter(colF, Kelompok = "Kontrak"), Total) + CountRows(colVF))
-                        Height: =12
-                        Fill: =RGBA(245, 158, 11, 1)
-                  - recRasioVokasi:
-                      Control: Rectangle
-                      Properties:
-                        X: =recRasioKontrak.X + recRasioKontrak.Width
-                        Y: =46
-                        Width: =(Parent.Width - 40) * CountRows(colVF) / Max(1, Sum(Filter(colF, Kelompok = "Permanen"), Total) + Sum(Filter(colF, Kelompok = "Kontrak"), Total) + CountRows(colVF))
-                        Height: =12
-                        Fill: =RGBA(139, 92, 246, 1)
-                  - recLgPermanen:
-                      Control: Rectangle
-                      Properties:
-                        X: =20
-                        Y: =74
-                        Width: =8
-                        Height: =8
-                        Fill: =RGBA(16, 185, 129, 1)
-                  - lblLgPermanen:
-                      Control: Label
-                      Properties:
-                        X: =34
-                        Y: =66
-                        Width: =170
-                        Height: =24
-                        Text: ="Permanen " & Text(Sum(Filter(colF, Kelompok = "Permanen"), Total), "#,##0") & " (" & Text(Round(100 * Sum(Filter(colF, Kelompok = "Permanen"), Total) / Max(1, Sum(Filter(colF, Kelompok = "Permanen"), Total) + Sum(Filter(colF, Kelompok = "Kontrak"), Total) + CountRows(colVF)), 0)) & "%)"
-                        Size: =8
-                        Color: =RGBA(100, 116, 139, 1)
-                  - recLgKontrak:
-                      Control: Rectangle
-                      Properties:
-                        X: =210
-                        Y: =74
-                        Width: =8
-                        Height: =8
-                        Fill: =RGBA(245, 158, 11, 1)
-                  - lblLgKontrak:
-                      Control: Label
-                      Properties:
-                        X: =224
-                        Y: =66
-                        Width: =170
-                        Height: =24
-                        Text: ="Kontrak " & Text(Sum(Filter(colF, Kelompok = "Kontrak"), Total), "#,##0") & " (" & Text(Round(100 * Sum(Filter(colF, Kelompok = "Kontrak"), Total) / Max(1, Sum(Filter(colF, Kelompok = "Permanen"), Total) + Sum(Filter(colF, Kelompok = "Kontrak"), Total) + CountRows(colVF)), 0)) & "%)"
-                        Size: =8
-                        Color: =RGBA(100, 116, 139, 1)
-                  - recLgVokasi:
-                      Control: Rectangle
-                      Properties:
-                        X: =400
-                        Y: =74
-                        Width: =8
-                        Height: =8
-                        Fill: =RGBA(139, 92, 246, 1)
-                  - lblLgVokasi:
-                      Control: Label
-                      Properties:
-                        X: =414
-                        Y: =66
-                        Width: =170
-                        Height: =24
-                        Text: ="Vokasi " & Text(CountRows(colVF), "#,##0") & " (" & Text(Round(100 * CountRows(colVF) / Max(1, Sum(Filter(colF, Kelompok = "Permanen"), Total) + Sum(Filter(colF, Kelompok = "Kontrak"), Total) + CountRows(colVF)), 0)) & "%)"
-                        Size: =8
-                        Color: =RGBA(100, 116, 139, 1)
+                              Color: =RGBA(91, 33, 182, 1)
+                        - conTileVVal:
+                            Control: Label
+                            Properties:
+                              X: =14
+                              Y: =26
+                              Width: =Parent.Width - 110
+                              Height: =26
+                              Text: =Text(If(gVokOn, CountRows(colVF), 0), "#,##0")
+                              Size: =15
+                              Color: =RGBA(76, 29, 149, 1)
+                              FontWeight: =FontWeight.Bold
+                        - conTileVLP:
+                            Control: Label
+                            Properties:
+                              X: =14
+                              Y: =50
+                              Width: =Parent.Width - 110
+                              Height: =18
+                              Text: ="L " & Text(If(gVokOn, CountRows(Filter(colVF, Gender = "L")), 0), "#,##0") & " · P " & Text(If(gVokOn, CountRows(Filter(colVF, Gender = "P")), 0), "#,##0")
+                              Size: =8
+                              Color: =RGBA(71, 85, 105, 1)
+                        - conTileVPct:
+                            Control: Label
+                            Properties:
+                              X: =Parent.Width - 100
+                              Y: =18
+                              Width: =86
+                              Height: =36
+                              Text: =If((Sum(colDetF, L + P) + If(gVokOn, CountRows(colVF), 0)) = 0, "–", Text(If(gVokOn, CountRows(colVF), 0) / (Sum(colDetF, L + P) + If(gVokOn, CountRows(colVF), 0)) * 100, "0.0") & "%")
+                              Size: =15
+                              Color: =RGBA(76, 29, 149, 1)
+                              FontWeight: =FontWeight.Bold
+                              Align: =Align.Right
             - conTren:
                 Control: GroupContainer
                 Variant: ManualLayout
@@ -1003,16 +1258,6 @@ Screens:
                         Size: =10
                         Color: =RGBA(30, 41, 59, 1)
                         FontWeight: =FontWeight.Semibold
-                  - lblTrenSub:
-                      Control: Label
-                      Properties:
-                        X: =20
-                        Y: =36
-                        Width: =Parent.Width - 40
-                        Height: =20
-                        Text: ="Tahun fiskal berjalan (Apr–Mar) · bulan bertanda “–” belum ada snapshot ZPAR-nya."
-                        Size: =8
-                        Color: =RGBA(100, 116, 139, 1)
                   - recLgP:
                       Control: Rectangle
                       Properties:
@@ -1083,13 +1328,12 @@ Screens:
                           =With(
                               {rows: ForAll(Sequence(12, 0) As i,
                                   With({d: DateAdd(Date(gFY, 4, 1), i.Value, TimeUnit.Months)},
-                                      With({r: Filter(colRekapFY, Periode = Text(d, "yyyy-mm") &&
-                                              (ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value) && (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value) && (ddDept.Selected.Value = "(Semua)" || Dept = ddDept.Selected.Value))},
+                                      With({r: Filter(colFYF, Periode = Text(d, "yyyy-mm"))},
                                           {Label: Text(d, "mmm yy"),
-                                           Ada: CountRows(Filter(colRekapFY, Periode = Text(d, "yyyy-mm"))) > 0,
+                                           Ada: CountRows(Filter(colFY, Periode = Text(d, "yyyy-mm"))) > 0,
                                            P: Sum(Filter(r, Kelompok = "Permanen"), Total),
                                            K: Sum(Filter(r, Kelompok = "Kontrak"), Total),
-                                           V: CountRows(Filter(colVAF, TglMasuk < DateAdd(d, 1, TimeUnit.Months) && TglEnded >= d))})))},
+                                           V: If(!gVokOn, 0, CountRows(Filter(colVAF, TglMasuk < DateAdd(d, 1, TimeUnit.Months) && TglEnded >= d)))})))},
                               AddColumns(rows, Mx, Max(1, Max(rows, P + K + V)))
                           )
                       Children:
@@ -1142,6 +1386,1351 @@ Screens:
                               Text: =ThisItem.Label
                               Size: =7
                               Color: =RGBA(100, 116, 139, 1)
+            - conGerak:
+                Control: GroupContainer
+                Variant: ManualLayout
+                Properties:
+                  Height: =If(gMvSel = "", 360, 760)
+                  FillPortions: =0
+                  LayoutMinHeight: =If(gMvSel = "", 360, 760)
+                  AlignInContainer: =AlignInContainer.Stretch
+                  Fill: =RGBA(255, 255, 255, 1)
+                  BorderColor: =RGBA(226, 232, 240, 1)
+                  BorderThickness: =1
+                  RadiusTopLeft: =16
+                  RadiusTopRight: =16
+                  RadiusBottomLeft: =16
+                  RadiusBottomRight: =16
+                Children:
+                  - lblMvTitle:
+                      Control: Label
+                      Properties:
+                        X: =20
+                        Y: =14
+                        Width: =Parent.Width - 40
+                        Height: =24
+                        Text: ="Pergerakan Bulan Ini"
+                        Size: =11
+                        Color: =RGBA(15, 23, 42, 1)
+                        FontWeight: =FontWeight.Bold
+                  - lblMvGrpA:
+                      Control: Label
+                      Properties:
+                        X: =24
+                        Y: =52
+                        Width: =300
+                        Height: =22
+                        Text: ="Masuk & keluar"
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                  - galMvA:
+                      Control: Gallery
+                      Variant: Vertical
+                      Properties:
+                        TemplatePadding: =0
+                        ShowScrollbar: =false
+                        X: =20
+                        Y: =80
+                        Width: =Parent.Width - 40
+                        Height: =92
+                        WrapCount: =5
+                        TemplateSize: =92
+                        Items: |-
+                          =ForAll(Table({k: "in", lbl: "In (MP baru)"}, {k: "out", lbl: "Out"}, {k: "dep", lbl: "ICT/GST Berangkat"},
+                                {k: "ong", lbl: "ICT/GST On Going"}, {k: "arr", lbl: "ICT/GST Pulang"}) As x,
+                              {k: x.k, lbl: x.lbl, n: CountRows(Filter(colMoveF, T = x.k)),
+                               sub: If(x.k in ["dep", "ong", "arr"],
+                                   "ICT " & CountRows(Filter(colMoveF, T = x.k && G = "ICT")) & " · GST " & CountRows(Filter(colMoveF, T = x.k && G = "GST")),
+                                   x.k = "pos", "tanpa ICT/GST", "")})
+                        OnSelect: |-
+                          =Set(gMvSel, If(gMvSel = ThisItem.k, "", ThisItem.k));
+                          Set(gMvLast, ThisItem.k)
+                      Children:
+                        - galMvATile:
+                            Control: Classic/Button
+                            Properties:
+                              X: =4
+                              Y: =4
+                              Width: =Parent.TemplateWidth - 8
+                              Height: =84
+                              Text: =""
+                              Fill: =If(gMvSel = ThisItem.k, RGBA(238, 244, 255, 1), RGBA(255, 255, 255, 1))
+                              HoverFill: =If(gMvSel = ThisItem.k, RGBA(238, 244, 255, 1), RGBA(248, 250, 252, 1))
+                              BorderColor: =If(gMvSel = ThisItem.k, RGBA(37, 99, 235, 1), RGBA(226, 232, 240, 1))
+                              BorderThickness: =If(gMvSel = ThisItem.k, 2, 1)
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              OnSelect: =Select(Parent)
+                        - galMvALbl:
+                            Control: Label
+                            Properties:
+                              X: =16
+                              Y: =10
+                              Width: =Parent.TemplateWidth - 28
+                              Height: =18
+                              Text: =ThisItem.lbl
+                              Size: =8
+                              Color: =RGBA(71, 85, 105, 1)
+                              OnSelect: =Select(Parent)
+                        - galMvAVal:
+                            Control: Label
+                            Properties:
+                              X: =16
+                              Y: =28
+                              Width: =Parent.TemplateWidth - 28
+                              Height: =32
+                              Text: =Text(ThisItem.n, "#,##0")
+                              Size: =17
+                              Color: =Switch(ThisItem.k, "in", RGBA(15, 110, 76, 1), "out", RGBA(180, 35, 24, 1), RGBA(15, 23, 42, 1))
+                              FontWeight: =FontWeight.Bold
+                              OnSelect: =Select(Parent)
+                        - galMvASub:
+                            Control: Label
+                            Properties:
+                              X: =16
+                              Y: =60
+                              Width: =Parent.TemplateWidth - 28
+                              Height: =18
+                              Text: =ThisItem.sub
+                              Size: =7
+                              Color: =RGBA(100, 116, 139, 1)
+                              OnSelect: =Select(Parent)
+                  - lblMvGrpB:
+                      Control: Label
+                      Properties:
+                        X: =24
+                        Y: =178
+                        Width: =300
+                        Height: =22
+                        Text: ="Perubahan"
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                  - galMvB:
+                      Control: Gallery
+                      Variant: Vertical
+                      Properties:
+                        TemplatePadding: =0
+                        ShowScrollbar: =false
+                        X: =20
+                        Y: =204
+                        Width: =Parent.Width - 40
+                        Height: =92
+                        WrapCount: =5
+                        TemplateSize: =92
+                        Items: |-
+                          =ForAll(Table({k: "mut", lbl: "Mutasi / Rotasi"}, {k: "pos", lbl: "Ganti Posisi"}, {k: "kls", lbl: "Naik Kelas"},
+                                {k: "sub", lbl: "Naik Sub-Kelas"}) As x,
+                              {k: x.k, lbl: x.lbl, n: CountRows(Filter(colMoveF, T = x.k)),
+                               sub: If(x.k in ["dep", "ong", "arr"],
+                                   "ICT " & CountRows(Filter(colMoveF, T = x.k && G = "ICT")) & " · GST " & CountRows(Filter(colMoveF, T = x.k && G = "GST")),
+                                   x.k = "pos", "tanpa ICT/GST", "")})
+                        OnSelect: |-
+                          =Set(gMvSel, If(gMvSel = ThisItem.k, "", ThisItem.k));
+                          Set(gMvLast, ThisItem.k)
+                      Children:
+                        - galMvBTile:
+                            Control: Classic/Button
+                            Properties:
+                              X: =4
+                              Y: =4
+                              Width: =Parent.TemplateWidth - 8
+                              Height: =84
+                              Text: =""
+                              Fill: =If(gMvSel = ThisItem.k, RGBA(238, 244, 255, 1), RGBA(255, 255, 255, 1))
+                              HoverFill: =If(gMvSel = ThisItem.k, RGBA(238, 244, 255, 1), RGBA(248, 250, 252, 1))
+                              BorderColor: =If(gMvSel = ThisItem.k, RGBA(37, 99, 235, 1), RGBA(226, 232, 240, 1))
+                              BorderThickness: =If(gMvSel = ThisItem.k, 2, 1)
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              OnSelect: =Select(Parent)
+                        - galMvBLbl:
+                            Control: Label
+                            Properties:
+                              X: =16
+                              Y: =10
+                              Width: =Parent.TemplateWidth - 28
+                              Height: =18
+                              Text: =ThisItem.lbl
+                              Size: =8
+                              Color: =RGBA(71, 85, 105, 1)
+                              OnSelect: =Select(Parent)
+                        - galMvBVal:
+                            Control: Label
+                            Properties:
+                              X: =16
+                              Y: =28
+                              Width: =Parent.TemplateWidth - 28
+                              Height: =32
+                              Text: =Text(ThisItem.n, "#,##0")
+                              Size: =17
+                              Color: =Switch(ThisItem.k, "in", RGBA(15, 110, 76, 1), "out", RGBA(180, 35, 24, 1), RGBA(15, 23, 42, 1))
+                              FontWeight: =FontWeight.Bold
+                              OnSelect: =Select(Parent)
+                        - galMvBSub:
+                            Control: Label
+                            Properties:
+                              X: =16
+                              Y: =60
+                              Width: =Parent.TemplateWidth - 28
+                              Height: =18
+                              Text: =ThisItem.sub
+                              Size: =7
+                              Color: =RGBA(100, 116, 139, 1)
+                              OnSelect: =Select(Parent)
+                  - conMvHint:
+                      Control: GroupContainer
+                      Variant: ManualLayout
+                      Properties:
+                        X: =20
+                        Y: =306
+                        Width: =Parent.Width - 40
+                        Height: =44
+                        Fill: =RGBA(255, 255, 255, 1)
+                        BorderColor: =RGBA(203, 213, 225, 1)
+                        BorderThickness: =1
+                        DropShadow: =DropShadow.None
+                        RadiusTopLeft: =10
+                        RadiusTopRight: =10
+                        RadiusBottomLeft: =10
+                        RadiusBottomRight: =10
+                        Visible: =gMvSel = ""
+                      Children:
+                        - lblMvHint:
+                            Control: Label
+                            Properties:
+                              X: =14
+                              Y: =0
+                              Width: =Parent.Width - 280
+                              Height: =44
+                              Text: ="Detail disembunyikan. Klik salah satu kotak di atas, atau buka lagi detail terakhir."
+                              Size: =8
+                              Color: =RGBA(71, 85, 105, 1)
+                        - btnMvReopen:
+                            Control: Classic/Button
+                            Properties:
+                              X: =Parent.Width - 254
+                              Y: =7
+                              Width: =240
+                              Height: =30
+                              Text: |-
+                                ="Buka detail: " & Switch(gMvLast, "in", "In (MP baru)", "out", "Out", "dep", "ICT/GST Berangkat", "ong", "ICT/GST On Going", "arr", "ICT/GST Pulang", "mut", "Mutasi / Rotasi", "pos", "Ganti Posisi", "kls", "Naik Kelas", "Naik Sub-Kelas")
+                              Size: =9
+                              Fill: =RGBA(255, 255, 255, 1)
+                              Color: =RGBA(31, 95, 184, 1)
+                              HoverFill: =RGBA(241, 245, 249, 1)
+                              HoverColor: =RGBA(23, 74, 143, 1)
+                              BorderColor: =RGBA(203, 213, 225, 1)
+                              BorderThickness: =1
+                              RadiusTopLeft: =8
+                              RadiusTopRight: =8
+                              RadiusBottomLeft: =8
+                              RadiusBottomRight: =8
+                              OnSelect: =Set(gMvSel, gMvLast)
+                  - conMvDetail:
+                      Control: GroupContainer
+                      Variant: ManualLayout
+                      Properties:
+                        X: =20
+                        Y: =306
+                        Width: =Parent.Width - 40
+                        Height: =Parent.Height - 326
+                        Fill: =RGBA(247, 250, 255, 1)
+                        BorderColor: =RGBA(201, 218, 243, 1)
+                        BorderThickness: =1
+                        DropShadow: =DropShadow.None
+                        RadiusTopLeft: =10
+                        RadiusTopRight: =10
+                        RadiusBottomLeft: =10
+                        RadiusBottomRight: =10
+                        Visible: =gMvSel <> ""
+                      Children:
+                        - lblMvDetTitle:
+                            Control: Label
+                            Properties:
+                              X: =14
+                              Y: =10
+                              Width: =Parent.Width - 160
+                              Height: =24
+                              Text: |-
+                                =Switch(gMvSel, "in", "In (MP baru)", "out", "Out", "dep", "ICT/GST Berangkat", "ong", "ICT/GST On Going",
+                                    "arr", "ICT/GST Pulang", "mut", "Mutasi / Rotasi", "pos", "Ganti Posisi", "kls", "Naik Kelas", "sub", "Naik Sub-Kelas", "") & " · " & Text(CountRows(Filter(colMoveF, T = gMvSel)), "#,##0") & " orang"
+                              Size: =10
+                              Color: =RGBA(15, 23, 42, 1)
+                              FontWeight: =FontWeight.Bold
+                        - btnMvClose:
+                            Control: Classic/Button
+                            Properties:
+                              X: =Parent.Width - 104
+                              Y: =8
+                              Width: =90
+                              Height: =30
+                              Text: ="Tutup"
+                              Size: =9
+                              Fill: =RGBA(255, 255, 255, 1)
+                              Color: =RGBA(51, 65, 85, 1)
+                              HoverFill: =RGBA(241, 245, 249, 1)
+                              HoverColor: =RGBA(23, 74, 143, 1)
+                              BorderColor: =RGBA(203, 213, 225, 1)
+                              BorderThickness: =1
+                              RadiusTopLeft: =8
+                              RadiusTopRight: =8
+                              RadiusBottomLeft: =8
+                              RadiusBottomRight: =8
+                              OnSelect: =Set(gMvSel, "")
+                        - lblMvSumCap:
+                            Control: Label
+                            Properties:
+                              X: =14
+                              Y: =42
+                              Width: =Parent.Width - 28
+                              Height: =18
+                              Text: =Switch(gMvSel, "in", "Ringkasan per Department", "out", "Ringkasan per alasan", "mut", "Ringkasan per Department tujuan", "pos", "Ringkasan per perubahan", "kls", "Ringkasan per kenaikan kelas", "sub", "Ringkasan per kelas", "Ringkasan ICT / GST")
+                              Size: =8
+                              Color: =RGBA(71, 85, 105, 1)
+                              FontWeight: =FontWeight.Semibold
+                        - galMvSum:
+                            Control: Gallery
+                            Variant: Vertical
+                            Properties:
+                              TemplatePadding: =0
+                              ShowScrollbar: =true
+                              X: =10
+                              Y: =62
+                              Width: =Parent.Width - 20
+                              Height: =72
+                              WrapCount: =4
+                              TemplateSize: =36
+                              Items: =Sort(AddColumns(GroupBy(Filter(colMoveF, T = gMvSel), G, grp), Jml, CountRows(grp)), Jml, SortOrder.Descending)
+                            Children:
+                              - conMvChip:
+                                  Control: GroupContainer
+                                  Variant: ManualLayout
+                                  Properties:
+                                    X: =4
+                                    Y: =3
+                                    Width: =Parent.TemplateWidth - 8
+                                    Height: =30
+                                    Fill: =RGBA(255, 255, 255, 1)
+                                    BorderColor: =RGBA(226, 232, 240, 1)
+                                    BorderThickness: =1
+                                    DropShadow: =DropShadow.None
+                                    RadiusTopLeft: =8
+                                    RadiusTopRight: =8
+                                    RadiusBottomLeft: =8
+                                    RadiusBottomRight: =8
+                                  Children:
+                                    - lblMvChipK:
+                                        Control: Label
+                                        Properties:
+                                          X: =10
+                                          Y: =0
+                                          Width: =Parent.Width - 70
+                                          Height: =30
+                                          Text: =ThisItem.G
+                                          Size: =8
+                                          Color: =RGBA(51, 65, 85, 1)
+                                    - lblMvChipN:
+                                        Control: Label
+                                        Properties:
+                                          X: =Parent.Width - 60
+                                          Y: =0
+                                          Width: =50
+                                          Height: =30
+                                          Text: =Text(ThisItem.Jml, "#,##0")
+                                          Size: =9
+                                          Color: =RGBA(15, 23, 42, 1)
+                                          FontWeight: =FontWeight.Bold
+                                          Align: =Align.Right
+                        - recMvHead:
+                            Control: Rectangle
+                            Properties:
+                              X: =10
+                              Y: =142
+                              Width: =Parent.Width - 20
+                              Height: =30
+                              Fill: =RGBA(241, 245, 249, 1)
+                        - lblMvHNoreg:
+                            Control: Label
+                            Properties:
+                              X: =14 + (Parent.Width - 28) * 0
+                              Y: =142
+                              Width: =(Parent.Width - 28) * 0.11
+                              Height: =30
+                              Text: ="Noreg"
+                              Size: =8
+                              Color: =RGBA(71, 85, 105, 1)
+                              FontWeight: =FontWeight.Semibold
+                        - lblMvHNama:
+                            Control: Label
+                            Properties:
+                              X: =14 + (Parent.Width - 28) * 0.11
+                              Y: =142
+                              Width: =(Parent.Width - 28) * 0.21
+                              Height: =30
+                              Text: ="Nama"
+                              Size: =8
+                              Color: =RGBA(71, 85, 105, 1)
+                              FontWeight: =FontWeight.Semibold
+                        - lblMvHc3:
+                            Control: Label
+                            Properties:
+                              X: =14 + (Parent.Width - 28) * 0.32
+                              Y: =142
+                              Width: =(Parent.Width - 28) * 0.22
+                              Height: =30
+                              Text: =Switch(gMvSel, "in", "Posisi", "out", "Alasan", "mut", "Dari", "pos", "Posisi lama", "kls", "Kelas lama", "sub", "Kelas lama", "ICT/GST · Kelas")
+                              Size: =8
+                              Color: =RGBA(71, 85, 105, 1)
+                              FontWeight: =FontWeight.Semibold
+                        - lblMvHc4:
+                            Control: Label
+                            Properties:
+                              X: =14 + (Parent.Width - 28) * 0.54
+                              Y: =142
+                              Width: =(Parent.Width - 28) * 0.2
+                              Height: =30
+                              Text: =Switch(gMvSel, "in", "Labor · Status", "out", "Posisi · Labor", "mut", "Ke", "pos", "Posisi baru", "kls", "Kelas baru", "sub", "Kelas baru", "arr", "Posisi setelah pulang", "Posisi asal")
+                              Size: =8
+                              Color: =RGBA(71, 85, 105, 1)
+                              FontWeight: =FontWeight.Semibold
+                        - lblMvHc5:
+                            Control: Label
+                            Properties:
+                              X: =14 + (Parent.Width - 28) * 0.74
+                              Y: =142
+                              Width: =(Parent.Width - 28) * 0.16
+                              Height: =30
+                              Text: =Switch(gMvSel, "mut", "Jenis", "dep", "Department asal", "ong", "Department asal", "Department")
+                              Size: =8
+                              Color: =RGBA(71, 85, 105, 1)
+                              FontWeight: =FontWeight.Semibold
+                        - lblMvHTanggal:
+                            Control: Label
+                            Properties:
+                              X: =14 + (Parent.Width - 28) * 0.9
+                              Y: =142
+                              Width: =(Parent.Width - 28) * 0.1
+                              Height: =30
+                              Text: ="Tanggal"
+                              Size: =8
+                              Color: =RGBA(71, 85, 105, 1)
+                              FontWeight: =FontWeight.Semibold
+                        - galMvList:
+                            Control: Gallery
+                            Variant: Vertical
+                            Properties:
+                              TemplatePadding: =0
+                              ShowScrollbar: =true
+                              X: =10
+                              Y: =172
+                              Width: =Parent.Width - 20
+                              Height: =Parent.Height - 182
+                              TemplateSize: =34
+                              Items: =Sort(Filter(colMoveF, T = gMvSel), Nama)
+                            Children:
+                              - lblMvRNoreg:
+                                  Control: Label
+                                  Properties:
+                                    X: =4 + (Parent.TemplateWidth - 8) * 0
+                                    Y: =0
+                                    Width: =(Parent.TemplateWidth - 8) * 0.11
+                                    Height: =34
+                                    Text: =ThisItem.Noreg
+                                    Size: =8
+                                    Color: =RGBA(51, 65, 85, 1)
+                              - lblMvRNama:
+                                  Control: Label
+                                  Properties:
+                                    X: =4 + (Parent.TemplateWidth - 8) * 0.11
+                                    Y: =0
+                                    Width: =(Parent.TemplateWidth - 8) * 0.21
+                                    Height: =34
+                                    Text: =ThisItem.Nama
+                                    Size: =8
+                                    Color: =RGBA(15, 23, 42, 1)
+                                    FontWeight: =FontWeight.Semibold
+                              - lblMvRc3:
+                                  Control: Label
+                                  Properties:
+                                    X: =4 + (Parent.TemplateWidth - 8) * 0.32
+                                    Y: =0
+                                    Width: =(Parent.TemplateWidth - 8) * 0.22
+                                    Height: =34
+                                    Text: =ThisItem.A
+                                    Size: =8
+                                    Color: =RGBA(51, 65, 85, 1)
+                              - lblMvRc4:
+                                  Control: Label
+                                  Properties:
+                                    X: =4 + (Parent.TemplateWidth - 8) * 0.54
+                                    Y: =0
+                                    Width: =(Parent.TemplateWidth - 8) * 0.2
+                                    Height: =34
+                                    Text: =ThisItem.B
+                                    Size: =8
+                                    Color: =RGBA(51, 65, 85, 1)
+                              - lblMvRc5:
+                                  Control: Label
+                                  Properties:
+                                    X: =4 + (Parent.TemplateWidth - 8) * 0.74
+                                    Y: =0
+                                    Width: =(Parent.TemplateWidth - 8) * 0.16
+                                    Height: =34
+                                    Text: =ThisItem.C
+                                    Size: =8
+                                    Color: =RGBA(51, 65, 85, 1)
+                              - lblMvRTanggal:
+                                  Control: Label
+                                  Properties:
+                                    X: =4 + (Parent.TemplateWidth - 8) * 0.9
+                                    Y: =0
+                                    Width: =(Parent.TemplateWidth - 8) * 0.1
+                                    Height: =34
+                                    Text: =If(IsBlank(ThisItem.Tgl), "–", Text(DateValue(ThisItem.Tgl), "dd-mm-yyyy"))
+                                    Size: =8
+                                    Color: =RGBA(51, 65, 85, 1)
+                              - recMvRowLine:
+                                  Control: Rectangle
+                                  Properties:
+                                    X: =0
+                                    Y: =33
+                                    Width: =Parent.TemplateWidth
+                                    Height: =1
+                                    Fill: =RGBA(226, 232, 240, 1)
+                        - lblMvEmpty:
+                            Control: Label
+                            Properties:
+                              X: =14
+                              Y: =180
+                              Width: =Parent.Width - 28
+                              Height: =30
+                              Text: ="Tidak ada data untuk filter ini."
+                              Size: =9
+                              Color: =RGBA(100, 116, 139, 1)
+                              Visible: =CountRows(Filter(colMoveF, T = gMvSel)) = 0
+            - conSpan:
+                Control: GroupContainer
+                Variant: ManualLayout
+                Properties:
+                  Height: =480
+                  FillPortions: =0
+                  LayoutMinHeight: =480
+                  AlignInContainer: =AlignInContainer.Stretch
+                  Fill: =RGBA(255, 255, 255, 1)
+                  BorderColor: =RGBA(226, 232, 240, 1)
+                  BorderThickness: =1
+                  RadiusTopLeft: =16
+                  RadiusTopRight: =16
+                  RadiusBottomLeft: =16
+                  RadiusBottomRight: =16
+                Children:
+                  - lblSpTitle:
+                      Control: Label
+                      Properties:
+                        X: =20
+                        Y: =14
+                        Width: =Parent.Width - 40
+                        Height: =24
+                        Text: ="Span of Control"
+                        Size: =11
+                        Color: =RGBA(15, 23, 42, 1)
+                        FontWeight: =FontWeight.Bold
+                  - lblSpCap:
+                      Control: Label
+                      Properties:
+                        X: =20
+                        Y: =52
+                        Width: =110
+                        Height: =40
+                        Text: |-
+                          ="GL : TL : TM"
+                        Size: =9
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                  - lblSpRatioAll:
+                      Control: Label
+                      Properties:
+                        X: =126
+                        Y: =48
+                        Width: =220
+                        Height: =44
+                        Text: |-
+                          =With({gl: Sum(Filter(colDetF, Pos = "GL"), L + P), tl: Sum(Filter(colDetF, Pos = "TL"), L + P), tm: Sum(Filter(colDetF, Pos = "TM"), L + P)},
+                              "1 : " & If(gl = 0, "–", Text(tl / gl, "0.0")) & " : " & If(tl = 0, "–", Text(tm / tl, "0.0")))
+                        Size: =18
+                        Color: =RGBA(154, 74, 0, 1)
+                        FontWeight: =FontWeight.Bold
+                  - lblSpActual:
+                      Control: Label
+                      Properties:
+                        X: =346
+                        Y: =48
+                        Width: =Parent.Width - 560
+                        Height: =44
+                        Text: |-
+                          ="|   " & Text(Sum(Filter(colDetF, Pos = "GL"), L + P), "#,##0") & " : " & Text(Sum(Filter(colDetF, Pos = "TL"), L + P), "#,##0") & " : " & Text(Sum(Filter(colDetF, Pos = "TM"), L + P), "#,##0") & " orang"
+                        Size: =12
+                        Color: =RGBA(51, 65, 85, 1)
+                        FontWeight: =FontWeight.Semibold
+                  - btnSpStd:
+                      Control: Classic/Button
+                      Properties:
+                        X: =Parent.Width - 190
+                        Y: =56
+                        Width: =170
+                        Height: =28
+                        Text: |-
+                          ="Standar 1 : 3 : 8"
+                        Size: =8
+                        DisplayMode: =DisplayMode.View
+                        Fill: =RGBA(255, 255, 255, 1)
+                        DisabledFill: =RGBA(255, 255, 255, 1)
+                        Color: =RGBA(71, 85, 105, 1)
+                        DisabledColor: =RGBA(71, 85, 105, 1)
+                        BorderColor: =RGBA(226, 232, 240, 1)
+                        DisabledBorderColor: =RGBA(226, 232, 240, 1)
+                        BorderThickness: =1
+                        RadiusTopLeft: =14
+                        RadiusTopRight: =14
+                        RadiusBottomLeft: =14
+                        RadiusBottomRight: =14
+                  - lblSpGXTX:
+                      Control: Label
+                      Properties:
+                        X: =20
+                        Y: =88
+                        Width: =Parent.Width - 40
+                        Height: =22
+                        Text: ="GX " & Text(Sum(Filter(colDetF, Pos = "GX"), L + P), "#,##0") & " orang   ·   TX " & Text(Sum(Filter(colDetF, Pos = "TX"), L + P), "#,##0") & " orang"
+                        Size: =9
+                        Color: =RGBA(51, 65, 85, 1)
+                  - recSpHead:
+                      Control: Rectangle
+                      Properties:
+                        X: =20
+                        Y: =112
+                        Width: =Parent.Width - 40
+                        Height: =30
+                        Fill: =RGBA(241, 245, 249, 1)
+                  - lblSpHDept:
+                      Control: Label
+                      Properties:
+                        X: =30 + (Parent.Width - 60) * 0
+                        Y: =112
+                        Width: =(Parent.Width - 60) * 0.36
+                        Height: =30
+                        Text: ="Department"
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                  - lblSpHRatio:
+                      Control: Label
+                      Properties:
+                        X: =30 + (Parent.Width - 60) * 0.36
+                        Y: =112
+                        Width: =(Parent.Width - 60) * 0.34
+                        Height: =30
+                        Text: |-
+                          ="GL : TL : TM (rasio | aktual)"
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                  - lblSpHGX:
+                      Control: Label
+                      Properties:
+                        X: =30 + (Parent.Width - 60) * 0.7
+                        Y: =112
+                        Width: =(Parent.Width - 60) * 0.07
+                        Height: =30
+                        Text: ="GX"
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                        Align: =Align.Right
+                  - lblSpHTX:
+                      Control: Label
+                      Properties:
+                        X: =30 + (Parent.Width - 60) * 0.77
+                        Y: =112
+                        Width: =(Parent.Width - 60) * 0.07
+                        Height: =30
+                        Text: ="TX"
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                        Align: =Align.Right
+                  - lblSpHStatus:
+                      Control: Label
+                      Properties:
+                        X: =30 + (Parent.Width - 60) * 0.86
+                        Y: =112
+                        Width: =(Parent.Width - 60) * 0.14
+                        Height: =30
+                        Text: ="Status"
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                  - galSpan:
+                      Control: Gallery
+                      Variant: Vertical
+                      Properties:
+                        TemplatePadding: =0
+                        ShowScrollbar: =true
+                        X: =20
+                        Y: =142
+                        Width: =Parent.Width - 40
+                        Height: =Parent.Height - 156
+                        TemplateSize: =50
+                        Items: |-
+                          =With({x: Filter(colDetF, Pos in ["GL", "TL", "TM", "GX", "TX"])},
+                              Sort(AddColumns(GroupBy(x, Dept, grp),
+                                  GL, Sum(Filter(grp, Pos = "GL"), L + P), TL, Sum(Filter(grp, Pos = "TL"), L + P), TM, Sum(Filter(grp, Pos = "TM"), L + P),
+                                  GX, Sum(Filter(grp, Pos = "GX"), L + P), TX, Sum(Filter(grp, Pos = "TX"), L + P)),
+                                  TM, SortOrder.Descending))
+                      Children:
+                        - lblSpDept:
+                            Control: Label
+                            Properties:
+                              X: =10
+                              Y: =4
+                              Width: =(Parent.TemplateWidth - 20) * 0.36
+                              Height: =22
+                              Text: =ThisItem.Dept
+                              Size: =9
+                              Color: =RGBA(15, 23, 42, 1)
+                              FontWeight: =FontWeight.Semibold
+                        - lblSpNote:
+                            Control: Label
+                            Properties:
+                              X: =10
+                              Y: =26
+                              Width: =(Parent.TemplateWidth - 20) * 0.36
+                              Height: =18
+                              Text: |-
+                                =With({o: Filter(colMoveF, T = "ong" && Dept = ThisItem.Dept)},
+                                    If(CountRows(o) = 0, "",
+                                        Concat(Filter(ForAll(["GL", "TL", "TM"] As q, {ps: q.Value, n: CountRows(Filter(o, Pos = q.Value))}), n > 0), n & " " & ps, " · ") &
+                                        " sedang ICT/GST"))
+                              Size: =7
+                              Color: =RGBA(71, 85, 105, 1)
+                        - lblSpRatio:
+                            Control: Label
+                            Properties:
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.36
+                              Y: =0
+                              Width: =(Parent.TemplateWidth - 20) * 0.34
+                              Height: =48
+                              Text: |-
+                                ="1 : " & If(ThisItem.GL = 0, "–", Text(ThisItem.TL / ThisItem.GL, "0.0")) & " : " & If(ThisItem.TL = 0, "–", Text(ThisItem.TM / ThisItem.TL, "0.0")) &
+                                    "   |   " & ThisItem.GL & " : " & ThisItem.TL & " : " & Text(ThisItem.TM, "#,##0")
+                              Size: =9
+                              Color: =RGBA(15, 23, 42, 1)
+                        - lblSpGX:
+                            Control: Label
+                            Properties:
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.7
+                              Y: =0
+                              Width: =(Parent.TemplateWidth - 20) * 0.07
+                              Height: =48
+                              Text: =ThisItem.GX
+                              Size: =9
+                              Color: =RGBA(51, 65, 85, 1)
+                              Align: =Align.Right
+                        - lblSpTX:
+                            Control: Label
+                            Properties:
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.77
+                              Y: =0
+                              Width: =(Parent.TemplateWidth - 20) * 0.07
+                              Height: =48
+                              Text: =ThisItem.TX
+                              Size: =9
+                              Color: =RGBA(51, 65, 85, 1)
+                              Align: =Align.Right
+                        - btnSpStatus:
+                            Control: Classic/Button
+                            Properties:
+                              X: =16 + (Parent.TemplateWidth - 20) * 0.86
+                              Y: =11
+                              Width: =(Parent.TemplateWidth - 20) * 0.14 - 8
+                              Height: =26
+                              Text: |-
+                                =With({a: If(ThisItem.GL = 0, 0, ThisItem.TL / ThisItem.GL), b: If(ThisItem.TL = 0, 0, ThisItem.TM / ThisItem.TL)},
+                                    If(ThisItem.GL = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
+                                       b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai"))
+                              Size: =8
+                              FontWeight: =FontWeight.Semibold
+                              DisplayMode: =DisplayMode.View
+                              BorderThickness: =0
+                              RadiusTopLeft: =13
+                              RadiusTopRight: =13
+                              RadiusBottomLeft: =13
+                              RadiusBottomRight: =13
+                              Fill: |-
+                                =Switch(With({a: If(ThisItem.GL = 0, 0, ThisItem.TL / ThisItem.GL), b: If(ThisItem.TL = 0, 0, ThisItem.TM / ThisItem.TL)},
+                                    If(ThisItem.GL = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
+                                       b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(223, 243, 233, 1), "Kurang TL", RGBA(255, 241, 222, 1), "TL berlebih", RGBA(227, 237, 251, 1), RGBA(241, 245, 249, 1))
+                              Color: |-
+                                =Switch(With({a: If(ThisItem.GL = 0, 0, ThisItem.TL / ThisItem.GL), b: If(ThisItem.TL = 0, 0, ThisItem.TM / ThisItem.TL)},
+                                    If(ThisItem.GL = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
+                                       b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(15, 90, 61, 1), "Kurang TL", RGBA(154, 74, 0, 1), "TL berlebih", RGBA(31, 79, 153, 1), RGBA(71, 85, 105, 1))
+                              DisabledFill: |-
+                                =Switch(With({a: If(ThisItem.GL = 0, 0, ThisItem.TL / ThisItem.GL), b: If(ThisItem.TL = 0, 0, ThisItem.TM / ThisItem.TL)},
+                                    If(ThisItem.GL = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
+                                       b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(223, 243, 233, 1), "Kurang TL", RGBA(255, 241, 222, 1), "TL berlebih", RGBA(227, 237, 251, 1), RGBA(241, 245, 249, 1))
+                              DisabledColor: |-
+                                =Switch(With({a: If(ThisItem.GL = 0, 0, ThisItem.TL / ThisItem.GL), b: If(ThisItem.TL = 0, 0, ThisItem.TM / ThisItem.TL)},
+                                    If(ThisItem.GL = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
+                                       b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(15, 90, 61, 1), "Kurang TL", RGBA(154, 74, 0, 1), "TL berlebih", RGBA(31, 79, 153, 1), RGBA(71, 85, 105, 1))
+                        - recSpLine:
+                            Control: Rectangle
+                            Properties:
+                              X: =0
+                              Y: =49
+                              Width: =Parent.TemplateWidth
+                              Height: =1
+                              Fill: =RGBA(226, 232, 240, 1)
+            - conLaborJml:
+                Control: GroupContainer
+                Variant: ManualLayout
+                Properties:
+                  Height: =330
+                  FillPortions: =0
+                  LayoutMinHeight: =330
+                  AlignInContainer: =AlignInContainer.Stretch
+                  Fill: =RGBA(255, 255, 255, 1)
+                  BorderColor: =RGBA(226, 232, 240, 1)
+                  BorderThickness: =1
+                  RadiusTopLeft: =16
+                  RadiusTopRight: =16
+                  RadiusBottomLeft: =16
+                  RadiusBottomRight: =16
+                Children:
+                  - lblLbTitle:
+                      Control: Label
+                      Properties:
+                        X: =20
+                        Y: =14
+                        Width: =Parent.Width - 40
+                        Height: =24
+                        Text: ="Jumlah MP per Labor Type"
+                        Size: =11
+                        Color: =RGBA(15, 23, 42, 1)
+                        FontWeight: =FontWeight.Bold
+                  - lblLbTotal:
+                      Control: Label
+                      Properties:
+                        X: =Parent.Width - 420
+                        Y: =14
+                        Width: =400
+                        Height: =24
+                        Text: ="Total " & Text(Sum(Filter(colLaborF, Periode = gPeriode), n), "#,##0") & If(gHasPrev, "  (" & Text(DateAdd(gPD, -1, TimeUnit.Months), "mmm") & " " & Text(Sum(Filter(colLaborF, Periode = gPrev), n), "#,##0") & " · " & If(Sum(Filter(colLaborF, Periode = gPeriode), n) - Sum(Filter(colLaborF, Periode = gPrev), n) >= 0, "▲ ", "▼ ") & Text(Abs(Sum(Filter(colLaborF, Periode = gPeriode), n) - Sum(Filter(colLaborF, Periode = gPrev), n)), "#,##0") & ")", "")
+                        Size: =9
+                        Color: =RGBA(51, 65, 85, 1)
+                        FontWeight: =FontWeight.Semibold
+                        Align: =Align.Right
+                  - recLbLHead:
+                      Control: Rectangle
+                      Properties:
+                        X: =20 + 0 * ((Parent.Width - 54) / 2 + 14)
+                        Y: =56
+                        Width: =(Parent.Width - 54) / 2
+                        Height: =30
+                        Fill: =RGBA(241, 245, 249, 1)
+                  - lblLbLHLab:
+                      Control: Label
+                      Properties:
+                        X: =20 + 0 * ((Parent.Width - 54) / 2 + 14) + 10 + ((Parent.Width - 54) / 2 - 20) * 0
+                        Y: =56
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =30
+                        Text: ="Labor Type"
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                  - lblLbLHPrev:
+                      Control: Label
+                      Properties:
+                        X: =20 + 0 * ((Parent.Width - 54) / 2 + 14) + 10 + ((Parent.Width - 54) / 2 - 20) * 0.25
+                        Y: =56
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =30
+                        Text: =Text(DateAdd(gPD, -1, TimeUnit.Months), "mmm yyyy")
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                        Align: =Align.Right
+                  - lblLbLHCur:
+                      Control: Label
+                      Properties:
+                        X: =20 + 0 * ((Parent.Width - 54) / 2 + 14) + 10 + ((Parent.Width - 54) / 2 - 20) * 0.5
+                        Y: =56
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =30
+                        Text: =Text(gPD, "mmm yyyy")
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                        Align: =Align.Right
+                  - lblLbLHDlt:
+                      Control: Label
+                      Properties:
+                        X: =20 + 0 * ((Parent.Width - 54) / 2 + 14) + 10 + ((Parent.Width - 54) / 2 - 20) * 0.75
+                        Y: =56
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =30
+                        Text: ="Naik / turun"
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                        Align: =Align.Right
+                  - galLbL:
+                      Control: Gallery
+                      Variant: Vertical
+                      Properties:
+                        TemplatePadding: =0
+                        ShowScrollbar: =false
+                        X: =20 + 0 * ((Parent.Width - 54) / 2 + 14)
+                        Y: =86
+                        Width: =(Parent.Width - 54) / 2
+                        Height: =192
+                        TemplateSize: =32
+                        Items: |-
+                          =ForAll(["A", "F", "T", "D", "E1", "E2"] As x,
+                              {k: x.Value, cur: Sum(Filter(colLaborF, Periode = gPeriode && k = x.Value), n),
+                               prev: Sum(Filter(colLaborF, Periode = gPrev && k = x.Value), n)})
+                      Children:
+                        - lblLbLK:
+                            Control: Label
+                            Properties:
+                              X: =10
+                              Y: =0
+                              Width: =(Parent.TemplateWidth - 20) * 0.25
+                              Height: =32
+                              Text: =ThisItem.k
+                              Size: =9
+                              Color: =RGBA(15, 23, 42, 1)
+                              FontWeight: =FontWeight.Semibold
+                        - lblLbLP:
+                            Control: Label
+                            Properties:
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.25
+                              Y: =0
+                              Width: =(Parent.TemplateWidth - 20) * 0.25
+                              Height: =32
+                              Text: =If(gHasPrev, Text(ThisItem.prev, "#,##0"), "–")
+                              Size: =9
+                              Color: =RGBA(51, 65, 85, 1)
+                              Align: =Align.Right
+                        - lblLbLC:
+                            Control: Label
+                            Properties:
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.5
+                              Y: =0
+                              Width: =(Parent.TemplateWidth - 20) * 0.25
+                              Height: =32
+                              Text: =Text(ThisItem.cur, "#,##0")
+                              Size: =9
+                              Color: =RGBA(15, 23, 42, 1)
+                              FontWeight: =FontWeight.Semibold
+                              Align: =Align.Right
+                        - lblLbLD:
+                            Control: Label
+                            Properties:
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.75
+                              Y: =0
+                              Width: =(Parent.TemplateWidth - 20) * 0.25
+                              Height: =32
+                              Text: =If(!gHasPrev, "–", ThisItem.cur - ThisItem.prev = 0, "0", If(ThisItem.cur - ThisItem.prev > 0, "▲ ", "▼ ") & Text(Abs(ThisItem.cur - ThisItem.prev), "#,##0"))
+                              Size: =9
+                              Color: =If(!gHasPrev || ThisItem.cur - ThisItem.prev = 0, RGBA(71, 85, 105, 1), ThisItem.cur - ThisItem.prev > 0, RGBA(15, 110, 76, 1), RGBA(180, 35, 24, 1))
+                              FontWeight: =FontWeight.Semibold
+                              Align: =Align.Right
+                        - recLbLLine:
+                            Control: Rectangle
+                            Properties:
+                              X: =0
+                              Y: =31
+                              Width: =Parent.TemplateWidth
+                              Height: =1
+                              Fill: =RGBA(226, 232, 240, 1)
+                  - recLbLFoot:
+                      Control: Rectangle
+                      Properties:
+                        X: =20 + 0 * ((Parent.Width - 54) / 2 + 14)
+                        Y: =278
+                        Width: =(Parent.Width - 54) / 2
+                        Height: =32
+                        Fill: =RGBA(248, 250, 252, 1)
+                  - lblLbLFK:
+                      Control: Label
+                      Properties:
+                        X: =20 + 0 * ((Parent.Width - 54) / 2 + 14) + 10
+                        Y: =278
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =32
+                        Text: ="Subtotal"
+                        Size: =9
+                        Color: =RGBA(15, 23, 42, 1)
+                        FontWeight: =FontWeight.Bold
+                  - lblLbLFP:
+                      Control: Label
+                      Properties:
+                        X: =20 + 0 * ((Parent.Width - 54) / 2 + 14) + 10 + ((Parent.Width - 54) / 2 - 20) * 0.25
+                        Y: =278
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =32
+                        Text: =If(gHasPrev, Text(Sum(Filter(colLaborF, Periode = gPrev && k in ["A", "F", "T", "D", "E1", "E2"]), n), "#,##0"), "–")
+                        Size: =9
+                        Color: =RGBA(51, 65, 85, 1)
+                        Align: =Align.Right
+                  - lblLbLFC:
+                      Control: Label
+                      Properties:
+                        X: =20 + 0 * ((Parent.Width - 54) / 2 + 14) + 10 + ((Parent.Width - 54) / 2 - 20) * 0.5
+                        Y: =278
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =32
+                        Text: =Text(Sum(Filter(colLaborF, Periode = gPeriode && k in ["A", "F", "T", "D", "E1", "E2"]), n), "#,##0")
+                        Size: =9
+                        Color: =RGBA(15, 23, 42, 1)
+                        FontWeight: =FontWeight.Bold
+                        Align: =Align.Right
+                  - lblLbLFD:
+                      Control: Label
+                      Properties:
+                        X: =20 + 0 * ((Parent.Width - 54) / 2 + 14) + 10 + ((Parent.Width - 54) / 2 - 20) * 0.75
+                        Y: =278
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =32
+                        Text: |-
+                          =If(!gHasPrev, "–", With({d: Sum(Filter(colLaborF, Periode = gPeriode && k in ["A", "F", "T", "D", "E1", "E2"]), n) - Sum(Filter(colLaborF, Periode = gPrev && k in ["A", "F", "T", "D", "E1", "E2"]), n)}, If(d = 0, "0", If(d > 0, "▲ ", "▼ ") & Text(Abs(d), "#,##0"))))
+                        Size: =9
+                        Color: =RGBA(51, 65, 85, 1)
+                        FontWeight: =FontWeight.Bold
+                        Align: =Align.Right
+                  - recLbRHead:
+                      Control: Rectangle
+                      Properties:
+                        X: =20 + 1 * ((Parent.Width - 54) / 2 + 14)
+                        Y: =56
+                        Width: =(Parent.Width - 54) / 2
+                        Height: =30
+                        Fill: =RGBA(241, 245, 249, 1)
+                  - lblLbRHLab:
+                      Control: Label
+                      Properties:
+                        X: =20 + 1 * ((Parent.Width - 54) / 2 + 14) + 10 + ((Parent.Width - 54) / 2 - 20) * 0
+                        Y: =56
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =30
+                        Text: ="Labor Type"
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                  - lblLbRHPrev:
+                      Control: Label
+                      Properties:
+                        X: =20 + 1 * ((Parent.Width - 54) / 2 + 14) + 10 + ((Parent.Width - 54) / 2 - 20) * 0.25
+                        Y: =56
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =30
+                        Text: =Text(DateAdd(gPD, -1, TimeUnit.Months), "mmm yyyy")
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                        Align: =Align.Right
+                  - lblLbRHCur:
+                      Control: Label
+                      Properties:
+                        X: =20 + 1 * ((Parent.Width - 54) / 2 + 14) + 10 + ((Parent.Width - 54) / 2 - 20) * 0.5
+                        Y: =56
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =30
+                        Text: =Text(gPD, "mmm yyyy")
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                        Align: =Align.Right
+                  - lblLbRHDlt:
+                      Control: Label
+                      Properties:
+                        X: =20 + 1 * ((Parent.Width - 54) / 2 + 14) + 10 + ((Parent.Width - 54) / 2 - 20) * 0.75
+                        Y: =56
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =30
+                        Text: ="Naik / turun"
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                        Align: =Align.Right
+                  - galLbR:
+                      Control: Gallery
+                      Variant: Vertical
+                      Properties:
+                        TemplatePadding: =0
+                        ShowScrollbar: =false
+                        X: =20 + 1 * ((Parent.Width - 54) / 2 + 14)
+                        Y: =86
+                        Width: =(Parent.Width - 54) / 2
+                        Height: =192
+                        TemplateSize: =32
+                        Items: |-
+                          =ForAll(["B1", "B2", "B3", "B4", "C1", "C2"] As x,
+                              {k: x.Value, cur: Sum(Filter(colLaborF, Periode = gPeriode && k = x.Value), n),
+                               prev: Sum(Filter(colLaborF, Periode = gPrev && k = x.Value), n)})
+                      Children:
+                        - lblLbRK:
+                            Control: Label
+                            Properties:
+                              X: =10
+                              Y: =0
+                              Width: =(Parent.TemplateWidth - 20) * 0.25
+                              Height: =32
+                              Text: =ThisItem.k
+                              Size: =9
+                              Color: =RGBA(15, 23, 42, 1)
+                              FontWeight: =FontWeight.Semibold
+                        - lblLbRP:
+                            Control: Label
+                            Properties:
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.25
+                              Y: =0
+                              Width: =(Parent.TemplateWidth - 20) * 0.25
+                              Height: =32
+                              Text: =If(gHasPrev, Text(ThisItem.prev, "#,##0"), "–")
+                              Size: =9
+                              Color: =RGBA(51, 65, 85, 1)
+                              Align: =Align.Right
+                        - lblLbRC:
+                            Control: Label
+                            Properties:
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.5
+                              Y: =0
+                              Width: =(Parent.TemplateWidth - 20) * 0.25
+                              Height: =32
+                              Text: =Text(ThisItem.cur, "#,##0")
+                              Size: =9
+                              Color: =RGBA(15, 23, 42, 1)
+                              FontWeight: =FontWeight.Semibold
+                              Align: =Align.Right
+                        - lblLbRD:
+                            Control: Label
+                            Properties:
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.75
+                              Y: =0
+                              Width: =(Parent.TemplateWidth - 20) * 0.25
+                              Height: =32
+                              Text: =If(!gHasPrev, "–", ThisItem.cur - ThisItem.prev = 0, "0", If(ThisItem.cur - ThisItem.prev > 0, "▲ ", "▼ ") & Text(Abs(ThisItem.cur - ThisItem.prev), "#,##0"))
+                              Size: =9
+                              Color: =If(!gHasPrev || ThisItem.cur - ThisItem.prev = 0, RGBA(71, 85, 105, 1), ThisItem.cur - ThisItem.prev > 0, RGBA(15, 110, 76, 1), RGBA(180, 35, 24, 1))
+                              FontWeight: =FontWeight.Semibold
+                              Align: =Align.Right
+                        - recLbRLine:
+                            Control: Rectangle
+                            Properties:
+                              X: =0
+                              Y: =31
+                              Width: =Parent.TemplateWidth
+                              Height: =1
+                              Fill: =RGBA(226, 232, 240, 1)
+                  - recLbRFoot:
+                      Control: Rectangle
+                      Properties:
+                        X: =20 + 1 * ((Parent.Width - 54) / 2 + 14)
+                        Y: =278
+                        Width: =(Parent.Width - 54) / 2
+                        Height: =32
+                        Fill: =RGBA(248, 250, 252, 1)
+                  - lblLbRFK:
+                      Control: Label
+                      Properties:
+                        X: =20 + 1 * ((Parent.Width - 54) / 2 + 14) + 10
+                        Y: =278
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =32
+                        Text: ="Subtotal"
+                        Size: =9
+                        Color: =RGBA(15, 23, 42, 1)
+                        FontWeight: =FontWeight.Bold
+                  - lblLbRFP:
+                      Control: Label
+                      Properties:
+                        X: =20 + 1 * ((Parent.Width - 54) / 2 + 14) + 10 + ((Parent.Width - 54) / 2 - 20) * 0.25
+                        Y: =278
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =32
+                        Text: =If(gHasPrev, Text(Sum(Filter(colLaborF, Periode = gPrev && k in ["B1", "B2", "B3", "B4", "C1", "C2"]), n), "#,##0"), "–")
+                        Size: =9
+                        Color: =RGBA(51, 65, 85, 1)
+                        Align: =Align.Right
+                  - lblLbRFC:
+                      Control: Label
+                      Properties:
+                        X: =20 + 1 * ((Parent.Width - 54) / 2 + 14) + 10 + ((Parent.Width - 54) / 2 - 20) * 0.5
+                        Y: =278
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =32
+                        Text: =Text(Sum(Filter(colLaborF, Periode = gPeriode && k in ["B1", "B2", "B3", "B4", "C1", "C2"]), n), "#,##0")
+                        Size: =9
+                        Color: =RGBA(15, 23, 42, 1)
+                        FontWeight: =FontWeight.Bold
+                        Align: =Align.Right
+                  - lblLbRFD:
+                      Control: Label
+                      Properties:
+                        X: =20 + 1 * ((Parent.Width - 54) / 2 + 14) + 10 + ((Parent.Width - 54) / 2 - 20) * 0.75
+                        Y: =278
+                        Width: =((Parent.Width - 54) / 2 - 20) * 0.25
+                        Height: =32
+                        Text: |-
+                          =If(!gHasPrev, "–", With({d: Sum(Filter(colLaborF, Periode = gPeriode && k in ["B1", "B2", "B3", "B4", "C1", "C2"]), n) - Sum(Filter(colLaborF, Periode = gPrev && k in ["B1", "B2", "B3", "B4", "C1", "C2"]), n)}, If(d = 0, "0", If(d > 0, "▲ ", "▼ ") & Text(Abs(d), "#,##0"))))
+                        Size: =9
+                        Color: =RGBA(51, 65, 85, 1)
+                        FontWeight: =FontWeight.Bold
+                        Align: =Align.Right
+            - conLaborMov:
+                Control: GroupContainer
+                Variant: ManualLayout
+                Properties:
+                  Height: =380
+                  FillPortions: =0
+                  LayoutMinHeight: =380
+                  AlignInContainer: =AlignInContainer.Stretch
+                  Fill: =RGBA(255, 255, 255, 1)
+                  BorderColor: =RGBA(226, 232, 240, 1)
+                  BorderThickness: =1
+                  RadiusTopLeft: =16
+                  RadiusTopRight: =16
+                  RadiusBottomLeft: =16
+                  RadiusBottomRight: =16
+                Children:
+                  - lblLtTitle:
+                      Control: Label
+                      Properties:
+                        X: =20
+                        Y: =14
+                        Width: =Parent.Width - 40
+                        Height: =24
+                        Text: ="Labor Type Movement"
+                        Size: =11
+                        Color: =RGBA(15, 23, 42, 1)
+                        FontWeight: =FontWeight.Bold
+                  - galLt:
+                      Control: Gallery
+                      Variant: Vertical
+                      Properties:
+                        TemplatePadding: =0
+                        ShowScrollbar: =false
+                        X: =15
+                        Y: =48
+                        Width: =Parent.Width - 30
+                        Height: =Parent.Height - 58
+                        WrapCount: =6
+                        TemplateSize: =160
+                        Items: |-
+                          =ForAll(["A", "F", "T", "D", "E1", "E2", "B1", "B2", "B3", "B4", "C1", "C2"] As x,
+                              With({mm: ForAll(Sequence(12, 0) As i,
+                                  With({p: Text(DateAdd(Date(gFY, 4, 1), i.Value, TimeUnit.Months), "yyyy-mm")},
+                                      {p: p, m: Left(Text(DateAdd(Date(gFY, 4, 1), i.Value, TimeUnit.Months), "mmm"), 1),
+                                       ada: CountRows(Filter(colFY, Periode = p)) > 0,
+                                       n: Sum(Filter(colLaborF, Periode = p && k = x.Value), n)}))},
+                                  {k: x.Value, cur: Sum(Filter(colLaborF, Periode = gPeriode && k = x.Value), n),
+                                   prev: Sum(Filter(colLaborF, Periode = gPrev && k = x.Value), n),
+                                   bars: ForAll(mm As z, {p: z.p, m: z.m, ada: z.ada, n: z.n, mx: Max(1, Max(mm, n))})}))
+                      Children:
+                        - conLtCard:
+                            Control: GroupContainer
+                            Variant: ManualLayout
+                            Properties:
+                              X: =5
+                              Y: =5
+                              Width: =Parent.TemplateWidth - 10
+                              Height: =Parent.TemplateHeight - 10
+                              Fill: =RGBA(255, 255, 255, 1)
+                              BorderColor: =RGBA(226, 232, 240, 1)
+                              BorderThickness: =1
+                              DropShadow: =DropShadow.None
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                            Children:
+                              - lblLtK:
+                                  Control: Label
+                                  Properties:
+                                    X: =10
+                                    Y: =6
+                                    Width: =60
+                                    Height: =24
+                                    Text: =ThisItem.k
+                                    Size: =10
+                                    Color: =RGBA(15, 23, 42, 1)
+                                    FontWeight: =FontWeight.Bold
+                              - lblLtCur:
+                                  Control: Label
+                                  Properties:
+                                    X: =Parent.Width - 110
+                                    Y: =6
+                                    Width: =100
+                                    Height: =24
+                                    Text: =Text(ThisItem.cur, "#,##0")
+                                    Size: =10
+                                    Color: =RGBA(15, 23, 42, 1)
+                                    FontWeight: =FontWeight.Bold
+                                    Align: =Align.Right
+                              - lblLtDlt:
+                                  Control: Label
+                                  Properties:
+                                    X: =10
+                                    Y: =28
+                                    Width: =Parent.Width - 20
+                                    Height: =18
+                                    Text: |-
+                                      =If(!gHasPrev, "vs bulan lalu: –", "vs " & Text(DateAdd(gPD, -1, TimeUnit.Months), "mmm") & ": " & If(ThisItem.cur - ThisItem.prev = 0, "0", If(ThisItem.cur - ThisItem.prev > 0, "▲ ", "▼ ") & Text(Abs(ThisItem.cur - ThisItem.prev), "#,##0")))
+                                    Size: =7
+                                    Color: =If(!gHasPrev || ThisItem.cur - ThisItem.prev = 0, RGBA(71, 85, 105, 1), ThisItem.cur - ThisItem.prev > 0, RGBA(15, 110, 76, 1), RGBA(180, 35, 24, 1))
+                              - galLtBars:
+                                  Control: Gallery
+                                  Variant: Vertical
+                                  Properties:
+                                    TemplatePadding: =0
+                                    ShowScrollbar: =false
+                                    X: =6
+                                    Y: =50
+                                    Width: =Parent.Width - 12
+                                    Height: =84
+                                    WrapCount: =12
+                                    TemplateSize: =84
+                                    Items: =ThisItem.bars
+                                  Children:
+                                    - recLtBar:
+                                        Control: Rectangle
+                                        Properties:
+                                          X: =Parent.TemplateWidth * 0.15
+                                          Y: =64 - Self.Height
+                                          Width: =Parent.TemplateWidth * 0.7
+                                          Height: =If(ThisItem.ada, Max(2, 60 * ThisItem.n / ThisItem.mx), 2)
+                                          Fill: =If(ThisItem.p = gPeriode, RGBA(29, 78, 216, 1), ThisItem.ada, RGBA(147, 177, 230, 1), RGBA(226, 232, 240, 1))
+                                          Tooltip: |-
+                                            =Text(DateValue(ThisItem.p & "-01"), "mmmm yyyy") & ": " & If(ThisItem.ada, Text(ThisItem.n, "#,##0"), "belum ada data")
+                                    - lblLtM:
+                                        Control: Label
+                                        Properties:
+                                          X: =0
+                                          Y: =66
+                                          Width: =Parent.TemplateWidth
+                                          Height: =16
+                                          Text: =ThisItem.m
+                                          Size: =6
+                                          Color: =RGBA(100, 116, 139, 1)
+                                          Align: =Align.Center
             - conAge:
                 Control: GroupContainer
                 Variant: ManualLayout
@@ -1169,16 +2758,6 @@ Screens:
                         Size: =10
                         Color: =RGBA(30, 41, 59, 1)
                         FontWeight: =FontWeight.Semibold
-                  - lblAgeSub:
-                      Control: Label
-                      Properties:
-                        X: =20
-                        Y: =36
-                        Width: =Parent.Width - 40
-                        Height: =20
-                        Text: ="Forecast dari ZPAR Active — asumsi tidak ada penggantian saat pensiun (efektif 1 bulan setelah usia 55, khusus MP Permanen)."
-                        Size: =8
-                        Color: =RGBA(100, 116, 139, 1)
                   - recAgeLg1:
                       Control: Rectangle
                       Properties:
@@ -1296,9 +2875,9 @@ Screens:
                         Width: =Parent.Width - 24
                         Height: =250
                         Items: |-
-                          =With({f: Filter(colUmur, (ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value) && (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value) && (ddDept.Selected.Value = "(Semua)" || Dept = ddDept.Selected.Value))},
+                          =With({f: colUmurF},
                               With({rows: ForAll(Sequence(7, 0) As s,
-                                  With({x: Filter(f, i = s.Value), ref: LookUp(colUmur, i = s.Value)},
+                                  With({x: Filter(f, i = s.Value), ref: LookUp(colUmurF, i = s.Value)},
                                       {i: s.Value, c: ref.c, d: ref.d,
                                        b1: Sum(x, b1), b2: Sum(x, b2), b3: Sum(x, b3), b4: Sum(x, b4), b5: Sum(x, b5), b6: Sum(x, b6),
                                        p: Sum(x, p)}))},
@@ -1471,7 +3050,7 @@ Screens:
                         Height: =170
                         Items: |-
                           =With({hi: LookUp(galUmur.AllItems, i = gUmurI).d, lo: LookUp(galUmur.AllItems, i = gUmurI - 1).d},
-                              Sort(Filter(colPensiun, (ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value) && (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value) && (ddDept.Selected.Value = "(Semua)" || Dept = ddDept.Selected.Value) && Tgl <= hi && (gUmurI = 0 || Tgl > lo)), Tgl))
+                              Sort(Filter(colPensiunF, Tgl <= hi && (gUmurI = 0 || Tgl > lo)), Tgl))
                         TemplateSize: =28
                         TemplatePadding: =0
                         ShowScrollbar: =true
@@ -1508,375 +3087,6 @@ Screens:
                               Color: =RGBA(190, 18, 60, 1)
                               FontWeight: =FontWeight.Semibold
                               Align: =Align.Right
-            - conLabor:
-                Control: GroupContainer
-                Variant: ManualLayout
-                Properties:
-                  Height: =340
-                  FillPortions: =0
-                  LayoutMinHeight: =340
-                  AlignInContainer: =AlignInContainer.Stretch
-                  Fill: =RGBA(255, 255, 255, 1)
-                  BorderColor: =RGBA(226, 232, 240, 1)
-                  BorderThickness: =1
-                  RadiusTopLeft: =16
-                  RadiusTopRight: =16
-                  RadiusBottomLeft: =16
-                  RadiusBottomRight: =16
-                Children:
-                  - lblLaborTitle:
-                      Control: Label
-                      Properties:
-                        X: =20
-                        Y: =14
-                        Width: =Parent.Width - 40
-                        Height: =22
-                        Text: ="Labor Type Movement"
-                        Size: =10
-                        Color: =RGBA(30, 41, 59, 1)
-                        FontWeight: =FontWeight.Semibold
-                  - lblLaborSub:
-                      Control: Label
-                      Properties:
-                        X: =20
-                        Y: =36
-                        Width: =Parent.Width - 40
-                        Height: =20
-                        Text: ="1 fiscal year berjalan, dari data ZPAR terbaru per bulan. Bulan bertanda “–” belum ada snapshot ZPAR-nya."
-                        Size: =8
-                        Color: =RGBA(100, 116, 139, 1)
-                  - recLaborHead:
-                      Control: Rectangle
-                      Properties:
-                        X: =12
-                        Y: =62
-                        Width: =Parent.Width - 24
-                        Height: =28
-                        Fill: =RGBA(248, 250, 252, 1)
-                  - lblLaborHdr:
-                      Control: Label
-                      Properties:
-                        X: =20
-                        Y: =62
-                        Width: =110
-                        Height: =28
-                        Text: ="Labor Type"
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                        FontWeight: =FontWeight.Semibold
-                  - lblLaborM0:
-                      Control: Label
-                      Properties:
-                        X: =12 + 120 + 0 * (Parent.Width - 24 - 120) / 12
-                        Y: =62
-                        Width: =(Parent.Width - 24 - 120) / 12
-                        Height: =28
-                        Text: =Text(DateAdd(Date(gFY, 4, 1), 0, TimeUnit.Months), "mmm yy")
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                        FontWeight: =FontWeight.Semibold
-                        Align: =Align.Right
-                  - lblLaborM1:
-                      Control: Label
-                      Properties:
-                        X: =12 + 120 + 1 * (Parent.Width - 24 - 120) / 12
-                        Y: =62
-                        Width: =(Parent.Width - 24 - 120) / 12
-                        Height: =28
-                        Text: =Text(DateAdd(Date(gFY, 4, 1), 1, TimeUnit.Months), "mmm yy")
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                        FontWeight: =FontWeight.Semibold
-                        Align: =Align.Right
-                  - lblLaborM2:
-                      Control: Label
-                      Properties:
-                        X: =12 + 120 + 2 * (Parent.Width - 24 - 120) / 12
-                        Y: =62
-                        Width: =(Parent.Width - 24 - 120) / 12
-                        Height: =28
-                        Text: =Text(DateAdd(Date(gFY, 4, 1), 2, TimeUnit.Months), "mmm yy")
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                        FontWeight: =FontWeight.Semibold
-                        Align: =Align.Right
-                  - lblLaborM3:
-                      Control: Label
-                      Properties:
-                        X: =12 + 120 + 3 * (Parent.Width - 24 - 120) / 12
-                        Y: =62
-                        Width: =(Parent.Width - 24 - 120) / 12
-                        Height: =28
-                        Text: =Text(DateAdd(Date(gFY, 4, 1), 3, TimeUnit.Months), "mmm yy")
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                        FontWeight: =FontWeight.Semibold
-                        Align: =Align.Right
-                  - lblLaborM4:
-                      Control: Label
-                      Properties:
-                        X: =12 + 120 + 4 * (Parent.Width - 24 - 120) / 12
-                        Y: =62
-                        Width: =(Parent.Width - 24 - 120) / 12
-                        Height: =28
-                        Text: =Text(DateAdd(Date(gFY, 4, 1), 4, TimeUnit.Months), "mmm yy")
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                        FontWeight: =FontWeight.Semibold
-                        Align: =Align.Right
-                  - lblLaborM5:
-                      Control: Label
-                      Properties:
-                        X: =12 + 120 + 5 * (Parent.Width - 24 - 120) / 12
-                        Y: =62
-                        Width: =(Parent.Width - 24 - 120) / 12
-                        Height: =28
-                        Text: =Text(DateAdd(Date(gFY, 4, 1), 5, TimeUnit.Months), "mmm yy")
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                        FontWeight: =FontWeight.Semibold
-                        Align: =Align.Right
-                  - lblLaborM6:
-                      Control: Label
-                      Properties:
-                        X: =12 + 120 + 6 * (Parent.Width - 24 - 120) / 12
-                        Y: =62
-                        Width: =(Parent.Width - 24 - 120) / 12
-                        Height: =28
-                        Text: =Text(DateAdd(Date(gFY, 4, 1), 6, TimeUnit.Months), "mmm yy")
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                        FontWeight: =FontWeight.Semibold
-                        Align: =Align.Right
-                  - lblLaborM7:
-                      Control: Label
-                      Properties:
-                        X: =12 + 120 + 7 * (Parent.Width - 24 - 120) / 12
-                        Y: =62
-                        Width: =(Parent.Width - 24 - 120) / 12
-                        Height: =28
-                        Text: =Text(DateAdd(Date(gFY, 4, 1), 7, TimeUnit.Months), "mmm yy")
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                        FontWeight: =FontWeight.Semibold
-                        Align: =Align.Right
-                  - lblLaborM8:
-                      Control: Label
-                      Properties:
-                        X: =12 + 120 + 8 * (Parent.Width - 24 - 120) / 12
-                        Y: =62
-                        Width: =(Parent.Width - 24 - 120) / 12
-                        Height: =28
-                        Text: =Text(DateAdd(Date(gFY, 4, 1), 8, TimeUnit.Months), "mmm yy")
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                        FontWeight: =FontWeight.Semibold
-                        Align: =Align.Right
-                  - lblLaborM9:
-                      Control: Label
-                      Properties:
-                        X: =12 + 120 + 9 * (Parent.Width - 24 - 120) / 12
-                        Y: =62
-                        Width: =(Parent.Width - 24 - 120) / 12
-                        Height: =28
-                        Text: =Text(DateAdd(Date(gFY, 4, 1), 9, TimeUnit.Months), "mmm yy")
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                        FontWeight: =FontWeight.Semibold
-                        Align: =Align.Right
-                  - lblLaborM10:
-                      Control: Label
-                      Properties:
-                        X: =12 + 120 + 10 * (Parent.Width - 24 - 120) / 12
-                        Y: =62
-                        Width: =(Parent.Width - 24 - 120) / 12
-                        Height: =28
-                        Text: =Text(DateAdd(Date(gFY, 4, 1), 10, TimeUnit.Months), "mmm yy")
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                        FontWeight: =FontWeight.Semibold
-                        Align: =Align.Right
-                  - lblLaborM11:
-                      Control: Label
-                      Properties:
-                        X: =12 + 120 + 11 * (Parent.Width - 24 - 120) / 12
-                        Y: =62
-                        Width: =(Parent.Width - 24 - 120) / 12
-                        Height: =28
-                        Text: =Text(DateAdd(Date(gFY, 4, 1), 11, TimeUnit.Months), "mmm yy")
-                        Size: =8
-                        Color: =RGBA(71, 85, 105, 1)
-                        FontWeight: =FontWeight.Semibold
-                        Align: =Align.Right
-                  - galLabor:
-                      Control: Gallery
-                      Variant: Vertical
-                      Properties:
-                        X: =12
-                        Y: =92
-                        Width: =Parent.Width - 24
-                        Height: =Parent.Height - 104
-                        Items: |-
-                          =ForAll(Sort(GroupBy(Filter(colLabor, (ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value) && (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value) && (ddDept.Selected.Value = "(Semua)" || Dept = ddDept.Selected.Value)), k, Baris), k) As c,
-                              {k: c.k, m0: Sum(Filter(c.Baris, Periode = Text(DateAdd(Date(gFY, 4, 1), 0, TimeUnit.Months), "yyyy-mm")), n), m1: Sum(Filter(c.Baris, Periode = Text(DateAdd(Date(gFY, 4, 1), 1, TimeUnit.Months), "yyyy-mm")), n), m2: Sum(Filter(c.Baris, Periode = Text(DateAdd(Date(gFY, 4, 1), 2, TimeUnit.Months), "yyyy-mm")), n), m3: Sum(Filter(c.Baris, Periode = Text(DateAdd(Date(gFY, 4, 1), 3, TimeUnit.Months), "yyyy-mm")), n), m4: Sum(Filter(c.Baris, Periode = Text(DateAdd(Date(gFY, 4, 1), 4, TimeUnit.Months), "yyyy-mm")), n), m5: Sum(Filter(c.Baris, Periode = Text(DateAdd(Date(gFY, 4, 1), 5, TimeUnit.Months), "yyyy-mm")), n), m6: Sum(Filter(c.Baris, Periode = Text(DateAdd(Date(gFY, 4, 1), 6, TimeUnit.Months), "yyyy-mm")), n), m7: Sum(Filter(c.Baris, Periode = Text(DateAdd(Date(gFY, 4, 1), 7, TimeUnit.Months), "yyyy-mm")), n), m8: Sum(Filter(c.Baris, Periode = Text(DateAdd(Date(gFY, 4, 1), 8, TimeUnit.Months), "yyyy-mm")), n), m9: Sum(Filter(c.Baris, Periode = Text(DateAdd(Date(gFY, 4, 1), 9, TimeUnit.Months), "yyyy-mm")), n), m10: Sum(Filter(c.Baris, Periode = Text(DateAdd(Date(gFY, 4, 1), 10, TimeUnit.Months), "yyyy-mm")), n), m11: Sum(Filter(c.Baris, Periode = Text(DateAdd(Date(gFY, 4, 1), 11, TimeUnit.Months), "yyyy-mm")), n)})
-                        TemplateSize: =28
-                        TemplatePadding: =0
-                        ShowScrollbar: =true
-                      Children:
-                        - lblLtKode:
-                            Control: Label
-                            Properties:
-                              X: =8
-                              Y: =0
-                              Width: =110
-                              Height: =28
-                              Text: =ThisItem.k
-                              Size: =8
-                              Color: =RGBA(30, 41, 59, 1)
-                              FontWeight: =FontWeight.Semibold
-                        - lblLt0:
-                            Control: Label
-                            Properties:
-                              X: =120 + 0 * (Parent.TemplateWidth - 120) / 12
-                              Y: =0
-                              Width: =(Parent.TemplateWidth - 120) / 12
-                              Height: =28
-                              Text: =If(CountRows(Filter(colRekapFY, Periode = Text(DateAdd(Date(gFY, 4, 1), 0, TimeUnit.Months), "yyyy-mm"))) = 0, "–", Text(ThisItem.m0, "#,##0"))
-                              Size: =8
-                              Color: =RGBA(51, 65, 85, 1)
-                              Align: =Align.Right
-                        - lblLt1:
-                            Control: Label
-                            Properties:
-                              X: =120 + 1 * (Parent.TemplateWidth - 120) / 12
-                              Y: =0
-                              Width: =(Parent.TemplateWidth - 120) / 12
-                              Height: =28
-                              Text: =If(CountRows(Filter(colRekapFY, Periode = Text(DateAdd(Date(gFY, 4, 1), 1, TimeUnit.Months), "yyyy-mm"))) = 0, "–", Text(ThisItem.m1, "#,##0"))
-                              Size: =8
-                              Color: =RGBA(51, 65, 85, 1)
-                              Align: =Align.Right
-                        - lblLt2:
-                            Control: Label
-                            Properties:
-                              X: =120 + 2 * (Parent.TemplateWidth - 120) / 12
-                              Y: =0
-                              Width: =(Parent.TemplateWidth - 120) / 12
-                              Height: =28
-                              Text: =If(CountRows(Filter(colRekapFY, Periode = Text(DateAdd(Date(gFY, 4, 1), 2, TimeUnit.Months), "yyyy-mm"))) = 0, "–", Text(ThisItem.m2, "#,##0"))
-                              Size: =8
-                              Color: =RGBA(51, 65, 85, 1)
-                              Align: =Align.Right
-                        - lblLt3:
-                            Control: Label
-                            Properties:
-                              X: =120 + 3 * (Parent.TemplateWidth - 120) / 12
-                              Y: =0
-                              Width: =(Parent.TemplateWidth - 120) / 12
-                              Height: =28
-                              Text: =If(CountRows(Filter(colRekapFY, Periode = Text(DateAdd(Date(gFY, 4, 1), 3, TimeUnit.Months), "yyyy-mm"))) = 0, "–", Text(ThisItem.m3, "#,##0"))
-                              Size: =8
-                              Color: =RGBA(51, 65, 85, 1)
-                              Align: =Align.Right
-                        - lblLt4:
-                            Control: Label
-                            Properties:
-                              X: =120 + 4 * (Parent.TemplateWidth - 120) / 12
-                              Y: =0
-                              Width: =(Parent.TemplateWidth - 120) / 12
-                              Height: =28
-                              Text: =If(CountRows(Filter(colRekapFY, Periode = Text(DateAdd(Date(gFY, 4, 1), 4, TimeUnit.Months), "yyyy-mm"))) = 0, "–", Text(ThisItem.m4, "#,##0"))
-                              Size: =8
-                              Color: =RGBA(51, 65, 85, 1)
-                              Align: =Align.Right
-                        - lblLt5:
-                            Control: Label
-                            Properties:
-                              X: =120 + 5 * (Parent.TemplateWidth - 120) / 12
-                              Y: =0
-                              Width: =(Parent.TemplateWidth - 120) / 12
-                              Height: =28
-                              Text: =If(CountRows(Filter(colRekapFY, Periode = Text(DateAdd(Date(gFY, 4, 1), 5, TimeUnit.Months), "yyyy-mm"))) = 0, "–", Text(ThisItem.m5, "#,##0"))
-                              Size: =8
-                              Color: =RGBA(51, 65, 85, 1)
-                              Align: =Align.Right
-                        - lblLt6:
-                            Control: Label
-                            Properties:
-                              X: =120 + 6 * (Parent.TemplateWidth - 120) / 12
-                              Y: =0
-                              Width: =(Parent.TemplateWidth - 120) / 12
-                              Height: =28
-                              Text: =If(CountRows(Filter(colRekapFY, Periode = Text(DateAdd(Date(gFY, 4, 1), 6, TimeUnit.Months), "yyyy-mm"))) = 0, "–", Text(ThisItem.m6, "#,##0"))
-                              Size: =8
-                              Color: =RGBA(51, 65, 85, 1)
-                              Align: =Align.Right
-                        - lblLt7:
-                            Control: Label
-                            Properties:
-                              X: =120 + 7 * (Parent.TemplateWidth - 120) / 12
-                              Y: =0
-                              Width: =(Parent.TemplateWidth - 120) / 12
-                              Height: =28
-                              Text: =If(CountRows(Filter(colRekapFY, Periode = Text(DateAdd(Date(gFY, 4, 1), 7, TimeUnit.Months), "yyyy-mm"))) = 0, "–", Text(ThisItem.m7, "#,##0"))
-                              Size: =8
-                              Color: =RGBA(51, 65, 85, 1)
-                              Align: =Align.Right
-                        - lblLt8:
-                            Control: Label
-                            Properties:
-                              X: =120 + 8 * (Parent.TemplateWidth - 120) / 12
-                              Y: =0
-                              Width: =(Parent.TemplateWidth - 120) / 12
-                              Height: =28
-                              Text: =If(CountRows(Filter(colRekapFY, Periode = Text(DateAdd(Date(gFY, 4, 1), 8, TimeUnit.Months), "yyyy-mm"))) = 0, "–", Text(ThisItem.m8, "#,##0"))
-                              Size: =8
-                              Color: =RGBA(51, 65, 85, 1)
-                              Align: =Align.Right
-                        - lblLt9:
-                            Control: Label
-                            Properties:
-                              X: =120 + 9 * (Parent.TemplateWidth - 120) / 12
-                              Y: =0
-                              Width: =(Parent.TemplateWidth - 120) / 12
-                              Height: =28
-                              Text: =If(CountRows(Filter(colRekapFY, Periode = Text(DateAdd(Date(gFY, 4, 1), 9, TimeUnit.Months), "yyyy-mm"))) = 0, "–", Text(ThisItem.m9, "#,##0"))
-                              Size: =8
-                              Color: =RGBA(51, 65, 85, 1)
-                              Align: =Align.Right
-                        - lblLt10:
-                            Control: Label
-                            Properties:
-                              X: =120 + 10 * (Parent.TemplateWidth - 120) / 12
-                              Y: =0
-                              Width: =(Parent.TemplateWidth - 120) / 12
-                              Height: =28
-                              Text: =If(CountRows(Filter(colRekapFY, Periode = Text(DateAdd(Date(gFY, 4, 1), 10, TimeUnit.Months), "yyyy-mm"))) = 0, "–", Text(ThisItem.m10, "#,##0"))
-                              Size: =8
-                              Color: =RGBA(51, 65, 85, 1)
-                              Align: =Align.Right
-                        - lblLt11:
-                            Control: Label
-                            Properties:
-                              X: =120 + 11 * (Parent.TemplateWidth - 120) / 12
-                              Y: =0
-                              Width: =(Parent.TemplateWidth - 120) / 12
-                              Height: =28
-                              Text: =If(CountRows(Filter(colRekapFY, Periode = Text(DateAdd(Date(gFY, 4, 1), 11, TimeUnit.Months), "yyyy-mm"))) = 0, "–", Text(ThisItem.m11, "#,##0"))
-                              Size: =8
-                              Color: =RGBA(51, 65, 85, 1)
-                              Align: =Align.Right
-                  - lblLaborEmpty:
-                      Control: Label
-                      Properties:
-                        X: =20
-                        Y: =100
-                        Width: =Parent.Width - 40
-                        Height: =24
-                        Text: ="Tidak ada data."
-                        Size: =9
-                        Color: =RGBA(100, 116, 139, 1)
-                        Visible: =CountRows(galLabor.AllItems) = 0
       - conMonitoring:
           Control: GroupContainer
           Variant: AutoLayout
@@ -1884,9 +3094,9 @@ Screens:
             BorderThickness: =0
             DropShadow: =DropShadow.None
             X: =236
-            Y: =192
+            Y: =268
             Width: =Parent.Width - 248
-            Height: =Parent.Height - 192 - 8
+            Height: =Parent.Height - 268 - 8
             Visible: =gSection = "monitoring"
             LayoutDirection: =LayoutDirection.Vertical
             LayoutGap: =16

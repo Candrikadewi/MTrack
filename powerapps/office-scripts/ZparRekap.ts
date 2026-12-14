@@ -24,6 +24,7 @@
 
 interface RekapRow {
   Periode: string;
+  PersArea: string;
   Directorat: string;
   Division: string;
   Dept: string;
@@ -36,9 +37,28 @@ interface RekapRow {
   LaborJson: string;
   UmurJson: string;
   PensiunJson: string;
+  DetailJson: string;
+  MoveJson: string;
+}
+
+/** One person in "Pergerakan Bulan Ini". t = in | out | dep | ong | arr | mut | pos | kls | sub;
+ * g = the summary bucket; a, b, c = the columns the Dashboard shows for that type. */
+interface Move {
+  t: string;
+  r: string;
+  n: string;
+  l: string;
+  p: string;
+  a: string;
+  b: string;
+  c: string;
+  d: string;
+  g: string;
 }
 
 interface Detail {
+  cross: { [k: string]: { L: number; P: number } };
+  moves: Move[];
   posisi: { [k: string]: number };
   labor: { [k: string]: number };
   lahir: { noreg: string; nama: string; lahir: Date }[];
@@ -92,8 +112,21 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
     labor: ["labor type", "labor_type", "tipe tenaga kerja"],
     lahir: ["tgl lahir", "tanggal lahir", "birth date", "dob"],
     posisi: ["posisi (struktural)", "posisi struktural", "jabatan struktural", "structural position"],
+    area: ["pers area", "personnel area", "persarea"],
+    esg: ["esg", "kelas"],
+    trans: ["transaction", "transaksi"],
+    tgltrans: ["tgl transaksi", "tanggal transaksi"],
+    tglkeluar: ["tgl keluar", "tanggal keluar", "leaving date", "termination date"],
+    reason: ["reason transaksi", "reason"],
+    section: ["section", "seksi"],
+    posBefore: ["posisi (struktural) before", "posisi struktural before"],
+    esgBefore: ["esg before"],
+    dirBefore: ["directorat before", "directorate before", "direktorat before"],
+    divBefore: ["division before", "divisi before"],
+    deptBefore: ["department before", "dept before"],
+    sectBefore: ["section before"],
   };
-  const optional = ["period", "eg", "nama", "labor", "lahir", "posisi"];
+  const required = ["noreg", "status", "gender", "directorat", "division", "dept"];
 
   // Read only the columns we need (much faster than the whole sheet).
   const cols: { [key: string]: (string | number | boolean)[] } = {};
@@ -105,7 +138,7 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
       if (idx >= 0) break;
     }
     if (idx < 0) {
-      if (optional.indexOf(key) < 0) missing.push(key);
+      if (required.indexOf(key) >= 0) missing.push(key);
       cols[key] = [];
       continue;
     }
@@ -121,36 +154,27 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
   // ignored and the period is read from the file.
   const manual = (periodeManual || "").trim();
   let periode = /^\d{4}-\d{2}$/.test(manual) ? manual : "";
+  if (!periode) {
+    for (const v of cols.period) {
+      periode = toPeriod(text(v));
+      if (periode) break;
+    }
+  }
   const groups: { [key: string]: RekapRow } = {};
   const details: { [key: string]: Detail } = {};
   let counted = 0;
   let skipped = 0;
   const reasons: { [key: string]: number } = {};
 
-  for (let i = 0; i < rowCount - 1; i++) {
-    const noreg = text(cols.noreg[i]);
-    if (!noreg) continue;
-    const eg = text(cols.eg[i]).toLowerCase();
-    if (eg && eg !== "active" && eg !== "a") continue;
-    const statusRaw = text(cols.status[i]);
-    const status = normalizeStatus(statusRaw);
-    if (!status) {
-      skipped++;
-      const r = statusRaw ? `Status tidak dikenali (${statusRaw})` : "Status kosong";
-      reasons[r] = (reasons[r] || 0) + 1;
-      continue;
-    }
-    if (!periode && cols.period.length > 0) periode = toPeriod(text(cols.period[i]));
-    const directorat = text(cols.directorat[i]);
-    const division = text(cols.division[i]);
-    const dept = text(cols.dept[i]);
-    const key = [directorat, division, dept, status].join("|");
-    let g = groups[key];
-    if (!g) {
-      g = {
+  // A rekap row for this unit; units that only have movements get one with zero headcount.
+  const rowFor = (area: string, dir: string, div: string, dept: string, status: string): Detail => {
+    const key = [dir, div, dept, status, area].join("|");
+    if (!groups[key]) {
+      groups[key] = {
         Periode: "",
-        Directorat: directorat,
-        Division: division,
+        PersArea: area,
+        Directorat: dir,
+        Division: div,
         Dept: dept,
         StatusKontrak: status,
         Kelompok: isKontrak(status) ? "Kontrak" : "Permanen",
@@ -161,26 +185,128 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
         LaborJson: "",
         UmurJson: "",
         PensiunJson: "",
+        DetailJson: "",
+        MoveJson: "",
       };
-      groups[key] = g;
-      details[key] = { posisi: {}, labor: {}, lahir: [] };
+      details[key] = { cross: {}, moves: [], posisi: {}, labor: {}, lahir: [] };
     }
-    const det = details[key];
-    const posisi = text(cols.posisi[i]).toLowerCase();
-    for (const pg of POSISI_GROUPS) {
-      if (posisi.indexOf(pg[0]) >= 0) {
-        det.posisi[pg[1]] = (det.posisi[pg[1]] || 0) + 1;
-        break;
-      }
-    }
-    const labor = text(cols.labor[i]).toUpperCase();
-    if (labor) det.labor[labor] = (det.labor[labor] || 0) + 1;
+    return details[key];
+  };
+
+  for (let i = 0; i < rowCount - 1; i++) {
+    const noreg = text(cols.noreg[i]);
+    if (!noreg) continue;
+    const eg = text(cols.eg[i]).toLowerCase();
+    const active = !eg || eg === "active" || eg === "a";
+    const terminated = !active && /termin|withdraw|resign|keluar/.test(eg);
+    if (!active && !terminated) continue;
+    const statusRaw = text(cols.status[i]);
+    const status = normalizeStatus(statusRaw);
+    const area = text(cols.area[i]) || "(Tanpa area)";
+    const ict = status === "Outgoing ICT";
+    const unit = (v: string) => v || (ict ? "(Sedang ICT/GST)" : "(Tanpa unit)");
+    const dir = unit(text(cols.directorat[i]));
+    const div = unit(text(cols.division[i]));
+    const dept = unit(text(cols.dept[i]));
+    const nama = text(cols.nama[i]);
+    const posisiRaw = text(cols.posisi[i]);
+    const posisi = posisiGroup(posisiRaw);
+    let labor = text(cols.labor[i]).toUpperCase();
+    if (labor === "B") labor = "B1";
     const lahir = toDate(cols.lahir[i]);
-    if (lahir) det.lahir.push({ noreg, nama: text(cols.nama[i]), lahir });
-    if (isPerempuan(text(cols.gender[i]))) g.Perempuan++;
+    const trans = text(cols.trans[i]).toLowerCase();
+    const tgl = toDate(cols.tgltrans[i]);
+    const inMonth = !!tgl && !!periode && ymd(tgl).slice(0, 7) === periode;
+    const kelas = parseKelas(text(cols.esg[i]));
+    const base = { r: noreg, n: nama, l: labor, p: posisi };
+
+    if (terminated) {
+      const out = toDate(cols.tglkeluar[i]) || tgl;
+      if (!out || !periode || ymd(out).slice(0, 7) !== periode) continue;
+      const cat = outCategory(text(cols.reason[i]), status, lahir, out);
+      rowFor(area, dir, div, dept, status || "Lainnya").moves.push({
+        t: "out",
+        ...base,
+        a: cat,
+        b: [posisiRaw, labor].filter((x) => x).join(" · "),
+        c: dept,
+        d: ymd(out),
+        g: cat,
+      });
+      continue;
+    }
+    if (!status) {
+      skipped++;
+      const r = statusRaw ? `Status tidak dikenali (${statusRaw})` : "Status kosong";
+      reasons[r] = (reasons[r] || 0) + 1;
+      continue;
+    }
+
+    const det = rowFor(area, dir, div, dept, status);
+    const g = groups[[dir, div, dept, status, area].join("|")];
+    const perempuan = isPerempuan(text(cols.gender[i]));
+    const ck = labor + "|" + posisi;
+    if (!det.cross[ck]) det.cross[ck] = { L: 0, P: 0 };
+    if (perempuan) det.cross[ck].P++;
+    else det.cross[ck].L++;
+    if (POSISI_GROUPS.some((pg) => pg[1] === posisi)) det.posisi[posisi] = (det.posisi[posisi] || 0) + 1;
+    if (labor) det.labor[labor] = (det.labor[labor] || 0) + 1;
+    if (lahir) det.lahir.push({ noreg, nama, lahir });
+    if (perempuan) g.Perempuan++;
     else g.Laki++;
     g.Total++;
     counted++;
+
+    // Pergerakan bulan ini (and the ICT/GST still away).
+    const dt = tgl ? ymd(tgl) : "";
+    const ictGst = kelas.n >= 7 ? "ICT" : "GST";
+    const kelasTxt = text(cols.esg[i]);
+    const posBefore = text(cols.posBefore[i]);
+    const deptBefore = text(cols.deptBefore[i]);
+    if (ict || (trans === "ict" && inMonth)) {
+      // Away units are filed under the unit they left, so Dept filters and span notes find them.
+      const home = rowFor(area, unit(text(cols.dirBefore[i])), unit(text(cols.divBefore[i])), unit(deptBefore), status);
+      const m = {
+        ...base,
+        p: posisiGroup(posBefore) || posisi,
+        a: `${ictGst} · ${kelasTxt}`,
+        b: posBefore,
+        c: deptBefore || "(tidak tercatat)",
+        d: dt,
+        g: ictGst,
+      };
+      if (ict) home.moves.push({ t: "ong", ...m });
+      if (trans === "ict" && inMonth) home.moves.push({ t: "dep", ...m });
+    }
+    if (!inMonth) continue;
+    if (trans.indexOf("penerimaan") === 0) {
+      det.moves.push({ t: "in", ...base, a: posisiRaw, b: [labor, status].join(" · "), c: dept, d: dt, g: dept });
+    } else if (trans === "rotasi" || trans === "mutasi") {
+      const from = [deptBefore, text(cols.sectBefore[i])].filter((x) => x).join(" / ");
+      const to = [dept, text(cols.section[i])].filter((x) => x).join(" / ");
+      det.moves.push({ t: "mut", ...base, a: from, b: to, c: trans === "rotasi" ? "Rotasi" : "Mutasi", d: dt, g: dept });
+    } else if (trans === "kembali dari ict") {
+      det.moves.push({ t: "arr", ...base, a: `${ictGst} · ${kelasTxt}`, b: posisiRaw, c: dept, d: dt, g: ictGst });
+    }
+    const pb = posBefore.toLowerCase();
+    if (posBefore && pb !== posisiRaw.toLowerCase() && pb.indexOf("ict") < 0 && posisiRaw.toLowerCase().indexOf("ict") < 0) {
+      const gb = posisiGroup(posBefore);
+      det.moves.push({ t: "pos", ...base, a: posBefore, b: posisiRaw, c: dept, d: dt, g: `${gb} → ${posisi}` });
+    }
+    const kb = parseKelas(text(cols.esgBefore[i]));
+    if (kb.n > 0 && kelas.n > kb.n) {
+      det.moves.push({
+        t: "kls",
+        ...base,
+        a: text(cols.esgBefore[i]),
+        b: kelasTxt,
+        c: dept,
+        d: dt,
+        g: `Kelas ${kb.n} → ${kelas.n}`,
+      });
+    } else if (kb.n > 0 && kelas.n === kb.n && kb.s && kelas.s && kelas.s > kb.s) {
+      det.moves.push({ t: "sub", ...base, a: text(cols.esgBefore[i]), b: kelasTxt, c: dept, d: dt, g: `Kelas ${kelas.n}` });
+    }
   }
   if (!periode) throw new Error("Periode tidak ditemukan di file (kolom Period). Isi periode manual, format YYYY-MM.");
 
@@ -201,6 +327,10 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
     const umur = ageForecast(det.lahir, g.StatusKontrak === "Permanen", checkpoints);
     g.UmurJson = JSON.stringify(umur.rows);
     g.PensiunJson = JSON.stringify(umur.pensiun);
+    g.DetailJson = JSON.stringify(
+      Object.keys(det.cross).map((k) => ({ l: k.split("|")[0], p: k.split("|")[1], L: det.cross[k].L, P: det.cross[k].P }))
+    );
+    g.MoveJson = JSON.stringify(det.moves);
     rekap.push(g);
   }
   return {
@@ -308,6 +438,35 @@ function ageForecast(
     }
   }
   return { rows, pensiun };
+}
+
+/** "Team Leader" -> "TL" (CAMP's structural groups); ICT stays "ICT", the rest "Lainnya". */
+function posisiGroup(raw: string): string {
+  const s = raw.toLowerCase();
+  if (!s) return "";
+  for (const pg of POSISI_GROUPS) if (s.indexOf(pg[0]) >= 0) return pg[1];
+  return s === "ict" ? "ICT" : "Lainnya";
+}
+
+/** "Kelas 6B" -> {n: 6, s: "B"}; "Kelas 10 MGR" -> {n: 10, s: ""}. */
+function parseKelas(raw: string): { n: number; s: string } {
+  const m = raw.match(/(\d+)\s*([A-Za-z])?(?![A-Za-z])/);
+  return m ? { n: Number(m[1]), s: (m[2] || "").toUpperCase() } : { n: 0, s: "" };
+}
+
+/** Why someone left: from Reason Transaksi when it says so, otherwise a guess from age and status. */
+function outCategory(reason: string, status: string, lahir: Date | null, out: Date): string {
+  const r = reason.toLowerCase();
+  if (r.indexOf("dini") >= 0) return "Pensiun dini";
+  if (r.indexOf("pensiun") >= 0 || r.indexOf("retire") >= 0) return "Pensiun";
+  if (r.indexOf("waktu tertentu") >= 0 || r.indexOf("kontrak") >= 0 || r.indexOf("pkwt") >= 0) return "Kontrak habis";
+  if (r.indexOf("undur") >= 0 || r.indexOf("resign") >= 0) return "Resign";
+  if (r) return "Lainnya";
+  const age = lahir ? fullYears(lahir, out) : 0;
+  if (age >= 55) return "Pensiun";
+  if (age >= 50) return "Pensiun dini";
+  if (isKontrak(status)) return "Kontrak habis";
+  return "Resign";
 }
 
 function text(v: string | number | boolean | undefined): string {

@@ -502,6 +502,38 @@ Kerjakan berurutan: kolom dulu, lalu script, flow, upload ulang, baru aplikasi.
 Catatan: berbeda dengan CAMP web, filter Labor Type/Status/Posisi di Age Movement dan detail New In/Retagging di
 Labor Type Movement belum ada, karena keduanya butuh data per karyawan.
 
+## J. Dashboard Tahap 1: filter lengkap, Pergerakan Bulan Ini, Span of Control
+
+Layar Dashboard versi ini memakai 3 kolom baru dan ZPAR lengkap (Active **dan** Terminated). Urutkan langkahnya:
+
+1. Di list **CAMP_Rekap**, tambah kolom:
+   - **PersArea**: Single line of text.
+   - **DetailJson**: Multiple lines of text, plain text.
+   - **MoveJson**: Multiple lines of text, plain text.
+2. Buka Office Script **ZparRekap2** di Excel online, ganti seluruh isinya dengan `office-scripts/ZparRekap.ts`, lalu
+   klik **Save script**.
+3. Di flow **CAMP - Proses ZPAR**:
+   - Di **Run script**, pilih ulang script **ZparRekap2** supaya output barunya terbaca. Biarkan **periodeManual**
+     kosong.
+   - Di **Create item** (CAMP_Rekap), isi **PersArea**, **DetailJson** dan **MoveJson** dari dynamic content
+     _Run script_ dengan nama yang sama. **Save**.
+4. Upload ZPAR bulan ini ke library **ZPAR Upload** dengan nama file baru. Baris EG **Terminated** ikut di dalam
+   file: dari situ dihitung angka **Out**.
+5. Di Power Apps Studio, refresh **CAMP_Rekap** di panel Data, lalu ganti layar Dashboard dengan
+   `screens/Dashboard.pa.yaml` (cara sama dengan I.5).
+6. Tekan **F5**.
+
+Isi tab Demography, berurutan: Executive Summary (bisa ditutup, tombol **Salin teks**), Total Manpower, Manpower
+Movement, Pergerakan Bulan Ini (klik kotak untuk ringkasan dan daftar nama), Span of Control, Jumlah MP per Labor Type,
+Labor Type Movement, Age Movement.
+
+Batasan Tahap 1:
+
+- Filter Labor Type dan Posisi tidak berlaku untuk Manpower Movement, Age Movement dan Vokasi (datanya belum per labor
+  type/posisi). Angka Vokasi juga 0 jika filter Pers Area atau Status dipakai.
+- Kolom **Naik/turun** dan perbandingan bulan lalu hanya muncul jika ZPAR bulan sebelumnya sudah pernah diupload.
+- Ganti Labor Type dan pengecekan Out terhadap ZPAR bulan lalu masuk Tahap 2.
+
 ---
 
 ## Kalau ada masalah
