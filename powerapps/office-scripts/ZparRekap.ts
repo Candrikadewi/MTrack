@@ -102,9 +102,17 @@ interface Hasil {
   alasanDilewati: string;
   kolomHilang: string;
   rekap: RekapRow[];
+  /** Number of rows in rekap; the flow checks CAMP_Rekap against it after writing. */
+  jumlahBaris: number;
+  /** Ready-made SharePoint $batch bodies (boundary "batch_camp"), BATCH_SIZE rows each.
+   * Only filled when the flow passes siteUrl. */
+  batches: string[];
 }
 
-function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
+/** Rows per $batch request: small enough to finish well inside the HTTP action's timeout. */
+const BATCH_SIZE = 50;
+
+function main(workbook: ExcelScript.Workbook, periodeManual?: string, siteUrl?: string): Hasil {
   const aliases: { [key: string]: string[] } = {
     noreg: ["noreg", "no reg", "nik", "employee id", "emp id"],
     status: ["status kontrak", "status_kontrak", "contract status", "status"],
@@ -395,6 +403,7 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
     g.PeopleJson = JSON.stringify(det.people);
     rekap.push(g);
   }
+  const batches = buildBatches(rekap, siteUrl);
   return {
     periode,
     jumlahMP: counted,
@@ -403,8 +412,72 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
       .map((r) => `${r}: ${reasons[r]}`)
       .join("; "),
     kolomHilang: missing.join(", "),
-    rekap,
+    // With siteUrl the flow writes through batches, so rekap is left out to keep the
+    // script's output well below the Run script size limit.
+    rekap: batches.length ? [] : rekap,
+    jumlahBaris: rekap.length,
+    batches,
   };
+}
+
+/** SharePoint $batch bodies that create the CAMP_Rekap items, so the flow needs one HTTP
+ * action per BATCH_SIZE rows instead of one Create item per row. */
+function buildBatches(rekap: RekapRow[], siteUrl?: string): string[] {
+  const site = (siteUrl || "").trim().replace(/\/+$/, "");
+  if (!/^https:\/\//.test(site)) return [];
+  const CRLF = "\r\n";
+  const url = `${site}/_api/web/lists/getbytitle('CAMP_Rekap')/items`;
+  // ASCII only, so the body survives any re-encoding on the way to SharePoint.
+  const ascii = (t: string) => t.replace(/[\u007f-\uffff]/g, (c) => "\\u" + ("0000" + c.charCodeAt(0).toString(16)).slice(-4));
+  const out: string[] = [];
+  for (let i = 0; i < rekap.length; i += BATCH_SIZE) {
+    const parts = rekap.slice(i, i + BATCH_SIZE).map((g) => {
+      // List column names: the script's "Directorat" is the "Directorate" column.
+      const item = {
+        Periode: g.Periode,
+        PersArea: g.PersArea,
+        Directorate: g.Directorat,
+        Division: g.Division,
+        Dept: g.Dept,
+        StatusKontrak: g.StatusKontrak,
+        Kelompok: g.Kelompok,
+        Laki: g.Laki,
+        Perempuan: g.Perempuan,
+        Total: g.Total,
+        PosisiJson: g.PosisiJson,
+        LaborJson: g.LaborJson,
+        UmurJson: g.UmurJson,
+        PensiunJson: g.PensiunJson,
+        DetailJson: g.DetailJson,
+        MoveJson: g.MoveJson,
+        PeopleJson: g.PeopleJson,
+      };
+      return [
+        "--changeset_camp",
+        "Content-Type: application/http",
+        "Content-Transfer-Encoding: binary",
+        "",
+        `POST ${url} HTTP/1.1`,
+        "Content-Type: application/json;odata=nometadata",
+        "Accept: application/json;odata=nometadata",
+        "",
+        ascii(JSON.stringify(item)),
+        "",
+      ].join(CRLF);
+    });
+    out.push(
+      [
+        "--batch_camp",
+        "Content-Type: multipart/mixed; boundary=changeset_camp",
+        "",
+        parts.join(CRLF),
+        "--changeset_camp--",
+        "--batch_camp--",
+        "",
+      ].join(CRLF)
+    );
+  }
+  return out;
 }
 
 function norm(s: string): string {

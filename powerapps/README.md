@@ -683,6 +683,86 @@ khusus. `CAMP_Pemenuhan` berisi nama karyawan; perlakukan sama seperti `CAMP_Vok
 
 ---
 
+## M. Mempercepat flow ZPAR (tulis per 50 baris)
+
+Satu ZPAR menghasilkan sekitar 550 baris rekap. Dengan langkah E.3 dan E.4, flow menjalankan sekitar 1.100 aksi per
+upload (hapus satu per satu, lalu buat satu per satu). Lisensi Microsoft 365 punya batas jumlah aksi per hari, jadi
+kalau beberapa bulan di-upload atau di-resubmit sekaligus, Power Automate menahan flow (_throttling_) dan run
+terlihat berhenti-jalan. Cara di bawah memakai **$batch** SharePoint: puluhan baris dikirim dalam satu aksi, sehingga
+satu upload hanya sekitar 30 aksi. Semua aksi yang dipakai standar (tidak perlu Premium).
+
+Office Script terbaru (bagian L.1) sudah menyiapkan isi batch-nya. Kalau belum, ganti dulu script **ZparRekap2**
+dengan `office-scripts/ZparRekap.ts`.
+
+### M.1 Run script: isi siteUrl
+
+1. Buka flow **CAMP - Proses ZPAR**, klik **Edit**, lalu klik aksi **Run script**. Kalau kotak **siteUrl** belum
+   muncul, pilih ulang **Script**-nya.
+2. Isi **siteUrl**: `https://tmmin.sharepoint.com/sites/CAMP`
+
+### M.2 Compose CRLF (baris baru)
+
+1. Tepat di bawah **Run script**, tambahkan aksi **Compose** (Data Operation). Klik **…**, **Rename**, beri nama
+   `CRLF`.
+2. Di **Inputs**, klik ikon **fx** dan isi: `decodeUriComponent('%0D%0A')`, lalu **Add**.
+
+### M.3 Ganti cara menghapus rekap lama (E.3)
+
+1. Biarkan aksi **Get items** dari E.3. Hapus **Apply to each** yang berisi **Delete item** (klik **…** pada Apply to
+   each itu, lalu **Delete**).
+2. Di bawah Get items, tambahkan aksi **Select** (Data Operation):
+   - **From:** dynamic content **value** (dari Get items).
+   - Klik ikon **Switch Map to text mode** (ikon T di kanan kotak Map), lalu klik **fx** dan tempel:
+
+     ```
+     concat('--changeset_hapus', outputs('CRLF'), 'Content-Type: application/http', outputs('CRLF'), 'Content-Transfer-Encoding: binary', outputs('CRLF'), outputs('CRLF'), 'DELETE https://tmmin.sharepoint.com/sites/CAMP/_api/web/lists/getbytitle(''CAMP_Rekap'')/items(', item()?['ID'], ') HTTP/1.1', outputs('CRLF'), 'If-Match: *', outputs('CRLF'), outputs('CRLF'))
+     ```
+
+3. Tambahkan **Apply to each**. Pada **Select an output**, klik **fx** dan isi: `chunk(body('Select'), 100)`
+4. Di dalamnya, tambahkan **Send an HTTP request to SharePoint**:
+   - **Site Address:** CAMP
+   - **Method:** POST
+   - **Uri:** `_api/$batch`
+   - **Headers:** `Content-Type` = `multipart/mixed; boundary=batch_hapus`, dan `Accept` = `application/json;odata=nometadata`
+   - **Body:** klik **fx** dan tempel:
+
+     ```
+     concat('--batch_hapus', outputs('CRLF'), 'Content-Type: multipart/mixed; boundary=changeset_hapus', outputs('CRLF'), outputs('CRLF'), join(item(), ''), '--changeset_hapus--', outputs('CRLF'), '--batch_hapus--', outputs('CRLF'))
+     ```
+
+### M.4 Ganti cara menulis rekap baru (E.4)
+
+1. Hapus **Apply to each** yang berisi **Create item** (CAMP_Rekap).
+2. Tambahkan **Apply to each** baru. Pada **Select an output**, pilih dynamic content **batches** (dari Run script).
+3. Di dalamnya, tambahkan **Send an HTTP request to SharePoint**:
+   - **Site Address:** CAMP
+   - **Method:** POST
+   - **Uri:** `_api/$batch`
+   - **Headers:** `Content-Type` = `multipart/mixed; boundary=batch_camp`, dan `Accept` = `application/json;odata=nometadata`
+   - **Body:** dynamic content **Current item** (atau **fx**: `item()`)
+4. Klik **…** pada Apply to each ini, **Settings**, nyalakan **Concurrency control**, isi **Degree of Parallelism** =
+   `4`.
+
+### M.5 Cek hasilnya
+
+SharePoint menjawab "berhasil" untuk satu batch walaupun ada baris di dalamnya yang gagal, jadi flow perlu menghitung
+ulang.
+
+1. Di bawah Apply to each M.4, tambahkan **Get items** (SharePoint). Rename menjadi `Cek rekap`.
+   - **List Name:** `CAMP_Rekap`, **Filter Query:** `Periode eq '[periode]'` (sama seperti E.3), **Top Count:**
+     `5000`
+2. Tambahkan **Condition**. Kiri: **fx** `length(body('Cek_rekap')?['value'])`. Operator: **is not equal to**.
+   Kanan: dynamic content **jumlahBaris** (dari Run script).
+3. Di cabang **True**, tambahkan **Terminate**: **Status** = Failed, **Message** =
+   `Jumlah baris CAMP_Rekap tidak sesuai. Buka output Send an HTTP request dan cari kata "error".`
+4. Langkah E.5 (CAMP_Periode) tetap seperti semula, di bawah Condition.
+5. **Save**, lalu upload satu file ZPAR untuk mencoba. Jika run **Succeeded**, jumlah baris CAMP_Rekap untuk
+   periode itu sama dengan **jumlahBaris** di output Run script.
+
+Kalau ingin kembali ke cara lama, kosongkan **siteUrl**: script kembali mengeluarkan **rekap** seperti biasa.
+
+---
+
 ## Kalau ada masalah
 
 | Masalah                                                    | Yang dicek                                                                                                   |
@@ -693,6 +773,7 @@ khusus. `CAMP_Pemenuhan` berisi nama karyawan; perlakukan sama seperti `CAMP_Vok
 | Flow gagal: _Periode tidak ditemukan_                      | Kolom `Period` kosong atau tidak ada; isi **periodeManual** di langkah E.2 dengan format `YYYY-MM`.          |
 | Create item gagal: _Title is required_                     | Langkah B.3 terlewat di list itu.                                                                            |
 | Paste YAML: error pada kontrol tertentu (Gallery/Container) | Sisipkan kontrol itu manual (**Insert**), klik kanan, pilih **View code**, salin, lalu kirim ke saya untuk disesuaikan. |
+| Flow berhenti di **Cek rekap** (M.5)                       | Buka output **Send an HTTP request**; pesan `error` biasanya berarti nama kolom di CAMP_Rekap berbeda ejaan dengan bagian B.4/I/K. |
 | Paste tidak melakukan apa-apa                              | Izin clipboard (G.4) belum diberikan.                                                                        |
 | Rumus bergaris merah setelah paste                         | Nama list atau kolom berbeda ejaan dengan panduan ini. Cek huruf besar/kecil.                               |
 | Dashboard kosong atau angka 0                              | Belum ada baris **Aktif = Yes** di CAMP_Periode, atau flow belum berhasil (bagian F).                       |
