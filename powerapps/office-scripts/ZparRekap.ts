@@ -95,7 +95,7 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
     directorat: ["directorat", "direktorat", "directorate"],
     division: ["division", "divisi"],
     dept: ["department", "dept", "departemen"],
-    period: ["period", "periode"],
+    period: ["period", "periode", "payroll period", "periode data", "bulan", "month"],
     nama: ["nama", "name", "nama lengkap", "employee name"],
     labor: ["labor type", "labor_type", "tipe tenaga kerja"],
     lahir: ["tgl lahir", "tanggal lahir", "birth date", "dob"],
@@ -178,7 +178,7 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
   let periode = /^\d{4}-\d{2}$/.test(manual) ? manual : "";
   if (!periode) {
     for (const v of cols.period) {
-      periode = toPeriod(text(v));
+      periode = periodOf(v);
       if (periode) break;
     }
   }
@@ -330,7 +330,14 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
       det.moves.push({ t: "sub", ...base, a: text(cols.esgBefore[i]), b: kelasTxt, c: dept, d: dt, g: `Kelas ${kelas.n}` });
     }
   }
-  if (!periode) throw new Error("Periode tidak ditemukan di file (kolom Period). Isi periode manual, format YYYY-MM.");
+  if (!periode) {
+    const sample = cols.period.map(text).filter((x) => x)[0];
+    throw new Error(
+      cols.period.length === 0
+        ? "Kolom Period tidak ada di sheet " + sheet.getName() + ". Isi periodeManual di flow, format YYYY-MM."
+        : "Isi kolom Period tidak dikenali (contoh: " + (sample || "kosong") + "). Isi periodeManual di flow, format YYYY-MM."
+    );
+  }
 
   const rekap: RekapRow[] = [];
   const checkpoints = makeCheckpoints(new Date());
@@ -495,12 +502,60 @@ function text(v: string | number | boolean | undefined): string {
   return v === undefined || v === null ? "" : String(v).trim();
 }
 
-/** "09.2026" or "2026-09" -> "2026-09". */
+const MONTHS: { [key: string]: number } = {
+  jan: 1,
+  feb: 2,
+  peb: 2,
+  mar: 3,
+  apr: 4,
+  may: 5,
+  mei: 5,
+  jun: 6,
+  jul: 7,
+  aug: 8,
+  agu: 8,
+  agt: 8,
+  sep: 9,
+  oct: 10,
+  okt: 10,
+  nov: 11,
+  nop: 11,
+  dec: 12,
+  des: 12,
+};
+
+function ym(y: number, m: number): string {
+  if (y < 100) y += 2000;
+  return m >= 1 && m <= 12 && y >= 2000 && y <= 2100 ? `${y}-${m < 10 ? "0" + m : m}` : "";
+}
+
+/**
+ * The period of a Period cell: "09.2026", "2026-09", "202609", "30.09.2026",
+ * "Sep 2026", "September 2026", "Sep-26" or an Excel date -> "2026-09".
+ */
+function periodOf(v: string | number | boolean | undefined): string {
+  if (typeof v === "number") {
+    if (v > 20000 && v < 80000) {
+      const d = toDate(v);
+      return d ? ym(d.getFullYear(), d.getMonth() + 1) : "";
+    }
+    return toPeriod(String(v));
+  }
+  return toPeriod(text(v));
+}
+
 function toPeriod(raw: string): string {
-  const my = raw.match(/^(\d{1,2})[./-](\d{4})$/);
-  if (my) return `${my[2]}-${my[1].length === 1 ? "0" + my[1] : my[1]}`;
-  const ym = raw.match(/^(\d{4})[./-](\d{1,2})/);
-  if (ym) return `${ym[1]}-${ym[2].length === 1 ? "0" + ym[2] : ym[2]}`;
+  const s = raw.trim();
+  let m = s.match(/^(\d{1,2})[./-](\d{4})$/);
+  if (m) return ym(Number(m[2]), Number(m[1]));
+  m = s.match(/^(\d{4})[./-](\d{1,2})(?:[./-]\d{1,2})?(?:[ T].*)?$/);
+  if (m) return ym(Number(m[1]), Number(m[2]));
+  m = s.match(/^(\d{4})(\d{2})$/);
+  if (m) return ym(Number(m[1]), Number(m[2]));
+  m = s.match(/^\d{1,2}[./-](\d{1,2})[./-](\d{4})/);
+  if (m) return ym(Number(m[2]), Number(m[1]));
+  m = s.toLowerCase().match(/^([a-z]{3})[a-z]*[\s.,'-]*(\d{4}|\d{2})$/);
+  if (m && MONTHS[m[1]]) return ym(Number(m[2]), MONTHS[m[1]]);
   return "";
 }
 
