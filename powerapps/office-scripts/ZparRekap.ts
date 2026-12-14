@@ -87,18 +87,6 @@ interface Hasil {
 }
 
 function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
-  const sheet = workbook.getWorksheets()[0];
-  const used = sheet.getUsedRange(true);
-  if (!used) throw new Error("Sheet pertama kosong");
-  const rowCount = used.getRowCount();
-  const colCount = used.getColumnCount();
-  const startRow = used.getRowIndex();
-  const startCol = used.getColumnIndex();
-  const header = sheet
-    .getRangeByIndexes(startRow, startCol, 1, colCount)
-    .getValues()[0]
-    .map((h) => norm(String(h)));
-
   const aliases: { [key: string]: string[] } = {
     noreg: ["noreg", "no reg", "nik", "employee id", "emp id"],
     status: ["status kontrak", "status_kontrak", "contract status", "status"],
@@ -127,6 +115,40 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string): Hasil {
     sectBefore: ["section before"],
   };
   const required = ["noreg", "status", "gender", "directorat", "division", "dept"];
+
+  // Find the ZPAR data: it need not be on the first sheet (files can carry
+  // pivot or summary sheets) and title rows may sit above the header.
+  const has = (row: string[], key: string) => aliases[key].some((a) => row.indexOf(norm(a)) >= 0);
+  let sheet: ExcelScript.Worksheet | undefined;
+  let header: string[] = [];
+  let startRow = 0;
+  let startCol = 0;
+  let rowCount = 0;
+  const seen: string[] = [];
+  for (const ws of workbook.getWorksheets()) {
+    const used = ws.getUsedRange(true);
+    if (!used) continue;
+    seen.push(ws.getName());
+    const top = Math.min(20, used.getRowCount());
+    const rows = ws
+      .getRangeByIndexes(used.getRowIndex(), used.getColumnIndex(), top, used.getColumnCount())
+      .getValues()
+      .map((r) => r.map((h) => norm(String(h))));
+    const r = rows.findIndex((row) => has(row, "noreg") && has(row, "status"));
+    if (r < 0) continue;
+    sheet = ws;
+    header = rows[r];
+    startRow = used.getRowIndex() + r;
+    startCol = used.getColumnIndex();
+    rowCount = used.getRowCount() - r;
+    break;
+  }
+  if (!sheet) {
+    throw new Error(
+      "Data ZPAR tidak ditemukan: tidak ada sheet dengan kolom Noreg dan Status. Sheet yang dicek: " +
+        (seen.join(", ") || "(semua kosong)")
+    );
+  }
 
   // Read only the columns we need (much faster than the whole sheet).
   const cols: { [key: string]: (string | number | boolean)[] } = {};
