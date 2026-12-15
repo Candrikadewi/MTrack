@@ -1171,13 +1171,13 @@ Screens:
                                      {k: x.Value, dlt: Sum(Filter(colLaborF, Periode = gPeriode && k = x.Value), n) - Sum(Filter(colLaborF, Periode = gPrev && k = x.Value), n)}),
                                      Abs(dlt), SortOrder.Descending)),
                                  pens: Sum(Filter(colUmurF, i = 6), p)},
-                              "• Total MP " & Text(t, "#,##0") & " (Permanen " & Text(If(t = 0, 0, pk / t * 100), "0.0") & "% · Kontrak " & Text(If(t = 0, 0, kk / t * 100), "0.0") & "%)" &
+                              "• Total MP " & Text(t, "#,##0") & " (Permanen " & Text(If(Coalesce(t, 0) = 0, 0, pk / t * 100), "0.0") & "% · Kontrak " & Text(If(Coalesce(t, 0) = 0, 0, kk / t * 100), "0.0") & "%)" &
                                   If(gHasPrev, ", " & If(t - prevT >= 0, "naik ", "turun ") & Text(Abs(t - prevT), "#,##0") & " dibanding " & Text(DateAdd(gPD, -1, TimeUnit.Months), "mmmm yyyy", "id-ID"), "") & "." & Char(10) &
                               "• " & CountRows(mIn) & " MP baru" & If(CountRows(mIn) > 0, ", terbanyak di " & topIn.G & " (" & topIn.Jml & ")", "") &
                                   ". Out " & CountRows(mOut) & If(CountRows(mOut) > 0, ", terbanyak karena " & topOut.G & " (" & topOut.Jml & ")", "") & "." & Char(10) &
                               "• ICT/GST: " & CountRows(Filter(colMoveF, T = "dep")) & " berangkat, " & CountRows(Filter(colMoveF, T = "arr")) & " pulang, " &
                                   CountRows(Filter(colMoveF, T = "ong")) & " masih on going." & Char(10) &
-                              "• Span of control GL : TL : TM = 1 : " & If(gl = 0, "–", Text(tl / gl, "0.0")) & " : " & If(tl = 0, "–", Text(tm / tl, "0.0")) &
+                              "• Span of control GL : TL : TM = 1 : " & If(Coalesce(gl, 0) = 0, "–", Text(tl / gl, "0.0")) & " : " & If(Coalesce(tl, 0) = 0, "–", Text(tm / tl, "0.0")) &
                                   " (standar 1 : 3 : 8)" & If(kurang > 0, "; " & kurang & " Dept kurang TL", "") & "." & Char(10) &
                               "• Labor type dengan perubahan terbesar: " & If(gHasPrev && !IsBlank(lab.k) && lab.dlt <> 0, lab.k & " " & If(lab.dlt > 0, "naik ", "turun ") & Text(Abs(lab.dlt), "#,##0"), "–") & "." & Char(10) &
                               "• " & Text(pens, "#,##0") & " Permanen diperkirakan pensiun sampai " & Coalesce(last.c, "akhir periode forecast") & "."
@@ -1372,7 +1372,7 @@ Screens:
                               Y: =18
                               Width: =86
                               Height: =36
-                              Text: =If((Sum(colDetF, L + P) + If(gVokOn, CountRows(colVF), 0)) = 0, "–", Text(Sum(Filter(colDetF, Kel = "Permanen"), L + P) / (Sum(colDetF, L + P) + If(gVokOn, CountRows(colVF), 0)) * 100, "0.0") & "%")
+                              Text: =If(Coalesce(Sum(colDetF, L + P), 0) + If(gVokOn, CountRows(colVF), 0) = 0, "–", Text(Sum(Filter(colDetF, Kel = "Permanen"), L + P) / (Sum(colDetF, L + P) + If(gVokOn, CountRows(colVF), 0)) * 100, "0.0") & "%")
                               Size: =15
                               Color: =RGBA(29, 78, 216, 1)
                               FontWeight: =FontWeight.Bold
@@ -1432,7 +1432,7 @@ Screens:
                               Y: =18
                               Width: =86
                               Height: =36
-                              Text: =If((Sum(colDetF, L + P) + If(gVokOn, CountRows(colVF), 0)) = 0, "–", Text(Sum(Filter(colDetF, Kel = "Kontrak"), L + P) / (Sum(colDetF, L + P) + If(gVokOn, CountRows(colVF), 0)) * 100, "0.0") & "%")
+                              Text: =If(Coalesce(Sum(colDetF, L + P), 0) + If(gVokOn, CountRows(colVF), 0) = 0, "–", Text(Sum(Filter(colDetF, Kel = "Kontrak"), L + P) / (Sum(colDetF, L + P) + If(gVokOn, CountRows(colVF), 0)) * 100, "0.0") & "%")
                               Size: =15
                               Color: =RGBA(15, 110, 76, 1)
                               FontWeight: =FontWeight.Bold
@@ -1492,7 +1492,7 @@ Screens:
                               Y: =18
                               Width: =86
                               Height: =36
-                              Text: =If((Sum(colDetF, L + P) + If(gVokOn, CountRows(colVF), 0)) = 0, "–", Text(If(gVokOn, CountRows(colVF), 0) / (Sum(colDetF, L + P) + If(gVokOn, CountRows(colVF), 0)) * 100, "0.0") & "%")
+                              Text: =If(Coalesce(Sum(colDetF, L + P), 0) + If(gVokOn, CountRows(colVF), 0) = 0, "–", Text(If(gVokOn, CountRows(colVF), 0) / (Sum(colDetF, L + P) + If(gVokOn, CountRows(colVF), 0)) * 100, "0.0") & "%")
                               Size: =15
                               Color: =RGBA(76, 29, 149, 1)
                               FontWeight: =FontWeight.Bold
@@ -2236,7 +2236,7 @@ Screens:
                         Height: =44
                         Text: |-
                           =With({gl: Sum(Filter(colDetF, Pos = "GL"), L + P), tl: Sum(Filter(colDetF, Pos = "TL"), L + P), tm: Sum(Filter(colDetF, Pos = "TM"), L + P)},
-                              "1 : " & If(gl = 0, "–", Text(tl / gl, "0.0")) & " : " & If(tl = 0, "–", Text(tm / tl, "0.0")))
+                              "1 : " & If(Coalesce(gl, 0) = 0, "–", Text(tl / gl, "0.0")) & " : " & If(Coalesce(tl, 0) = 0, "–", Text(tm / tl, "0.0")))
                         Size: =18
                         Color: =RGBA(154, 74, 0, 1)
                         FontWeight: =FontWeight.Bold
@@ -2402,7 +2402,7 @@ Screens:
                               Width: =(Parent.TemplateWidth - 20) * 0.34
                               Height: =48
                               Text: |-
-                                ="1 : " & If(ThisItem.GL = 0, "–", Text(ThisItem.TL / ThisItem.GL, "0.0")) & " : " & If(ThisItem.TL = 0, "–", Text(ThisItem.TM / ThisItem.TL, "0.0")) &
+                                ="1 : " & If(Coalesce(ThisItem.GL, 0) = 0, "–", Text(ThisItem.TL / ThisItem.GL, "0.0")) & " : " & If(Coalesce(ThisItem.TL, 0) = 0, "–", Text(ThisItem.TM / ThisItem.TL, "0.0")) &
                                     "   |   " & ThisItem.GL & " : " & ThisItem.TL & " : " & Text(ThisItem.TM, "#,##0")
                               Size: =9
                               Color: =RGBA(15, 23, 42, 1)
@@ -2436,7 +2436,7 @@ Screens:
                               Width: =(Parent.TemplateWidth - 20) * 0.14 - 8
                               Height: =26
                               Text: |-
-                                =With({a: If(ThisItem.GL = 0, 0, ThisItem.TL / ThisItem.GL), b: If(ThisItem.TL = 0, 0, ThisItem.TM / ThisItem.TL)},
+                                =With({a: If(Coalesce(ThisItem.GL, 0) = 0, 0, ThisItem.TL / ThisItem.GL), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TM / ThisItem.TL)},
                                     If(ThisItem.GL = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
                                        b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai"))
                               Size: =8
@@ -2448,19 +2448,19 @@ Screens:
                               RadiusBottomLeft: =13
                               RadiusBottomRight: =13
                               Fill: |-
-                                =Switch(With({a: If(ThisItem.GL = 0, 0, ThisItem.TL / ThisItem.GL), b: If(ThisItem.TL = 0, 0, ThisItem.TM / ThisItem.TL)},
+                                =Switch(With({a: If(Coalesce(ThisItem.GL, 0) = 0, 0, ThisItem.TL / ThisItem.GL), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TM / ThisItem.TL)},
                                     If(ThisItem.GL = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
                                        b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(223, 243, 233, 1), "Kurang TL", RGBA(255, 241, 222, 1), "TL berlebih", RGBA(227, 237, 251, 1), RGBA(241, 245, 249, 1))
                               Color: |-
-                                =Switch(With({a: If(ThisItem.GL = 0, 0, ThisItem.TL / ThisItem.GL), b: If(ThisItem.TL = 0, 0, ThisItem.TM / ThisItem.TL)},
+                                =Switch(With({a: If(Coalesce(ThisItem.GL, 0) = 0, 0, ThisItem.TL / ThisItem.GL), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TM / ThisItem.TL)},
                                     If(ThisItem.GL = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
                                        b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(15, 90, 61, 1), "Kurang TL", RGBA(154, 74, 0, 1), "TL berlebih", RGBA(31, 79, 153, 1), RGBA(71, 85, 105, 1))
                               DisabledFill: |-
-                                =Switch(With({a: If(ThisItem.GL = 0, 0, ThisItem.TL / ThisItem.GL), b: If(ThisItem.TL = 0, 0, ThisItem.TM / ThisItem.TL)},
+                                =Switch(With({a: If(Coalesce(ThisItem.GL, 0) = 0, 0, ThisItem.TL / ThisItem.GL), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TM / ThisItem.TL)},
                                     If(ThisItem.GL = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
                                        b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(223, 243, 233, 1), "Kurang TL", RGBA(255, 241, 222, 1), "TL berlebih", RGBA(227, 237, 251, 1), RGBA(241, 245, 249, 1))
                               DisabledColor: |-
-                                =Switch(With({a: If(ThisItem.GL = 0, 0, ThisItem.TL / ThisItem.GL), b: If(ThisItem.TL = 0, 0, ThisItem.TM / ThisItem.TL)},
+                                =Switch(With({a: If(Coalesce(ThisItem.GL, 0) = 0, 0, ThisItem.TL / ThisItem.GL), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TM / ThisItem.TL)},
                                     If(ThisItem.GL = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
                                        b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(15, 90, 61, 1), "Kurang TL", RGBA(154, 74, 0, 1), "TL berlebih", RGBA(31, 79, 153, 1), RGBA(71, 85, 105, 1))
                         - recSpLine:
@@ -2696,7 +2696,7 @@ Screens:
                         Width: =((Parent.Width - 54) / 2 - 20) * 0.25
                         Height: =32
                         Text: |-
-                          =If(!gHasPrev, "–", With({d: Sum(Filter(colLaborF, Periode = gPeriode && k in ["A", "F", "T", "D", "E1", "E2"]), n) - Sum(Filter(colLaborF, Periode = gPrev && k in ["A", "F", "T", "D", "E1", "E2"]), n)}, If(d = 0, "0", If(d > 0, "▲ ", "▼ ") & Text(Abs(d), "#,##0"))))
+                          =If(!gHasPrev, "–", With({d: Sum(Filter(colLaborF, Periode = gPeriode && k in ["A", "F", "T", "D", "E1", "E2"]), n) - Sum(Filter(colLaborF, Periode = gPrev && k in ["A", "F", "T", "D", "E1", "E2"]), n)}, If(Coalesce(d, 0) = 0, "0", If(d > 0, "▲ ", "▼ ") & Text(Abs(d), "#,##0"))))
                         Size: =9
                         Color: =RGBA(51, 65, 85, 1)
                         FontWeight: =FontWeight.Bold
@@ -2886,7 +2886,7 @@ Screens:
                         Width: =((Parent.Width - 54) / 2 - 20) * 0.25
                         Height: =32
                         Text: |-
-                          =If(!gHasPrev, "–", With({d: Sum(Filter(colLaborF, Periode = gPeriode && k in ["B1", "B2", "B3", "B4", "C1", "C2"]), n) - Sum(Filter(colLaborF, Periode = gPrev && k in ["B1", "B2", "B3", "B4", "C1", "C2"]), n)}, If(d = 0, "0", If(d > 0, "▲ ", "▼ ") & Text(Abs(d), "#,##0"))))
+                          =If(!gHasPrev, "–", With({d: Sum(Filter(colLaborF, Periode = gPeriode && k in ["B1", "B2", "B3", "B4", "C1", "C2"]), n) - Sum(Filter(colLaborF, Periode = gPrev && k in ["B1", "B2", "B3", "B4", "C1", "C2"]), n)}, If(Coalesce(d, 0) = 0, "0", If(d > 0, "▲ ", "▼ ") & Text(Abs(d), "#,##0"))))
                         Size: =9
                         Color: =RGBA(51, 65, 85, 1)
                         FontWeight: =FontWeight.Bold
@@ -2986,7 +2986,7 @@ Screens:
                                     Width: =Parent.Width - 20
                                     Height: =30
                                     Text: |-
-                                      =With({n: CountRows(Filter(colCmpF, InY && !HX && YLab = gLbSel))}, If(n = 0, "0", "+" & Text(n, "#,##0")))
+                                      =With({n: CountRows(Filter(colCmpF, InY && !HX && YLab = gLbSel))}, If(Coalesce(n, 0) = 0, "0", "+" & Text(n, "#,##0")))
                                     Size: =14
                                     Color: =RGBA(15, 110, 76, 1)
                                     FontWeight: =FontWeight.Bold
@@ -3025,7 +3025,7 @@ Screens:
                                     Width: =Parent.Width - 20
                                     Height: =30
                                     Text: |-
-                                      =With({n: CountRows(Filter(colCmpF, HX && HY && InY && YLab = gLbSel && (!InX || XLab <> gLbSel)))}, If(n = 0, "0", "+" & Text(n, "#,##0")))
+                                      =With({n: CountRows(Filter(colCmpF, HX && HY && InY && YLab = gLbSel && (!InX || XLab <> gLbSel)))}, If(Coalesce(n, 0) = 0, "0", "+" & Text(n, "#,##0")))
                                     Size: =14
                                     Color: =RGBA(15, 110, 76, 1)
                                     FontWeight: =FontWeight.Bold
@@ -3064,7 +3064,7 @@ Screens:
                                     Width: =Parent.Width - 20
                                     Height: =30
                                     Text: |-
-                                      =With({n: CountRows(Filter(colCmpF, InX && !HY && XLab = gLbSel))}, If(n = 0, "0", "−" & Text(n, "#,##0")))
+                                      =With({n: CountRows(Filter(colCmpF, InX && !HY && XLab = gLbSel))}, If(Coalesce(n, 0) = 0, "0", "−" & Text(n, "#,##0")))
                                     Size: =14
                                     Color: =RGBA(180, 35, 24, 1)
                                     FontWeight: =FontWeight.Bold
@@ -3103,7 +3103,7 @@ Screens:
                                     Width: =Parent.Width - 20
                                     Height: =30
                                     Text: |-
-                                      =With({n: CountRows(Filter(colCmpF, HX && HY && InX && XLab = gLbSel && (!InY || YLab <> gLbSel)))}, If(n = 0, "0", "−" & Text(n, "#,##0")))
+                                      =With({n: CountRows(Filter(colCmpF, HX && HY && InX && XLab = gLbSel && (!InY || YLab <> gLbSel)))}, If(Coalesce(n, 0) = 0, "0", "−" & Text(n, "#,##0")))
                                     Size: =14
                                     Color: =RGBA(180, 35, 24, 1)
                                     FontWeight: =FontWeight.Bold
@@ -3643,7 +3643,7 @@ Screens:
                         Y: =418
                         Width: =Parent.Width - 40
                         Height: =18
-                        Text: =If(gUmurI = 0, "Sudah pensiun (dikeluarkan dari figure aktif)", "Baru pensiun sejak " & LookUp(galUmur.AllItems, i = gUmurI - 1).c) & " · " & CountRows(galPensiun.AllItems) & " orang"
+                        Text: =If(Coalesce(gUmurI, 0) = 0, "Sudah pensiun (dikeluarkan dari figure aktif)", "Baru pensiun sejak " & LookUp(galUmur.AllItems, i = gUmurI - 1).c) & " · " & CountRows(galPensiun.AllItems) & " orang"
                         Size: =8
                         Color: =RGBA(100, 116, 139, 1)
                         FontWeight: =FontWeight.Semibold
@@ -4607,7 +4607,7 @@ Screens:
                               Width: =(Parent.TemplateWidth - 20) * 0.2
                               Height: =32
                               Text: |-
-                                =With({d: ThisItem.NY - ThisItem.NX}, If(d = 0, "0", If(d > 0, "▲ ", "▼ ") & Text(Abs(d), "#,##0")))
+                                =With({d: ThisItem.NY - ThisItem.NX}, If(Coalesce(d, 0) = 0, "0", If(d > 0, "▲ ", "▼ ") & Text(Abs(d), "#,##0")))
                               Size: =9
                               Color: =If(ThisItem.NY > ThisItem.NX, RGBA(15, 110, 76, 1), ThisItem.NY < ThisItem.NX, RGBA(180, 35, 24, 1), RGBA(71, 85, 105, 1))
                               FontWeight: =FontWeight.Semibold
@@ -4707,7 +4707,7 @@ Screens:
                                     Width: =Parent.Width - 20
                                     Height: =30
                                     Text: |-
-                                      =With({n: CountRows(Filter(colCmpD, InY && !HX && YD = gCmpDK))}, If(n = 0, "0", "+" & Text(n, "#,##0")))
+                                      =With({n: CountRows(Filter(colCmpD, InY && !HX && YD = gCmpDK))}, If(Coalesce(n, 0) = 0, "0", "+" & Text(n, "#,##0")))
                                     Size: =14
                                     Color: =RGBA(15, 110, 76, 1)
                                     FontWeight: =FontWeight.Bold
@@ -4746,7 +4746,7 @@ Screens:
                                     Width: =Parent.Width - 20
                                     Height: =30
                                     Text: |-
-                                      =With({n: CountRows(Filter(colCmpD, HX && HY && InY && YD = gCmpDK && (!InX || XD <> gCmpDK)))}, If(n = 0, "0", "+" & Text(n, "#,##0")))
+                                      =With({n: CountRows(Filter(colCmpD, HX && HY && InY && YD = gCmpDK && (!InX || XD <> gCmpDK)))}, If(Coalesce(n, 0) = 0, "0", "+" & Text(n, "#,##0")))
                                     Size: =14
                                     Color: =RGBA(15, 110, 76, 1)
                                     FontWeight: =FontWeight.Bold
@@ -4785,7 +4785,7 @@ Screens:
                                     Width: =Parent.Width - 20
                                     Height: =30
                                     Text: |-
-                                      =With({n: CountRows(Filter(colCmpD, InX && !HY && XD = gCmpDK))}, If(n = 0, "0", "−" & Text(n, "#,##0")))
+                                      =With({n: CountRows(Filter(colCmpD, InX && !HY && XD = gCmpDK))}, If(Coalesce(n, 0) = 0, "0", "−" & Text(n, "#,##0")))
                                     Size: =14
                                     Color: =RGBA(180, 35, 24, 1)
                                     FontWeight: =FontWeight.Bold
@@ -4824,7 +4824,7 @@ Screens:
                                     Width: =Parent.Width - 20
                                     Height: =30
                                     Text: |-
-                                      =With({n: CountRows(Filter(colCmpD, HX && HY && InX && XD = gCmpDK && (!InY || YD <> gCmpDK)))}, If(n = 0, "0", "−" & Text(n, "#,##0")))
+                                      =With({n: CountRows(Filter(colCmpD, HX && HY && InX && XD = gCmpDK && (!InY || YD <> gCmpDK)))}, If(Coalesce(n, 0) = 0, "0", "−" & Text(n, "#,##0")))
                                     Size: =14
                                     Color: =RGBA(180, 35, 24, 1)
                                     FontWeight: =FontWeight.Bold

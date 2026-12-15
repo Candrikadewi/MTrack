@@ -1844,7 +1844,7 @@ Screens:
                                     Text: |-
                                       =With({rows: Filter(colMon, Jenis = "PKWT" && I = ThisItem.i)},
                                           With({e: CountRows(rows), r: CountRows(Filter(rows, Kat <> "rev")), t: CountRows(Filter(rows, Kat in ["isi", "blm", "tdk"]))},
-                                              If(e = 0, "Tidak ada PKWT berakhir", r = e, t & " Terminate dari " & e, r = 0, e & " belum review ×",
+                                              If(Coalesce(e, 0) = 0, "Tidak ada PKWT berakhir", r = e, t & " Terminate dari " & e, r = 0, e & " belum review ×",
                                                   t & " Terminate + " & (e - r) & " belum review ×")))
                                     Size: =7
                                     Color: =RGBA(71, 85, 105, 1)
@@ -2460,7 +2460,7 @@ Screens:
                               Y: =50
                               Width: =Parent.Width - 24
                               Height: =16
-                              Text: =If(Sum(colDem, q) = 0, "", Text(Sum(colAlloc, t) / Sum(colDem, q) * 100, "0") & "% dari demand")
+                              Text: =If(Coalesce(Sum(colDem, q), 0) = 0, "", Text(Sum(colAlloc, t) / Sum(colDem, q) * 100, "0") & "% dari demand")
                               Size: =7
                               Color: =RGBA(71, 85, 105, 1)
                         - btnSimT1Hit:
@@ -6824,7 +6824,7 @@ Screens:
                                 =With({l: LookUp(colLot, id = "rb" & ThisItem.BID && src <> "pool")}, If(IsBlank(ThisItem.Rel), "–", IsBlank(l.id), "Di luar horizon / sudah terserap",
                                     With({a: AddColumns(GroupBy(Filter(colAlloc, lid = l.id), i, g), T, Sum(g, t))},
                                         Concat(a, Text(DateAdd(gM0, i, TimeUnit.Months), "mmm yy", "id-ID") & ": " & T, " · ") & If(CountRows(a) > 0, "  → ", "") &
-                                        If(l.sisa = 0, "terserap penuh di " & Text(DateAdd(gM0, Max(a, i), TimeUnit.Months), "mmm yy", "id-ID"), l.sisa & " masih tunggu"))))
+                                        If(Coalesce(l.sisa, 0) = 0, "terserap penuh di " & Text(DateAdd(gM0, Max(a, i), TimeUnit.Months), "mmm yy", "id-ID"), l.sisa & " masih tunggu"))))
                               Size: =8
                               Color: =RGBA(51, 65, 85, 1)
                         - recPrjSimTLine:
@@ -7838,7 +7838,7 @@ Screens:
                                 =With({l: LookUp(colLot, id = "rb" & ThisItem.BID && src <> "pool")}, If(IsBlank(ThisItem.Rel), "–", IsBlank(l.id), "Di luar horizon / sudah terserap",
                                     With({a: AddColumns(GroupBy(Filter(colAlloc, lid = l.id), i, g), T, Sum(g, t))},
                                         Concat(a, Text(DateAdd(gM0, i, TimeUnit.Months), "mmm yy", "id-ID") & ": " & T, " · ") & If(CountRows(a) > 0, "  → ", "") &
-                                        If(l.sisa = 0, "terserap penuh di " & Text(DateAdd(gM0, Max(a, i), TimeUnit.Months), "mmm yy", "id-ID"), l.sisa & " masih tunggu"))))
+                                        If(Coalesce(l.sisa, 0) = 0, "terserap penuh di " & Text(DateAdd(gM0, Max(a, i), TimeUnit.Months), "mmm yy", "id-ID"), l.sisa & " masih tunggu"))))
                               Size: =8
                               Color: =RGBA(51, 65, 85, 1)
                         - recTktSimTLine:
@@ -8083,7 +8083,7 @@ Screens:
                             Properties:
                               X: =20
                               Y: =114
-                              Width: =(Parent.Width - 40) * If(Sum(Filter(colRBm, Jenis = "Kaizen" && LG <> "B/C"), Qty) = 0, 0, Min(1, Sum(Filter(colRBm, Jenis = "Kaizen" && LG <> "B/C"), Util) / Sum(Filter(colRBm, Jenis = "Kaizen" && LG <> "B/C"), Qty)))
+                              Width: =(Parent.Width - 40) * If(Coalesce(Sum(Filter(colRBm, Jenis = "Kaizen" && LG <> "B/C"), Qty), 0) = 0, 0, Min(1, Sum(Filter(colRBm, Jenis = "Kaizen" && LG <> "B/C"), Util) / Sum(Filter(colRBm, Jenis = "Kaizen" && LG <> "B/C"), Qty)))
                               Height: =10
                               Fill: =RGBA(106, 76, 226, 1)
                         - lblKzAFPct:
@@ -8093,7 +8093,7 @@ Screens:
                               Y: =126
                               Width: =Parent.Width - 40
                               Height: =20
-                              Text: =If(Sum(Filter(colRBm, Jenis = "Kaizen" && LG <> "B/C"), Qty) = 0, "–", Text(Sum(Filter(colRBm, Jenis = "Kaizen" && LG <> "B/C"), Util) / Sum(Filter(colRBm, Jenis = "Kaizen" && LG <> "B/C"), Qty) * 100, "0") & "% diutilisasi")
+                              Text: =If(Coalesce(Sum(Filter(colRBm, Jenis = "Kaizen" && LG <> "B/C"), Qty), 0) = 0, "–", Text(Sum(Filter(colRBm, Jenis = "Kaizen" && LG <> "B/C"), Util) / Sum(Filter(colRBm, Jenis = "Kaizen" && LG <> "B/C"), Qty) * 100, "0") & "% diutilisasi")
                               Size: =8
                               Color: =RGBA(71, 85, 105, 1)
                         - recKzAFDHead:
@@ -8444,7 +8444,7 @@ Screens:
                             Properties:
                               X: =20
                               Y: =114
-                              Width: =(Parent.Width - 40) * If(Sum(Filter(colRBm, Jenis = "Kaizen" && LG = "B/C"), Qty) = 0, 0, Min(1, Sum(Filter(colRBm, Jenis = "Kaizen" && LG = "B/C"), Util) / Sum(Filter(colRBm, Jenis = "Kaizen" && LG = "B/C"), Qty)))
+                              Width: =(Parent.Width - 40) * If(Coalesce(Sum(Filter(colRBm, Jenis = "Kaizen" && LG = "B/C"), Qty), 0) = 0, 0, Min(1, Sum(Filter(colRBm, Jenis = "Kaizen" && LG = "B/C"), Util) / Sum(Filter(colRBm, Jenis = "Kaizen" && LG = "B/C"), Qty)))
                               Height: =10
                               Fill: =RGBA(0, 138, 23, 1)
                         - lblKzBCPct:
@@ -8454,7 +8454,7 @@ Screens:
                               Y: =126
                               Width: =Parent.Width - 40
                               Height: =20
-                              Text: =If(Sum(Filter(colRBm, Jenis = "Kaizen" && LG = "B/C"), Qty) = 0, "–", Text(Sum(Filter(colRBm, Jenis = "Kaizen" && LG = "B/C"), Util) / Sum(Filter(colRBm, Jenis = "Kaizen" && LG = "B/C"), Qty) * 100, "0") & "% diutilisasi")
+                              Text: =If(Coalesce(Sum(Filter(colRBm, Jenis = "Kaizen" && LG = "B/C"), Qty), 0) = 0, "–", Text(Sum(Filter(colRBm, Jenis = "Kaizen" && LG = "B/C"), Util) / Sum(Filter(colRBm, Jenis = "Kaizen" && LG = "B/C"), Qty) * 100, "0") & "% diutilisasi")
                               Size: =8
                               Color: =RGBA(71, 85, 105, 1)
                         - recKzBCDHead:
