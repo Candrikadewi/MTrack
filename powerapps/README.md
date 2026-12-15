@@ -579,6 +579,11 @@ Kontrak 2. Office Script sekarang ikut menyimpan Tgl Masuk karyawan kontrak.
 
 ### L.2 Empat list baru
 
+Keempat list ini **tidak diisi oleh flow ZPAR**; isinya diinput sendiri. File `templates/CAMP_list_baru.xlsx` berisi
+satu sheet per list dengan nama kolom yang sudah benar, dan sheet `CAMP_Area` sudah terisi Pers Area dari ZPAR (cek
+pengelompokannya). Cara cepat mengisi: buka list, klik **Edit in grid view**, lalu copy-paste baris dari Excel. Kolom
+**Rencana** di `CAMP_RencanaBaris` diisi dengan memilih nama rencananya di grid.
+
 Buat dengan cara B.1 dan B.3. Ada dua tipe kolom baru yang belum ada di B.2:
 
 - **Choice**: saat **+ Add column**, pilih **Choice**, isi pilihannya satu per baris persis seperti di tabel.
@@ -758,6 +763,9 @@ ulang.
 4. Langkah E.5 (CAMP_Periode) tetap seperti semula, di bawah Condition.
 5. **Save**, lalu upload satu file ZPAR untuk mencoba. Jika run **Succeeded**, jumlah baris CAMP_Rekap untuk
    periode itu sama dengan **jumlahBaris** di output Run script.
+
+Upload beberapa bulan sekaligus: upload file **satu per satu**, tunggu run sebelumnya **Succeeded** baru upload
+berikutnya, mulai dari bulan paling lama. Dengan begitu periode terakhir yang tertandai **Aktif** adalah bulan terbaru.
 
 Kalau ingin kembali ke cara lama, kosongkan **siteUrl**: script kembali mengeluarkan **rekap** seperti biasa.
 
