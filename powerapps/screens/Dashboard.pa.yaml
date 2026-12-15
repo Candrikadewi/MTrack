@@ -2610,9 +2610,9 @@ Screens:
                             Control: Label
                             Properties:
                               X: =10 + (Parent.TemplateWidth - 20) * 0.72
-                              Y: =If(ThisItem.VK > 0, 4, 0)
+                              Y: =0
                               Width: =(Parent.TemplateWidth - 20) * 0.09
-                              Height: =If(ThisItem.VK > 0, 24, 48)
+                              Height: =48
                               Text: =Text(ThisItem.TM + ThisItem.VK, "#,##0")
                               Size: =9
                               Color: =RGBA(51, 65, 85, 1)
@@ -2621,9 +2621,9 @@ Screens:
                             Control: Label
                             Properties:
                               X: =10 + (Parent.TemplateWidth - 20) * 0.72
-                              Y: =26
+                              Y: =34
                               Width: =(Parent.TemplateWidth - 20) * 0.09
-                              Height: =18
+                              Height: =14
                               Text: =If(ThisItem.VK > 0, "incl. " & ThisItem.VK & " vokasi", "")
                               Size: =7
                               Color: =RGBA(71, 85, 105, 1)
