@@ -37,10 +37,10 @@ Screens:
         ClearCollect(colDirDiv, Distinct(Filter(colRekap, Directorate = gF.R), Division));
         ClearCollect(colDeptArea, ForAll(GroupBy(colRekap, Dept, grp) As g, {Dept: g.Dept, Area: First(g.grp).PersArea}));
         ClearCollect(colAreaMap, ForAll(CAMP_Area As a, {Area: a.Title, Grp: a.Grup, Kota: a.Kota}));
-        ClearCollect(colPpl, Ungroup(ForAll(colRekap As r,
+        ClearCollect(colPpl, Filter(Ungroup(ForAll(colRekap As r,
             {Baris: ForAll(Table(ParseJSON(Coalesce(r.PeopleJson, "[]"))) As j,
                 {Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Lab: Text(j.Value.l), Pos: Text(j.Value.p), M: Text(j.Value.m),
-                 Area: r.PersArea, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak})}), Baris));
+                 Area: r.PersArea, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak})}), Baris), !IsBlank(Noreg)));
         ClearCollect(colPem, ForAll(Filter(CAMP_Pemenuhan, TglBerakhir >= DateAdd(gM0, -3, TimeUnit.Months)) As p,
             {Noreg: p.Noreg, Nama: p.Nama, Jenis: p.Jenis.Value, Div: p.Division, Dept: p.Dept, Tgl: p.TglBerakhir,
              Hasil: p.Hasil.Value, Diganti: p.Diganti.Value, PNama: p.PenggantiNama, PNoreg: p.PenggantiNoreg, TglIsi: p.TglTerisi}));
@@ -646,10 +646,10 @@ Screens:
                     ClearCollect(colDirDiv, Distinct(Filter(colRekap, Directorate = gF.R), Division));
                     ClearCollect(colDeptArea, ForAll(GroupBy(colRekap, Dept, grp) As g, {Dept: g.Dept, Area: First(g.grp).PersArea}));
                     ClearCollect(colAreaMap, ForAll(CAMP_Area As a, {Area: a.Title, Grp: a.Grup, Kota: a.Kota}));
-                    ClearCollect(colPpl, Ungroup(ForAll(colRekap As r,
+                    ClearCollect(colPpl, Filter(Ungroup(ForAll(colRekap As r,
                         {Baris: ForAll(Table(ParseJSON(Coalesce(r.PeopleJson, "[]"))) As j,
                             {Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Lab: Text(j.Value.l), Pos: Text(j.Value.p), M: Text(j.Value.m),
-                             Area: r.PersArea, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak})}), Baris));
+                             Area: r.PersArea, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak})}), Baris), !IsBlank(Noreg)));
                     ClearCollect(colPem, ForAll(Filter(CAMP_Pemenuhan, TglBerakhir >= DateAdd(gM0, -3, TimeUnit.Months)) As p,
                         {Noreg: p.Noreg, Nama: p.Nama, Jenis: p.Jenis.Value, Div: p.Division, Dept: p.Dept, Tgl: p.TglBerakhir,
                          Hasil: p.Hasil.Value, Diganti: p.Diganti.Value, PNama: p.PenggantiNama, PNoreg: p.PenggantiNoreg, TglIsi: p.TglTerisi}));

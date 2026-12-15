@@ -35,27 +35,27 @@ Screens:
             ClearCollect(colPerTmp, colPer, Filter(Distinct(colRekapFY, Periode), !(Value in colPer.Value)));
             ClearCollect(colPer, Sort(colPerTmp, Value, SortOrder.Descending));
             ClearCollect(colFY, ForAll(colRekapFY As r, {Periode: r.Periode, Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Kelompok: r.Kelompok, Total: r.Total}));
-            ClearCollect(colDet, Ungroup(ForAll(colRekap As r,
+            ClearCollect(colDet, Filter(Ungroup(ForAll(colRekap As r,
                 {Baris: ForAll(Table(ParseJSON(Coalesce(r.DetailJson, "[]"))) As j,
                     {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Kel: r.Kelompok,
-                     Lab: Text(j.Value.l), Pos: Text(j.Value.p), L: Value(j.Value.L), P: Value(j.Value.P)})}), Baris));
-            ClearCollect(colMove, Ungroup(ForAll(colRekap As r,
+                     Lab: Text(j.Value.l), Pos: Text(j.Value.p), L: Value(j.Value.L), P: Value(j.Value.P)})}), Baris), !IsBlank(Kel) && !IsBlank(L)));
+            ClearCollect(colMove, Filter(Ungroup(ForAll(colRekap As r,
                 {Baris: ForAll(Table(ParseJSON(Coalesce(r.MoveJson, "[]"))) As j,
                     {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, T: Text(j.Value.t), Noreg: Text(j.Value.r), Nama: Text(j.Value.n),
                      Lab: Text(j.Value.l), Pos: Text(j.Value.p), A: Text(j.Value.a), B: Text(j.Value.b), C: Text(j.Value.c),
-                     Tgl: Text(j.Value.d), G: Text(j.Value.g)})}), Baris));
-            ClearCollect(colLabor, Ungroup(ForAll(colRekapFY As r,
+                     Tgl: Text(j.Value.d), G: Text(j.Value.g)})}), Baris), !IsBlank(T)));
+            ClearCollect(colLabor, Filter(Ungroup(ForAll(colRekapFY As r,
                 {Baris: ForAll(Table(ParseJSON(Coalesce(r.LaborJson, "[]"))) As j,
-                    {Periode: r.Periode, Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, k: Text(j.Value.k), n: Value(j.Value.n)})}), Baris));
-            ClearCollect(colUmur, Ungroup(ForAll(colRekap As r,
+                    {Periode: r.Periode, Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, k: Text(j.Value.k), n: Value(j.Value.n)})}), Baris), !IsBlank(k)));
+            ClearCollect(colUmur, Filter(Ungroup(ForAll(colRekap As r,
                 {Baris: ForAll(Table(ParseJSON(Coalesce(r.UmurJson, "[]"))) As j,
                     {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak,
                      i: Value(j.Value.i), c: Text(j.Value.c), d: DateValue(Text(j.Value.d)),
                      b1: Value(j.Value.b1), b2: Value(j.Value.b2), b3: Value(j.Value.b3),
-                     b4: Value(j.Value.b4), b5: Value(j.Value.b5), b6: Value(j.Value.b6), p: Value(j.Value.p)})}), Baris));
-            ClearCollect(colPensiun, Ungroup(ForAll(colRekap As r,
+                     b4: Value(j.Value.b4), b5: Value(j.Value.b5), b6: Value(j.Value.b6), p: Value(j.Value.p)})}), Baris), !IsBlank(c)));
+            ClearCollect(colPensiun, Filter(Ungroup(ForAll(colRekap As r,
                 {Baris: ForAll(Table(ParseJSON(Coalesce(r.PensiunJson, "[]"))) As j,
-                    {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Tgl: DateValue(Text(j.Value.t))})}), Baris));
+                    {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Tgl: DateValue(Text(j.Value.t))})}), Baris), !IsBlank(Noreg)));
             Set(gUmurI, 0);
             Set(gMvSel, "in");
             Set(gMvLast, "in");
@@ -89,15 +89,15 @@ Screens:
             Set(gCmpSel, "");
             ClearCollect(colRkX, Filter(CAMP_Rekap, Periode = gCmpX));
             ClearCollect(colRkY, Filter(CAMP_Rekap, Periode = gCmpY));
-            ClearCollect(colPAll, Ungroup(ForAll(colRkX As r,
+            ClearCollect(colPAll, Filter(Ungroup(ForAll(colRkX As r,
                     {Baris: ForAll(Table(ParseJSON(Coalesce(r.PeopleJson, "[]"))) As j,
                         {Tag: "X", Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Lab: Text(j.Value.l), Pos: Text(j.Value.p),
                          Kls: Text(j.Value.k), Kv: Value(j.Value.v), Area: r.PersArea, Dir: r.Directorate, Div: r.Division,
-                         Dept: r.Dept, St: r.StatusKontrak})}), Baris), Ungroup(ForAll(colRkY As r,
+                         Dept: r.Dept, St: r.StatusKontrak})}), Baris), !IsBlank(Noreg)), Filter(Ungroup(ForAll(colRkY As r,
                     {Baris: ForAll(Table(ParseJSON(Coalesce(r.PeopleJson, "[]"))) As j,
                         {Tag: "Y", Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Lab: Text(j.Value.l), Pos: Text(j.Value.p),
                          Kls: Text(j.Value.k), Kv: Value(j.Value.v), Area: r.PersArea, Dir: r.Directorate, Div: r.Division,
-                         Dept: r.Dept, St: r.StatusKontrak})}), Baris));
+                         Dept: r.Dept, St: r.StatusKontrak})}), Baris), !IsBlank(Noreg)));
             ClearCollect(colCmp, ForAll(GroupBy(colPAll, Noreg, grp) As g,
                 With({x: LookUp(g.grp, Tag = "X"), y: LookUp(g.grp, Tag = "Y")},
                     {Noreg: g.Noreg, Nama: Coalesce(y.Nama, x.Nama), HX: !IsBlank(x.Tag), HY: !IsBlank(y.Tag),
@@ -694,27 +694,27 @@ Screens:
                     ClearCollect(colPerTmp, colPer, Filter(Distinct(colRekapFY, Periode), !(Value in colPer.Value)));
                     ClearCollect(colPer, Sort(colPerTmp, Value, SortOrder.Descending));
                     ClearCollect(colFY, ForAll(colRekapFY As r, {Periode: r.Periode, Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Kelompok: r.Kelompok, Total: r.Total}));
-                    ClearCollect(colDet, Ungroup(ForAll(colRekap As r,
+                    ClearCollect(colDet, Filter(Ungroup(ForAll(colRekap As r,
                         {Baris: ForAll(Table(ParseJSON(Coalesce(r.DetailJson, "[]"))) As j,
                             {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Kel: r.Kelompok,
-                             Lab: Text(j.Value.l), Pos: Text(j.Value.p), L: Value(j.Value.L), P: Value(j.Value.P)})}), Baris));
-                    ClearCollect(colMove, Ungroup(ForAll(colRekap As r,
+                             Lab: Text(j.Value.l), Pos: Text(j.Value.p), L: Value(j.Value.L), P: Value(j.Value.P)})}), Baris), !IsBlank(Kel) && !IsBlank(L)));
+                    ClearCollect(colMove, Filter(Ungroup(ForAll(colRekap As r,
                         {Baris: ForAll(Table(ParseJSON(Coalesce(r.MoveJson, "[]"))) As j,
                             {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, T: Text(j.Value.t), Noreg: Text(j.Value.r), Nama: Text(j.Value.n),
                              Lab: Text(j.Value.l), Pos: Text(j.Value.p), A: Text(j.Value.a), B: Text(j.Value.b), C: Text(j.Value.c),
-                             Tgl: Text(j.Value.d), G: Text(j.Value.g)})}), Baris));
-                    ClearCollect(colLabor, Ungroup(ForAll(colRekapFY As r,
+                             Tgl: Text(j.Value.d), G: Text(j.Value.g)})}), Baris), !IsBlank(T)));
+                    ClearCollect(colLabor, Filter(Ungroup(ForAll(colRekapFY As r,
                         {Baris: ForAll(Table(ParseJSON(Coalesce(r.LaborJson, "[]"))) As j,
-                            {Periode: r.Periode, Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, k: Text(j.Value.k), n: Value(j.Value.n)})}), Baris));
-                    ClearCollect(colUmur, Ungroup(ForAll(colRekap As r,
+                            {Periode: r.Periode, Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, k: Text(j.Value.k), n: Value(j.Value.n)})}), Baris), !IsBlank(k)));
+                    ClearCollect(colUmur, Filter(Ungroup(ForAll(colRekap As r,
                         {Baris: ForAll(Table(ParseJSON(Coalesce(r.UmurJson, "[]"))) As j,
                             {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak,
                              i: Value(j.Value.i), c: Text(j.Value.c), d: DateValue(Text(j.Value.d)),
                              b1: Value(j.Value.b1), b2: Value(j.Value.b2), b3: Value(j.Value.b3),
-                             b4: Value(j.Value.b4), b5: Value(j.Value.b5), b6: Value(j.Value.b6), p: Value(j.Value.p)})}), Baris));
-                    ClearCollect(colPensiun, Ungroup(ForAll(colRekap As r,
+                             b4: Value(j.Value.b4), b5: Value(j.Value.b5), b6: Value(j.Value.b6), p: Value(j.Value.p)})}), Baris), !IsBlank(c)));
+                    ClearCollect(colPensiun, Filter(Ungroup(ForAll(colRekap As r,
                         {Baris: ForAll(Table(ParseJSON(Coalesce(r.PensiunJson, "[]"))) As j,
-                            {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Tgl: DateValue(Text(j.Value.t))})}), Baris));
+                            {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Tgl: DateValue(Text(j.Value.t))})}), Baris), !IsBlank(Noreg)));
                     Set(gUmurI, 0);
                     Set(gMvSel, "in");
                     Set(gMvLast, "in");
@@ -840,15 +840,15 @@ Screens:
                     =Set(gCmpSel, "");
                     ClearCollect(colRkX, Filter(CAMP_Rekap, Periode = gCmpX));
                     ClearCollect(colRkY, Filter(CAMP_Rekap, Periode = gCmpY));
-                    ClearCollect(colPAll, Ungroup(ForAll(colRkX As r,
+                    ClearCollect(colPAll, Filter(Ungroup(ForAll(colRkX As r,
                             {Baris: ForAll(Table(ParseJSON(Coalesce(r.PeopleJson, "[]"))) As j,
                                 {Tag: "X", Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Lab: Text(j.Value.l), Pos: Text(j.Value.p),
                                  Kls: Text(j.Value.k), Kv: Value(j.Value.v), Area: r.PersArea, Dir: r.Directorate, Div: r.Division,
-                                 Dept: r.Dept, St: r.StatusKontrak})}), Baris), Ungroup(ForAll(colRkY As r,
+                                 Dept: r.Dept, St: r.StatusKontrak})}), Baris), !IsBlank(Noreg)), Filter(Ungroup(ForAll(colRkY As r,
                             {Baris: ForAll(Table(ParseJSON(Coalesce(r.PeopleJson, "[]"))) As j,
                                 {Tag: "Y", Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Lab: Text(j.Value.l), Pos: Text(j.Value.p),
                                  Kls: Text(j.Value.k), Kv: Value(j.Value.v), Area: r.PersArea, Dir: r.Directorate, Div: r.Division,
-                                 Dept: r.Dept, St: r.StatusKontrak})}), Baris));
+                                 Dept: r.Dept, St: r.StatusKontrak})}), Baris), !IsBlank(Noreg)));
                     ClearCollect(colCmp, ForAll(GroupBy(colPAll, Noreg, grp) As g,
                         With({x: LookUp(g.grp, Tag = "X"), y: LookUp(g.grp, Tag = "Y")},
                             {Noreg: g.Noreg, Nama: Coalesce(y.Nama, x.Nama), HX: !IsBlank(x.Tag), HY: !IsBlank(y.Tag),
