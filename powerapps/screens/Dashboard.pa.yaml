@@ -20,7 +20,7 @@ Screens:
             Set(gCmpX, Blank());
             Set(gCmpY, Blank());
             ClearCollect(colPerAll, CAMP_Periode);
-            ClearCollect(colPer, Sort(Filter(Distinct(colPerAll, Periode), Len(Value) = 7 && Mid(Value, 5, 1) = "-"), Value, SortOrder.Descending));
+            ClearCollect(colPer, Sort(Filter(Distinct(colPerAll, Periode), IsMatch(Value, "[0-9][0-9][0-9][0-9]-[0-9][0-9]")), Value, SortOrder.Descending));
             If(IsBlank(gPeriode) || !(gPeriode in colPer.Value),
                 Set(gPeriode, Coalesce(First(Sort(CAMP_Rekap, Periode, SortOrder.Descending)).Periode, First(colPer).Value)));
             Set(gPD, If(IsBlank(gPeriode), Date(Year(Today()), Month(Today()), 1), Date(Value(Left(gPeriode, 4)), Value(Right(gPeriode, 2)), 1)));
@@ -32,6 +32,8 @@ Screens:
                 With({p: Text(DateAdd(Date(gFY, 4, 1), i.Value, TimeUnit.Months), "yyyy-mm")},
                     Collect(colRekapFY, Filter(CAMP_Rekap, Periode = p))));
             Set(gHasPrev, CountRows(Filter(colRekapFY, Periode = gPrev)) > 0);
+            ClearCollect(colPerTmp, colPer, Filter(Distinct(colRekapFY, Periode), !(Value in colPer.Value)));
+            ClearCollect(colPer, Sort(colPerTmp, Value, SortOrder.Descending));
             ClearCollect(colFY, ForAll(colRekapFY As r, {Periode: r.Periode, Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Kelompok: r.Kelompok, Total: r.Total}));
             ClearCollect(colDet, Ungroup(ForAll(colRekap As r,
                 {Baris: ForAll(Table(ParseJSON(Coalesce(r.DetailJson, "[]"))) As j,
@@ -689,6 +691,8 @@ Screens:
                         With({p: Text(DateAdd(Date(gFY, 4, 1), i.Value, TimeUnit.Months), "yyyy-mm")},
                             Collect(colRekapFY, Filter(CAMP_Rekap, Periode = p))));
                     Set(gHasPrev, CountRows(Filter(colRekapFY, Periode = gPrev)) > 0);
+                    ClearCollect(colPerTmp, colPer, Filter(Distinct(colRekapFY, Periode), !(Value in colPer.Value)));
+                    ClearCollect(colPer, Sort(colPerTmp, Value, SortOrder.Descending));
                     ClearCollect(colFY, ForAll(colRekapFY As r, {Periode: r.Periode, Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Kelompok: r.Kelompok, Total: r.Total}));
                     ClearCollect(colDet, Ungroup(ForAll(colRekap As r,
                         {Baris: ForAll(Table(ParseJSON(Coalesce(r.DetailJson, "[]"))) As j,
