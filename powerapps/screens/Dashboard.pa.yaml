@@ -122,7 +122,8 @@ Screens:
                 ClearCollect(colPensiunF, Filter(colPensiun, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
                     (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value)));
                 Set(gVokOn, IsEmpty(fA) && IsEmpty(fS) && IsEmpty(fL) && IsEmpty(fQ));
-                Set(gSpVok, IsEmpty(fA) && IsEmpty(fS) && IsEmpty(fQ) && (IsEmpty(fL) || "A" in fL.Value));
+                ClearCollect(colSpF, Filter(colDet, Lab = "A" && Pos in ["GL", "GX", "TL", "TX", "TM"] &&
+                    (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) && (IsEmpty(fD) || Dept in fD.Value)));
                 ClearCollect(colVF, Filter(colVokasi, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
                     (IsEmpty(fR) || Division in Filter(colRekap, Directorate in fR.Value).Division)));
                 ClearCollect(colVAF, Filter(colVokasiAll, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
@@ -964,7 +965,8 @@ Screens:
                         ClearCollect(colPensiunF, Filter(colPensiun, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
                             (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value)));
                         Set(gVokOn, IsEmpty(fA) && IsEmpty(fS) && IsEmpty(fL) && IsEmpty(fQ));
-                        Set(gSpVok, IsEmpty(fA) && IsEmpty(fS) && IsEmpty(fQ) && (IsEmpty(fL) || "A" in fL.Value));
+                        ClearCollect(colSpF, Filter(colDet, Lab = "A" && Pos in ["GL", "GX", "TL", "TX", "TM"] &&
+                            (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) && (IsEmpty(fD) || Dept in fD.Value)));
                         ClearCollect(colVF, Filter(colVokasi, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
                             (IsEmpty(fR) || Division in Filter(colRekap, Directorate in fR.Value).Division)));
                         ClearCollect(colVAF, Filter(colVokasiAll, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
@@ -1048,7 +1050,8 @@ Screens:
                         ClearCollect(colPensiunF, Filter(colPensiun, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
                             (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value)));
                         Set(gVokOn, IsEmpty(fA) && IsEmpty(fS) && IsEmpty(fL) && IsEmpty(fQ));
-                        Set(gSpVok, IsEmpty(fA) && IsEmpty(fS) && IsEmpty(fQ) && (IsEmpty(fL) || "A" in fL.Value));
+                        ClearCollect(colSpF, Filter(colDet, Lab = "A" && Pos in ["GL", "GX", "TL", "TX", "TM"] &&
+                            (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) && (IsEmpty(fD) || Dept in fD.Value)));
                         ClearCollect(colVF, Filter(colVokasi, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
                             (IsEmpty(fR) || Division in Filter(colRekap, Directorate in fR.Value).Division)));
                         ClearCollect(colVAF, Filter(colVokasiAll, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
@@ -1285,12 +1288,12 @@ Screens:
                           =With({t: Sum(colDetF, L + P), pk: Sum(Filter(colDetF, Kel = "Permanen"), L + P), kk: Sum(Filter(colDetF, Kel = "Kontrak"), L + P),
                                  prevT: Sum(Filter(colLaborF, Periode = gPrev), n),
                                  mIn: Filter(colMoveF, T = "in"), mOut: Filter(colMoveF, T = "out"),
-                                 sp: Filter(colDetF, Lab = "A" && Pos in ["GL", "GX", "TL", "TX", "TM"]),
+                                 sp: colSpF,
                                  last: LookUp(colUmurF, i = 6)},
                           With({topIn: First(Sort(AddColumns(GroupBy(mIn, G, grp), Jml, CountRows(grp)), Jml, SortOrder.Descending)),
                                  topOut: First(Sort(AddColumns(GroupBy(mOut, G, grp), Jml, CountRows(grp)), Jml, SortOrder.Descending)),
                                  gl: Sum(Filter(sp, Pos in ["GL", "GX"]), L + P), tl: Sum(Filter(sp, Pos = "TL"), L + P),
-                                 tm: Sum(Filter(sp, Pos in ["TM", "TX"]), L + P) + If(gSpVok, CountRows(colVF), 0),
+                                 tm: Sum(Filter(sp, Pos in ["TM", "TX"]), L + P) + CountRows(Filter(colVF, Dept in colSpF.Dept)),
                                  kurang: CountRows(Filter(AddColumns(GroupBy(Filter(sp, Pos in ["GL", "GX", "TL"]), Dept, grp),
                                      G1, Sum(Filter(grp, Pos in ["GL", "GX"]), L + P), T1, Sum(Filter(grp, Pos = "TL"), L + P)), G1 > 0 && T1 < 2.55 * G1)),
                                  lab: First(Sort(ForAll(["A", "F", "T", "B1", "B2", "B3", "B4", "C1", "C2", "D", "E1", "E2"] As x,
@@ -2361,7 +2364,7 @@ Screens:
                         Width: =260
                         Height: =44
                         Text: |-
-                          =With({gl: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "GL"), L + P), 0), gx: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "GX"), L + P), 0), tl: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "TL"), L + P), 0), tx: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "TX"), L + P), 0), tm: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "TM"), L + P), 0), vk: If(gSpVok, CountRows(colVF), 0)}, "1 : " & If(gl + gx = 0, "–", Text(tl / (gl + gx), "0.0")) & " : " & If(Coalesce(tl, 0) = 0, "–", Text((tm + tx + vk) / tl, "0.0")))
+                          =With({gl: Coalesce(Sum(Filter(colSpF, Pos = "GL"), L + P), 0), gx: Coalesce(Sum(Filter(colSpF, Pos = "GX"), L + P), 0), tl: Coalesce(Sum(Filter(colSpF, Pos = "TL"), L + P), 0), tx: Coalesce(Sum(Filter(colSpF, Pos = "TX"), L + P), 0), tm: Coalesce(Sum(Filter(colSpF, Pos = "TM"), L + P), 0), vk: CountRows(Filter(colVF, Dept in colSpF.Dept))}, "1 : " & If(gl + gx = 0, "–", Text(tl / (gl + gx), "0.0")) & " : " & If(Coalesce(tl, 0) = 0, "–", Text((tm + tx + vk) / tl, "0.0")))
                         Size: =18
                         Color: =RGBA(154, 74, 0, 1)
                         FontWeight: =FontWeight.Bold
@@ -2395,7 +2398,7 @@ Screens:
                         Width: =Parent.Width - 40
                         Height: =22
                         Text: |-
-                          =With({gl: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "GL"), L + P), 0), gx: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "GX"), L + P), 0), tl: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "TL"), L + P), 0), tx: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "TX"), L + P), 0), tm: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "TM"), L + P), 0), vk: If(gSpVok, CountRows(colVF), 0)}, "GL " & Text(gl, "#,##0") & "   ·   GX " & Text(gx, "#,##0") & "   ·   TL " & Text(tl, "#,##0") &
+                          =With({gl: Coalesce(Sum(Filter(colSpF, Pos = "GL"), L + P), 0), gx: Coalesce(Sum(Filter(colSpF, Pos = "GX"), L + P), 0), tl: Coalesce(Sum(Filter(colSpF, Pos = "TL"), L + P), 0), tx: Coalesce(Sum(Filter(colSpF, Pos = "TX"), L + P), 0), tm: Coalesce(Sum(Filter(colSpF, Pos = "TM"), L + P), 0), vk: CountRows(Filter(colVF, Dept in colSpF.Dept))}, "GL " & Text(gl, "#,##0") & "   ·   GX " & Text(gx, "#,##0") & "   ·   TL " & Text(tl, "#,##0") &
                               "   ·   TX " & Text(tx, "#,##0") & "   ·   TM " & Text(tm + vk, "#,##0") & If(vk > 0, " (incl. " & Text(vk, "#,##0") & " vokasi)", ""))
                         Size: =8
                         Color: =RGBA(71, 85, 105, 1)
@@ -2513,7 +2516,7 @@ Screens:
                         Height: =Parent.Height - 156
                         TemplateSize: =50
                         Items: |-
-                          =With({x: Filter(colDetF, Lab = "A" && Pos in ["GL", "GX", "TL", "TX", "TM"]), v: If(gSpVok, colVF, Filter(colVF, false))},
+                          =With({x: colSpF, v: colVF},
                               Sort(Filter(AddColumns(ForAll(GroupBy(x, Dept, grp) As g,
                                   {Dept: g.Dept, GL: Coalesce(Sum(Filter(g.grp, Pos = "GL"), L + P), 0), GX: Coalesce(Sum(Filter(g.grp, Pos = "GX"), L + P), 0),
                                    TL: Coalesce(Sum(Filter(g.grp, Pos = "TL"), L + P), 0), TX: Coalesce(Sum(Filter(g.grp, Pos = "TX"), L + P), 0),
@@ -2541,7 +2544,7 @@ Screens:
                               Width: =(Parent.TemplateWidth - 20) * 0.27
                               Height: =18
                               Text: |-
-                                =With({o: Filter(colMoveF, T = "ong" && Dept = ThisItem.Dept && Lab = "A")},
+                                =With({o: Filter(colMove, T = "ong" && Dept = ThisItem.Dept && Lab = "A")},
                                     If(CountRows(o) = 0, "",
                                         Concat(Filter(ForAll(["GL", "GX", "TL", "TX", "TM"] As q, {ps: q.Value, n: CountRows(Filter(o, Pos = q.Value))}), n > 0), n & " " & ps, " · ") &
                                         " sedang ICT/GST"))
