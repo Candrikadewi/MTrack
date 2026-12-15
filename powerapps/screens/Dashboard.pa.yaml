@@ -4464,7 +4464,7 @@ Screens:
                   - btnCmpDimLab:
                       Control: Classic/Button
                       Properties:
-                        X: =20 + Min(Parent.Width - 40, 900) - (4 - 0) * 104
+                        X: =Parent.Width - 20 - (4 - 0) * 104
                         Y: =12
                         Width: =100
                         Height: =30
@@ -4501,7 +4501,7 @@ Screens:
                   - btnCmpDimPos:
                       Control: Classic/Button
                       Properties:
-                        X: =20 + Min(Parent.Width - 40, 900) - (4 - 1) * 104
+                        X: =Parent.Width - 20 - (4 - 1) * 104
                         Y: =12
                         Width: =100
                         Height: =30
@@ -4538,7 +4538,7 @@ Screens:
                   - btnCmpDimSt:
                       Control: Classic/Button
                       Properties:
-                        X: =20 + Min(Parent.Width - 40, 900) - (4 - 2) * 104
+                        X: =Parent.Width - 20 - (4 - 2) * 104
                         Y: =12
                         Width: =100
                         Height: =30
@@ -4575,7 +4575,7 @@ Screens:
                   - btnCmpDimDept:
                       Control: Classic/Button
                       Properties:
-                        X: =20 + Min(Parent.Width - 40, 900) - (4 - 3) * 104
+                        X: =Parent.Width - 20 - (4 - 3) * 104
                         Y: =12
                         Width: =100
                         Height: =30
@@ -4614,7 +4614,7 @@ Screens:
                       Properties:
                         X: =20
                         Y: =52
-                        Width: =Min(Parent.Width - 40, 900)
+                        Width: =(Parent.Width - 40)
                         Height: =30
                         Fill: =RGBA(241, 245, 249, 1)
                   - lblCmpDHK:
@@ -4622,7 +4622,7 @@ Screens:
                       Properties:
                         X: =20 + 16
                         Y: =52
-                        Width: =Min(Parent.Width - 40, 900) - 460
+                        Width: =(Parent.Width - 40) * 0.38
                         Height: =30
                         Text: =Switch(gCmpDim, "Lab", "Labor Type", "Pos", "Posisi", "St", "Status", "Department")
                         Size: =8
@@ -4631,9 +4631,9 @@ Screens:
                   - lblCmpDHNX:
                       Control: Label
                       Properties:
-                        X: =20 + Min(Parent.Width - 40, 900) - 440
+                        X: =20 + (Parent.Width - 40) * 0.4
                         Y: =52
-                        Width: =120
+                        Width: =(Parent.Width - 40) * 0.16
                         Height: =30
                         Text: =If(IsBlank(gCmpX), "–", Text(Date(Value(Left(gCmpX, 4)), Value(Right(gCmpX, 2)), 1), "mmmm yyyy", "id-ID"))
                         Size: =8
@@ -4643,9 +4643,9 @@ Screens:
                   - lblCmpDHNY:
                       Control: Label
                       Properties:
-                        X: =20 + Min(Parent.Width - 40, 900) - 310
+                        X: =20 + (Parent.Width - 40) * 0.58
                         Y: =52
-                        Width: =120
+                        Width: =(Parent.Width - 40) * 0.16
                         Height: =30
                         Text: =If(IsBlank(gCmpY), "–", Text(Date(Value(Left(gCmpY, 4)), Value(Right(gCmpY, 2)), 1), "mmmm yyyy", "id-ID"))
                         Size: =8
@@ -4655,9 +4655,9 @@ Screens:
                   - lblCmpDHD:
                       Control: Label
                       Properties:
-                        X: =20 + Min(Parent.Width - 40, 900) - 180
+                        X: =20 + (Parent.Width - 40) * 0.76
                         Y: =52
-                        Width: =130
+                        Width: =(Parent.Width - 40) * 0.14
                         Height: =30
                         Text: ="Naik / turun"
                         Size: =8
@@ -4672,7 +4672,7 @@ Screens:
                         ShowScrollbar: =true
                         X: =20
                         Y: =82
-                        Width: =Min(Parent.Width - 40, 900)
+                        Width: =(Parent.Width - 40)
                         Height: =If(gCmpDK = "", Parent.Height - 96, Parent.Height - 520)
                         TemplateSize: =32
                         Items: =colCmpDim
@@ -4690,7 +4690,7 @@ Screens:
                             Properties:
                               X: =16
                               Y: =0
-                              Width: =Parent.TemplateWidth - 460
+                              Width: =Parent.TemplateWidth * 0.38
                               Height: =32
                               Text: =ThisItem.K
                               Size: =9
@@ -4699,9 +4699,9 @@ Screens:
                         - lblCmpDRNX:
                             Control: Label
                             Properties:
-                              X: =Parent.TemplateWidth - 440
+                              X: =Parent.TemplateWidth * 0.4
                               Y: =0
-                              Width: =120
+                              Width: =Parent.TemplateWidth * 0.16
                               Height: =32
                               Text: =Text(ThisItem.NX, "#,##0")
                               Size: =9
@@ -4710,9 +4710,9 @@ Screens:
                         - lblCmpDRNY:
                             Control: Label
                             Properties:
-                              X: =Parent.TemplateWidth - 310
+                              X: =Parent.TemplateWidth * 0.58
                               Y: =0
-                              Width: =120
+                              Width: =Parent.TemplateWidth * 0.16
                               Height: =32
                               Text: =Text(ThisItem.NY, "#,##0")
                               Size: =9
@@ -4722,9 +4722,9 @@ Screens:
                         - lblCmpDRD:
                             Control: Label
                             Properties:
-                              X: =Parent.TemplateWidth - 180
+                              X: =Parent.TemplateWidth * 0.76
                               Y: =0
-                              Width: =130
+                              Width: =Parent.TemplateWidth * 0.14
                               Height: =32
                               Text: |-
                                 =With({d: ThisItem.NY - ThisItem.NX}, If(Coalesce(d, 0) = 0, "0", If(d > 0, "▲ ", "▼ ") & Text(Abs(d), "#,##0")))
