@@ -5,7 +5,6 @@ Screens:
       OnVisible: |-
         =Set(gM0, Date(Year(Today()), Month(Today()), 1));
         If(IsBlank(gHz), Set(gHz, 6));
-        If(IsBlank(gF), Set(gF, {A: "(Semua)", R: "(Semua)", V: "(Semua)", D: "(Semua)", S: "(Semua)", L: "(Semua)", Q: "(Semua)"}));
         If(IsBlank(gMf), Set(gMf, {k: 1, sh: false, pl: false, ar: "tidak", lb: false, ps: false, ld: true}));
         If(IsBlank(gPctAll), Set(gPctAll, 30));
         If(IsBlank(gPool), Set(gPool, 0));
@@ -34,7 +33,7 @@ Screens:
         Set(gMkPermanen, "all");
         Set(gKzAF, "all");
         Set(gKzBC, "all");
-        ClearCollect(colDirDiv, Distinct(Filter(colRekap, Directorate = gF.R), Division));
+        ClearCollect(colDirDiv, Distinct(Filter(colRekap, Directorate in gF.R.Value), Division));
         ClearCollect(colDeptArea, ForAll(GroupBy(colRekap, Dept, grp) As g, {Dept: g.Dept, Area: First(g.grp).PersArea}));
         ClearCollect(colAreaMap, ForAll(CAMP_Area As a, {Area: a.Title, Grp: a.Grup, Kota: a.Kota}));
         ClearCollect(colPpl, Filter(Ungroup(ForAll(colRekap As r,
@@ -58,7 +57,7 @@ Screens:
             {Jenis: x.Jenis, Sub: If(x.Jenis = "Permanen", "Resign", ""), Noreg: x.Noreg, Nama: x.Nama, Area: LookUp(colDeptArea, Dept = x.Dept).Area, Div: x.Div,
              Dept: x.Dept, Lab: "", Pos: "", Tgl: x.Tgl}));
         Collect(colMPraw, colMPadd);
-        ClearCollect(colMon, ForAll(Filter(colMPraw, (gF.A = "(Semua)" || Area = gF.A) && (gF.R = "(Semua)" || Div in colDirDiv.Value) && (gF.V = "(Semua)" || Div = gF.V) && (gF.D = "(Semua)" || Dept = gF.D) && (gF.L = "(Semua)" || IsBlank(Lab) || Lab = gF.L) && (gF.Q = "(Semua)" || IsBlank(Pos) || Pos = gF.Q)) As x,
+        ClearCollect(colMon, ForAll(Filter(colMPraw, (IsEmpty(gF.A) || Area in gF.A.Value) && (IsEmpty(gF.R) || Div in colDirDiv.Value) && (IsEmpty(gF.V) || Div in gF.V.Value) && (IsEmpty(gF.D) || Dept in gF.D.Value) && (IsEmpty(gF.L) || IsBlank(Lab) || Lab in gF.L.Value) && (IsEmpty(gF.Q) || IsBlank(Pos) || Pos in gF.Q.Value)) As x,
             With({p: LookUp(colPem, Noreg = x.Noreg && Jenis = x.Jenis)},
                 {Jenis: x.Jenis, Sub: x.Sub, Noreg: x.Noreg, Nama: x.Nama, Area: x.Area, Div: x.Div, Dept: x.Dept, Lab: x.Lab, Pos: x.Pos, Tgl: x.Tgl,
                  I: DateDiff(gM0, Date(Year(x.Tgl), Month(x.Tgl), 1), TimeUnit.Months),
@@ -81,7 +80,7 @@ Screens:
              Role: b.MPRole, Lab: b.LaborType, Pos: b.Posisi, Qty: Coalesce(b.Qty, 0), Butuh: b.TglButuh, Rel: b.TglRelease,
              Terisi: Coalesce(b.Terisi, 0), Util: Coalesce(b.Diutilisasi, 0), AdaNama: Coalesce(b.AdaNama, 0),
              IB: If(IsBlank(b.TglButuh), -99, DateDiff(gM0, b.TglButuh, TimeUnit.Months)),
-             IR: If(IsBlank(b.TglRelease), -99, DateDiff(gM0, b.TglRelease, TimeUnit.Months))})), !IsBlank(Jenis) && (gF.A = "(Semua)" || Area = gF.A) && (gF.R = "(Semua)" || Div in colDirDiv.Value) && (gF.V = "(Semua)" || Div = gF.V) && (gF.D = "(Semua)" || Dept = gF.D)));
+             IR: If(IsBlank(b.TglRelease), -99, DateDiff(gM0, b.TglRelease, TimeUnit.Months))})), !IsBlank(Jenis) && (IsEmpty(gF.A) || Area in gF.A.Value) && (IsEmpty(gF.R) || Div in colDirDiv.Value) && (IsEmpty(gF.V) || Div in gF.V.Value) && (IsEmpty(gF.D) || Dept in gF.D.Value)));
         ClearCollect(colDemB,
             ForAll(GroupBy(AddColumns(Filter(colMon, I < 12 && (Kat = "blm" || (Kat = "rev" && I >= 0))), Ix, Max(0, I)),
                     Jenis, Ix, Dept, Area, Lab, Pos, grp) As g,
@@ -488,7 +487,7 @@ Screens:
                   Width: =Parent.Width - 560
                   Height: =52
                   Text: |-
-                    ="Periode " & gPeriode & If(Len(If(gF.A = "(Semua)", "", " · Area: " & gF.A) & If(gF.R = "(Semua)", "", " · Dir: " & gF.R) & If(gF.V = "(Semua)", "", " · Div: " & gF.V) & If(gF.D = "(Semua)", "", " · Dept: " & gF.D) & If(gF.L = "(Semua)", "", " · Labor: " & gF.L) & If(gF.Q = "(Semua)", "", " · Posisi: " & gF.Q)) = 0, " · semua unit", If(gF.A = "(Semua)", "", " · Area: " & gF.A) & If(gF.R = "(Semua)", "", " · Dir: " & gF.R) & If(gF.V = "(Semua)", "", " · Div: " & gF.V) & If(gF.D = "(Semua)", "", " · Dept: " & gF.D) & If(gF.L = "(Semua)", "", " · Labor: " & gF.L) & If(gF.Q = "(Semua)", "", " · Posisi: " & gF.Q))
+                    ="Periode " & gPeriode & If(Len(If(IsEmpty(gF.A), "", " · Area: " & Concat(gF.A, Value, ", ")) & If(IsEmpty(gF.R), "", " · Dir: " & Concat(gF.R, Value, ", ")) & If(IsEmpty(gF.V), "", " · Div: " & Concat(gF.V, Value, ", ")) & If(IsEmpty(gF.D), "", " · Dept: " & Concat(gF.D, Value, ", ")) & If(IsEmpty(gF.L), "", " · Labor: " & Concat(gF.L, Value, ", ")) & If(IsEmpty(gF.Q), "", " · Posisi: " & Concat(gF.Q, Value, ", "))) = 0, " · semua unit", If(IsEmpty(gF.A), "", " · Area: " & Concat(gF.A, Value, ", ")) & If(IsEmpty(gF.R), "", " · Dir: " & Concat(gF.R, Value, ", ")) & If(IsEmpty(gF.V), "", " · Div: " & Concat(gF.V, Value, ", ")) & If(IsEmpty(gF.D), "", " · Dept: " & Concat(gF.D, Value, ", ")) & If(IsEmpty(gF.L), "", " · Labor: " & Concat(gF.L, Value, ", ")) & If(IsEmpty(gF.Q), "", " · Posisi: " & Concat(gF.Q, Value, ", ")))
                   Size: =9
                   Color: =RGBA(51, 65, 85, 1)
             - lblMonHz:
@@ -614,7 +613,6 @@ Screens:
                   OnSelect: |-
                     =Set(gM0, Date(Year(Today()), Month(Today()), 1));
                     If(IsBlank(gHz), Set(gHz, 6));
-                    If(IsBlank(gF), Set(gF, {A: "(Semua)", R: "(Semua)", V: "(Semua)", D: "(Semua)", S: "(Semua)", L: "(Semua)", Q: "(Semua)"}));
                     If(IsBlank(gMf), Set(gMf, {k: 1, sh: false, pl: false, ar: "tidak", lb: false, ps: false, ld: true}));
                     If(IsBlank(gPctAll), Set(gPctAll, 30));
                     If(IsBlank(gPool), Set(gPool, 0));
@@ -643,7 +641,7 @@ Screens:
                     Set(gMkPermanen, "all");
                     Set(gKzAF, "all");
                     Set(gKzBC, "all");
-                    ClearCollect(colDirDiv, Distinct(Filter(colRekap, Directorate = gF.R), Division));
+                    ClearCollect(colDirDiv, Distinct(Filter(colRekap, Directorate in gF.R.Value), Division));
                     ClearCollect(colDeptArea, ForAll(GroupBy(colRekap, Dept, grp) As g, {Dept: g.Dept, Area: First(g.grp).PersArea}));
                     ClearCollect(colAreaMap, ForAll(CAMP_Area As a, {Area: a.Title, Grp: a.Grup, Kota: a.Kota}));
                     ClearCollect(colPpl, Filter(Ungroup(ForAll(colRekap As r,
@@ -667,7 +665,7 @@ Screens:
                         {Jenis: x.Jenis, Sub: If(x.Jenis = "Permanen", "Resign", ""), Noreg: x.Noreg, Nama: x.Nama, Area: LookUp(colDeptArea, Dept = x.Dept).Area, Div: x.Div,
                          Dept: x.Dept, Lab: "", Pos: "", Tgl: x.Tgl}));
                     Collect(colMPraw, colMPadd);
-                    ClearCollect(colMon, ForAll(Filter(colMPraw, (gF.A = "(Semua)" || Area = gF.A) && (gF.R = "(Semua)" || Div in colDirDiv.Value) && (gF.V = "(Semua)" || Div = gF.V) && (gF.D = "(Semua)" || Dept = gF.D) && (gF.L = "(Semua)" || IsBlank(Lab) || Lab = gF.L) && (gF.Q = "(Semua)" || IsBlank(Pos) || Pos = gF.Q)) As x,
+                    ClearCollect(colMon, ForAll(Filter(colMPraw, (IsEmpty(gF.A) || Area in gF.A.Value) && (IsEmpty(gF.R) || Div in colDirDiv.Value) && (IsEmpty(gF.V) || Div in gF.V.Value) && (IsEmpty(gF.D) || Dept in gF.D.Value) && (IsEmpty(gF.L) || IsBlank(Lab) || Lab in gF.L.Value) && (IsEmpty(gF.Q) || IsBlank(Pos) || Pos in gF.Q.Value)) As x,
                         With({p: LookUp(colPem, Noreg = x.Noreg && Jenis = x.Jenis)},
                             {Jenis: x.Jenis, Sub: x.Sub, Noreg: x.Noreg, Nama: x.Nama, Area: x.Area, Div: x.Div, Dept: x.Dept, Lab: x.Lab, Pos: x.Pos, Tgl: x.Tgl,
                              I: DateDiff(gM0, Date(Year(x.Tgl), Month(x.Tgl), 1), TimeUnit.Months),
@@ -690,7 +688,7 @@ Screens:
                          Role: b.MPRole, Lab: b.LaborType, Pos: b.Posisi, Qty: Coalesce(b.Qty, 0), Butuh: b.TglButuh, Rel: b.TglRelease,
                          Terisi: Coalesce(b.Terisi, 0), Util: Coalesce(b.Diutilisasi, 0), AdaNama: Coalesce(b.AdaNama, 0),
                          IB: If(IsBlank(b.TglButuh), -99, DateDiff(gM0, b.TglButuh, TimeUnit.Months)),
-                         IR: If(IsBlank(b.TglRelease), -99, DateDiff(gM0, b.TglRelease, TimeUnit.Months))})), !IsBlank(Jenis) && (gF.A = "(Semua)" || Area = gF.A) && (gF.R = "(Semua)" || Div in colDirDiv.Value) && (gF.V = "(Semua)" || Div = gF.V) && (gF.D = "(Semua)" || Dept = gF.D)));
+                         IR: If(IsBlank(b.TglRelease), -99, DateDiff(gM0, b.TglRelease, TimeUnit.Months))})), !IsBlank(Jenis) && (IsEmpty(gF.A) || Area in gF.A.Value) && (IsEmpty(gF.R) || Div in colDirDiv.Value) && (IsEmpty(gF.V) || Div in gF.V.Value) && (IsEmpty(gF.D) || Dept in gF.D.Value)));
                     ClearCollect(colDemB,
                         ForAll(GroupBy(AddColumns(Filter(colMon, I < 12 && (Kat = "blm" || (Kat = "rev" && I >= 0))), Ix, Max(0, I)),
                                 Jenis, Ix, Dept, Area, Lab, Pos, grp) As g,
@@ -1093,7 +1091,7 @@ Screens:
                         Y: =178
                         Width: =Parent.Width - 40
                         Height: =260
-                        TemplateSize: =(Parent.Width - 40) / gHz - 0.5
+                        TemplateSize: =(Parent.Width - 40) / Coalesce(gHz, 6) - 0.5
                         TemplatePadding: =0
                         ShowScrollbar: =false
                         Items: |-
@@ -1128,47 +1126,47 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =128.0 - (ThisItem.d0) * 110.0 / ThisItem.mx
+                              Y: =128.0 - (ThisItem.d0) * 110.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.d0 * 110.0 / ThisItem.mx
+                              Height: =ThisItem.d0 * 110.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(37, 125, 224, 1)
                         - recTdU1:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =128.0 - (ThisItem.d0 + ThisItem.d1) * 110.0 / ThisItem.mx
+                              Y: =128.0 - (ThisItem.d0 + ThisItem.d1) * 110.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.d1 * 110.0 / ThisItem.mx
+                              Height: =ThisItem.d1 * 110.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(244, 114, 48, 1)
                         - recTdU2:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =128.0 - (ThisItem.d0 + ThisItem.d1 + ThisItem.d2) * 110.0 / ThisItem.mx
+                              Y: =128.0 - (ThisItem.d0 + ThisItem.d1 + ThisItem.d2) * 110.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.d2 * 110.0 / ThisItem.mx
+                              Height: =ThisItem.d2 * 110.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(0, 184, 148, 1)
                         - recTdU3:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =128.0 - (ThisItem.d0 + ThisItem.d1 + ThisItem.d2 + ThisItem.d3) * 110.0 / ThisItem.mx
+                              Y: =128.0 - (ThisItem.d0 + ThisItem.d1 + ThisItem.d2 + ThisItem.d3) * 110.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.d3 * 110.0 / ThisItem.mx
+                              Height: =ThisItem.d3 * 110.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(242, 166, 0, 1)
                         - recTdU4:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =128.0 - (ThisItem.d0 + ThisItem.d1 + ThisItem.d2 + ThisItem.d3 + ThisItem.d4) * 110.0 / ThisItem.mx
+                              Y: =128.0 - (ThisItem.d0 + ThisItem.d1 + ThisItem.d2 + ThisItem.d3 + ThisItem.d4) * 110.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.d4 * 110.0 / ThisItem.mx
+                              Height: =ThisItem.d4 * 110.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(238, 127, 172, 1)
                         - lblTdT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =128.0 - (ThisItem.d0 + ThisItem.d1 + ThisItem.d2 + ThisItem.d3 + ThisItem.d4) * 110.0 / ThisItem.mx - 18
+                              Y: =128.0 - (ThisItem.d0 + ThisItem.d1 + ThisItem.d2 + ThisItem.d3 + ThisItem.d4) * 110.0 / Max(1, ThisItem.mx) - 18
                               Width: =Parent.TemplateWidth
                               Height: =18
                               Text: =If((ThisItem.d0 + ThisItem.d1 + ThisItem.d2 + ThisItem.d3 + ThisItem.d4) = 0, "", Text(ThisItem.d0 + ThisItem.d1 + ThisItem.d2 + ThisItem.d3 + ThisItem.d4, "#,##0"))
@@ -1188,39 +1186,39 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =128.0 + 1 + (0) * 110.0 / ThisItem.mx
+                              Y: =128.0 + 1 + (0) * 110.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.s0 * 110.0 / ThisItem.mx
+                              Height: =ThisItem.s0 * 110.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(106, 76, 226, 1)
                         - recTdD1:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =128.0 + 1 + (ThisItem.s0) * 110.0 / ThisItem.mx
+                              Y: =128.0 + 1 + (ThisItem.s0) * 110.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.s1 * 110.0 / ThisItem.mx
+                              Height: =ThisItem.s1 * 110.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(0, 138, 23, 1)
                         - recTdD2:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =128.0 + 1 + (ThisItem.s0 + ThisItem.s1) * 110.0 / ThisItem.mx
+                              Y: =128.0 + 1 + (ThisItem.s0 + ThisItem.s1) * 110.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.s2 * 110.0 / ThisItem.mx
+                              Height: =ThisItem.s2 * 110.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(242, 166, 0, 1)
                         - recTdD3:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =128.0 + 1 + (ThisItem.s0 + ThisItem.s1 + ThisItem.s2) * 110.0 / ThisItem.mx
+                              Y: =128.0 + 1 + (ThisItem.s0 + ThisItem.s1 + ThisItem.s2) * 110.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.s3 * 110.0 / ThisItem.mx
+                              Height: =ThisItem.s3 * 110.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(238, 127, 172, 1)
                         - lblTdDT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =128.0 + 1 + (ThisItem.s0 + ThisItem.s1 + ThisItem.s2 + ThisItem.s3) * 110.0 / ThisItem.mx
+                              Y: =128.0 + 1 + (ThisItem.s0 + ThisItem.s1 + ThisItem.s2 + ThisItem.s3) * 110.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth
                               Height: =16
                               Text: =If((ThisItem.s0 + ThisItem.s1 + ThisItem.s2 + ThisItem.s3) = 0, "", Text(ThisItem.s0 + ThisItem.s1 + ThisItem.s2 + ThisItem.s3, "#,##0"))
@@ -1804,7 +1802,7 @@ Screens:
                         Y: =148
                         Width: =Parent.Width - 40
                         Height: =78
-                        TemplateSize: =(Parent.Width - 40) / gHz - 0.5
+                        TemplateSize: =(Parent.Width - 40) / Coalesce(gHz, 6) - 0.5
                         Items: |-
                           =ForAll(Sequence(gHz, 0) As s, {i: s.Value, lb: Text(DateAdd(gM0, s.Value, TimeUnit.Months), "mmm yy", "id-ID"), p: Coalesce(LookUp(colPct, i = s.Value).p, gPctAll)})
                       Children:
@@ -2670,7 +2668,7 @@ Screens:
                         Y: =456
                         Width: =Parent.Width - 40
                         Height: =176
-                        TemplateSize: =(Parent.Width - 40) / gHz - 0.5
+                        TemplateSize: =(Parent.Width - 40) / Coalesce(gHz, 6) - 0.5
                         TemplatePadding: =0
                         ShowScrollbar: =false
                         Items: |-
@@ -2702,15 +2700,15 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =86.0 - (ThisItem.d) * 68.0 / ThisItem.mx
+                              Y: =86.0 - (ThisItem.d) * 68.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.d * 68.0 / ThisItem.mx
+                              Height: =ThisItem.d * 68.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(244, 114, 48, 1)
                         - lblSimT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =86.0 - (ThisItem.d) * 68.0 / ThisItem.mx - 18
+                              Y: =86.0 - (ThisItem.d) * 68.0 / Max(1, ThisItem.mx) - 18
                               Width: =Parent.TemplateWidth
                               Height: =18
                               Text: =If((ThisItem.d) = 0, "", Text(ThisItem.d, "#,##0"))
@@ -2730,23 +2728,23 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =86.0 + 1 + (0) * 68.0 / ThisItem.mx
+                              Y: =86.0 + 1 + (0) * 68.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.u * 68.0 / ThisItem.mx
+                              Height: =ThisItem.u * 68.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(37, 125, 224, 1)
                         - recSimD1:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =86.0 + 1 + (ThisItem.u) * 68.0 / ThisItem.mx
+                              Y: =86.0 + 1 + (ThisItem.u) * 68.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.n * 68.0 / ThisItem.mx
+                              Height: =ThisItem.n * 68.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(0, 184, 148, 1)
                         - lblSimDT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =86.0 + 1 + (ThisItem.u + ThisItem.n) * 68.0 / ThisItem.mx
+                              Y: =86.0 + 1 + (ThisItem.u + ThisItem.n) * 68.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth
                               Height: =16
                               Text: =If((ThisItem.u + ThisItem.n) = 0, "", Text(ThisItem.u + ThisItem.n, "#,##0"))
@@ -2907,7 +2905,7 @@ Screens:
                               Y: =0
                               Width: =Parent.Width - 220
                               Height: =158
-                              TemplateSize: =(Parent.Width - 220) / gHz - 0.5
+                              TemplateSize: =(Parent.Width - 220) / Coalesce(gHz, 6) - 0.5
                               Items: =galSim.AllItems
                               OnSelect: =Set(gSimM, ThisItem.i)
                             Children:
@@ -4150,7 +4148,7 @@ Screens:
                         Y: =156
                         Width: =Parent.Width - 40
                         Height: =230
-                        TemplateSize: =(Parent.Width - 40) / (3 + gHz) - 0.5
+                        TemplateSize: =(Parent.Width - 40) / (3 + Coalesce(gHz, 6)) - 0.5
                         TemplatePadding: =0
                         ShowScrollbar: =false
                         Items: |-
@@ -4180,47 +4178,47 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =208 - (ThisItem.cont) * 190 / ThisItem.mx
+                              Y: =208 - (ThisItem.cont) * 190 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.cont * 190 / ThisItem.mx
+                              Height: =ThisItem.cont * 190 / Max(1, ThisItem.mx)
                               Fill: =RGBA(37, 125, 224, 1)
                         - recMonPKWTU1:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =208 - (ThisItem.cont + ThisItem.isi) * 190 / ThisItem.mx
+                              Y: =208 - (ThisItem.cont + ThisItem.isi) * 190 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.isi * 190 / ThisItem.mx
+                              Height: =ThisItem.isi * 190 / Max(1, ThisItem.mx)
                               Fill: =RGBA(0, 184, 148, 1)
                         - recMonPKWTU2:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm) * 190 / ThisItem.mx
+                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm) * 190 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.blm * 190 / ThisItem.mx
+                              Height: =ThisItem.blm * 190 / Max(1, ThisItem.mx)
                               Fill: =RGBA(244, 114, 48, 1)
                         - recMonPKWTU3:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk) * 190 / ThisItem.mx
+                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk) * 190 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.tdk * 190 / ThisItem.mx
+                              Height: =ThisItem.tdk * 190 / Max(1, ThisItem.mx)
                               Fill: =RGBA(242, 166, 0, 1)
                         - recMonPKWTU4:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev) * 190 / ThisItem.mx
+                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev) * 190 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.rev * 190 / ThisItem.mx
+                              Height: =ThisItem.rev * 190 / Max(1, ThisItem.mx)
                               Fill: =RGBA(203, 213, 225, 1)
                         - lblMonPKWTT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev) * 190 / ThisItem.mx - 18
+                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev) * 190 / Max(1, ThisItem.mx) - 18
                               Width: =Parent.TemplateWidth
                               Height: =18
                               Text: =If((ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev) = 0, "", Text(ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev, "#,##0"))
@@ -4870,7 +4868,7 @@ Screens:
                         Y: =156
                         Width: =Parent.Width - 40
                         Height: =230
-                        TemplateSize: =(Parent.Width - 40) / (3 + gHz) - 0.5
+                        TemplateSize: =(Parent.Width - 40) / (3 + Coalesce(gHz, 6)) - 0.5
                         TemplatePadding: =0
                         ShowScrollbar: =false
                         Items: |-
@@ -4900,47 +4898,47 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =208 - (ThisItem.cont) * 190 / ThisItem.mx
+                              Y: =208 - (ThisItem.cont) * 190 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.cont * 190 / ThisItem.mx
+                              Height: =ThisItem.cont * 190 / Max(1, ThisItem.mx)
                               Fill: =RGBA(37, 125, 224, 1)
                         - recMonVokasiU1:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =208 - (ThisItem.cont + ThisItem.isi) * 190 / ThisItem.mx
+                              Y: =208 - (ThisItem.cont + ThisItem.isi) * 190 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.isi * 190 / ThisItem.mx
+                              Height: =ThisItem.isi * 190 / Max(1, ThisItem.mx)
                               Fill: =RGBA(0, 184, 148, 1)
                         - recMonVokasiU2:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm) * 190 / ThisItem.mx
+                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm) * 190 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.blm * 190 / ThisItem.mx
+                              Height: =ThisItem.blm * 190 / Max(1, ThisItem.mx)
                               Fill: =RGBA(244, 114, 48, 1)
                         - recMonVokasiU3:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk) * 190 / ThisItem.mx
+                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk) * 190 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.tdk * 190 / ThisItem.mx
+                              Height: =ThisItem.tdk * 190 / Max(1, ThisItem.mx)
                               Fill: =RGBA(242, 166, 0, 1)
                         - recMonVokasiU4:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev) * 190 / ThisItem.mx
+                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev) * 190 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.rev * 190 / ThisItem.mx
+                              Height: =ThisItem.rev * 190 / Max(1, ThisItem.mx)
                               Fill: =RGBA(203, 213, 225, 1)
                         - lblMonVokasiT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev) * 190 / ThisItem.mx - 18
+                              Y: =208 - (ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev) * 190 / Max(1, ThisItem.mx) - 18
                               Width: =Parent.TemplateWidth
                               Height: =18
                               Text: =If((ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev) = 0, "", Text(ThisItem.cont + ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev, "#,##0"))
@@ -5562,7 +5560,7 @@ Screens:
                         Y: =156
                         Width: =Parent.Width - 40
                         Height: =230
-                        TemplateSize: =(Parent.Width - 40) / (3 + gHz) - 0.5
+                        TemplateSize: =(Parent.Width - 40) / (3 + Coalesce(gHz, 6)) - 0.5
                         TemplatePadding: =0
                         ShowScrollbar: =false
                         Items: |-
@@ -5592,39 +5590,39 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =208 - (ThisItem.isi) * 190 / ThisItem.mx
+                              Y: =208 - (ThisItem.isi) * 190 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.isi * 190 / ThisItem.mx
+                              Height: =ThisItem.isi * 190 / Max(1, ThisItem.mx)
                               Fill: =RGBA(0, 184, 148, 1)
                         - recMonPermanenU1:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =208 - (ThisItem.isi + ThisItem.blm) * 190 / ThisItem.mx
+                              Y: =208 - (ThisItem.isi + ThisItem.blm) * 190 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.blm * 190 / ThisItem.mx
+                              Height: =ThisItem.blm * 190 / Max(1, ThisItem.mx)
                               Fill: =RGBA(244, 114, 48, 1)
                         - recMonPermanenU2:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =208 - (ThisItem.isi + ThisItem.blm + ThisItem.tdk) * 190 / ThisItem.mx
+                              Y: =208 - (ThisItem.isi + ThisItem.blm + ThisItem.tdk) * 190 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.tdk * 190 / ThisItem.mx
+                              Height: =ThisItem.tdk * 190 / Max(1, ThisItem.mx)
                               Fill: =RGBA(242, 166, 0, 1)
                         - recMonPermanenU3:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =208 - (ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev) * 190 / ThisItem.mx
+                              Y: =208 - (ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev) * 190 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.rev * 190 / ThisItem.mx
+                              Height: =ThisItem.rev * 190 / Max(1, ThisItem.mx)
                               Fill: =RGBA(203, 213, 225, 1)
                         - lblMonPermanenT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =208 - (ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev) * 190 / ThisItem.mx - 18
+                              Y: =208 - (ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev) * 190 / Max(1, ThisItem.mx) - 18
                               Width: =Parent.TemplateWidth
                               Height: =18
                               Text: =If((ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev) = 0, "", Text(ThisItem.isi + ThisItem.blm + ThisItem.tdk + ThisItem.rev, "#,##0"))
@@ -5946,7 +5944,7 @@ Screens:
                         Y: =104
                         Width: =Parent.Width - 40
                         Height: =230
-                        TemplateSize: =(Parent.Width - 40) / gHz - 0.5
+                        TemplateSize: =(Parent.Width - 40) / Coalesce(gHz, 6) - 0.5
                         TemplatePadding: =0
                         ShowScrollbar: =false
                         Items: |-
@@ -5979,15 +5977,15 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =113.0 - (ThisItem.b) * 95.0 / ThisItem.mx
+                              Y: =113.0 - (ThisItem.b) * 95.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.b * 95.0 / ThisItem.mx
+                              Height: =ThisItem.b * 95.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(244, 114, 48, 1)
                         - lblPrjRenT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =113.0 - (ThisItem.b) * 95.0 / ThisItem.mx - 18
+                              Y: =113.0 - (ThisItem.b) * 95.0 / Max(1, ThisItem.mx) - 18
                               Width: =Parent.TemplateWidth
                               Height: =18
                               Text: =If((ThisItem.b) = 0, "", Text(ThisItem.b, "#,##0"))
@@ -6007,15 +6005,15 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =113.0 + 1 + (0) * 95.0 / ThisItem.mx
+                              Y: =113.0 + 1 + (0) * 95.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.r * 95.0 / ThisItem.mx
+                              Height: =ThisItem.r * 95.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(37, 125, 224, 1)
                         - lblPrjRenDT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =113.0 + 1 + (ThisItem.r) * 95.0 / ThisItem.mx
+                              Y: =113.0 + 1 + (ThisItem.r) * 95.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth
                               Height: =16
                               Text: =If((ThisItem.r) = 0, "", Text(ThisItem.r, "#,##0"))
@@ -6343,7 +6341,7 @@ Screens:
                         Y: =130
                         Width: =(Parent.Width - 52) / 2
                         Height: =190
-                        TemplateSize: =((Parent.Width - 52) / 2) / gHz - 0.5
+                        TemplateSize: =((Parent.Width - 52) / 2) / Coalesce(gHz, 6) - 0.5
                         TemplatePadding: =0
                         ShowScrollbar: =false
                         Items: |-
@@ -6375,15 +6373,15 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =93.0 - (ThisItem.q) * 75.0 / ThisItem.mx
+                              Y: =93.0 - (ThisItem.q) * 75.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.q * 75.0 / ThisItem.mx
+                              Height: =ThisItem.q * 75.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(244, 114, 48, 1)
                         - lblPrjSimAT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =93.0 - (ThisItem.q) * 75.0 / ThisItem.mx - 18
+                              Y: =93.0 - (ThisItem.q) * 75.0 / Max(1, ThisItem.mx) - 18
                               Width: =Parent.TemplateWidth
                               Height: =18
                               Text: =If((ThisItem.q) = 0, "", Text(ThisItem.q, "#,##0"))
@@ -6403,23 +6401,23 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =93.0 + 1 + (0) * 75.0 / ThisItem.mx
+                              Y: =93.0 + 1 + (0) * 75.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.u * 75.0 / ThisItem.mx
+                              Height: =ThisItem.u * 75.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(37, 125, 224, 1)
                         - recPrjSimAD1:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =93.0 + 1 + (ThisItem.u) * 75.0 / ThisItem.mx
+                              Y: =93.0 + 1 + (ThisItem.u) * 75.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.n * 75.0 / ThisItem.mx
+                              Height: =ThisItem.n * 75.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(0, 184, 148, 1)
                         - lblPrjSimADT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =93.0 + 1 + (ThisItem.u + ThisItem.n) * 75.0 / ThisItem.mx
+                              Y: =93.0 + 1 + (ThisItem.u + ThisItem.n) * 75.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth
                               Height: =16
                               Text: =If((ThisItem.u + ThisItem.n) = 0, "", Text(ThisItem.u + ThisItem.n, "#,##0"))
@@ -6458,7 +6456,7 @@ Screens:
                         Y: =130
                         Width: =(Parent.Width - 52) / 2
                         Height: =190
-                        TemplateSize: =((Parent.Width - 52) / 2) / gHz - 0.5
+                        TemplateSize: =((Parent.Width - 52) / 2) / Coalesce(gHz, 6) - 0.5
                         TemplatePadding: =0
                         ShowScrollbar: =false
                         Items: |-
@@ -6491,15 +6489,15 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =93.0 - (ThisItem.r) * 75.0 / ThisItem.mx
+                              Y: =93.0 - (ThisItem.r) * 75.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.r * 75.0 / ThisItem.mx
+                              Height: =ThisItem.r * 75.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(37, 125, 224, 1)
                         - lblPrjSimBT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =93.0 - (ThisItem.r) * 75.0 / ThisItem.mx - 18
+                              Y: =93.0 - (ThisItem.r) * 75.0 / Max(1, ThisItem.mx) - 18
                               Width: =Parent.TemplateWidth
                               Height: =18
                               Text: =If((ThisItem.r) = 0, "", Text(ThisItem.r, "#,##0"))
@@ -6519,15 +6517,15 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =93.0 + 1 + (0) * 75.0 / ThisItem.mx
+                              Y: =93.0 + 1 + (0) * 75.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.a * 75.0 / ThisItem.mx
+                              Height: =ThisItem.a * 75.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(244, 114, 48, 1)
                         - lblPrjSimBDT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =93.0 + 1 + (ThisItem.a) * 75.0 / ThisItem.mx
+                              Y: =93.0 + 1 + (ThisItem.a) * 75.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth
                               Height: =16
                               Text: =If((ThisItem.a) = 0, "", Text(ThisItem.a, "#,##0"))
@@ -6960,7 +6958,7 @@ Screens:
                         Y: =104
                         Width: =Parent.Width - 40
                         Height: =230
-                        TemplateSize: =(Parent.Width - 40) / gHz - 0.5
+                        TemplateSize: =(Parent.Width - 40) / Coalesce(gHz, 6) - 0.5
                         TemplatePadding: =0
                         ShowScrollbar: =false
                         Items: |-
@@ -6993,15 +6991,15 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =113.0 - (ThisItem.b) * 95.0 / ThisItem.mx
+                              Y: =113.0 - (ThisItem.b) * 95.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.b * 95.0 / ThisItem.mx
+                              Height: =ThisItem.b * 95.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(244, 114, 48, 1)
                         - lblTktRenT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =113.0 - (ThisItem.b) * 95.0 / ThisItem.mx - 18
+                              Y: =113.0 - (ThisItem.b) * 95.0 / Max(1, ThisItem.mx) - 18
                               Width: =Parent.TemplateWidth
                               Height: =18
                               Text: =If((ThisItem.b) = 0, "", Text(ThisItem.b, "#,##0"))
@@ -7021,15 +7019,15 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =113.0 + 1 + (0) * 95.0 / ThisItem.mx
+                              Y: =113.0 + 1 + (0) * 95.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.r * 95.0 / ThisItem.mx
+                              Height: =ThisItem.r * 95.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(37, 125, 224, 1)
                         - lblTktRenDT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =113.0 + 1 + (ThisItem.r) * 95.0 / ThisItem.mx
+                              Y: =113.0 + 1 + (ThisItem.r) * 95.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth
                               Height: =16
                               Text: =If((ThisItem.r) = 0, "", Text(ThisItem.r, "#,##0"))
@@ -7357,7 +7355,7 @@ Screens:
                         Y: =130
                         Width: =(Parent.Width - 52) / 2
                         Height: =190
-                        TemplateSize: =((Parent.Width - 52) / 2) / gHz - 0.5
+                        TemplateSize: =((Parent.Width - 52) / 2) / Coalesce(gHz, 6) - 0.5
                         TemplatePadding: =0
                         ShowScrollbar: =false
                         Items: |-
@@ -7389,15 +7387,15 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =93.0 - (ThisItem.q) * 75.0 / ThisItem.mx
+                              Y: =93.0 - (ThisItem.q) * 75.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.q * 75.0 / ThisItem.mx
+                              Height: =ThisItem.q * 75.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(244, 114, 48, 1)
                         - lblTktSimAT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =93.0 - (ThisItem.q) * 75.0 / ThisItem.mx - 18
+                              Y: =93.0 - (ThisItem.q) * 75.0 / Max(1, ThisItem.mx) - 18
                               Width: =Parent.TemplateWidth
                               Height: =18
                               Text: =If((ThisItem.q) = 0, "", Text(ThisItem.q, "#,##0"))
@@ -7417,23 +7415,23 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =93.0 + 1 + (0) * 75.0 / ThisItem.mx
+                              Y: =93.0 + 1 + (0) * 75.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.u * 75.0 / ThisItem.mx
+                              Height: =ThisItem.u * 75.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(37, 125, 224, 1)
                         - recTktSimAD1:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =93.0 + 1 + (ThisItem.u) * 75.0 / ThisItem.mx
+                              Y: =93.0 + 1 + (ThisItem.u) * 75.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.n * 75.0 / ThisItem.mx
+                              Height: =ThisItem.n * 75.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(0, 184, 148, 1)
                         - lblTktSimADT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =93.0 + 1 + (ThisItem.u + ThisItem.n) * 75.0 / ThisItem.mx
+                              Y: =93.0 + 1 + (ThisItem.u + ThisItem.n) * 75.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth
                               Height: =16
                               Text: =If((ThisItem.u + ThisItem.n) = 0, "", Text(ThisItem.u + ThisItem.n, "#,##0"))
@@ -7472,7 +7470,7 @@ Screens:
                         Y: =130
                         Width: =(Parent.Width - 52) / 2
                         Height: =190
-                        TemplateSize: =((Parent.Width - 52) / 2) / gHz - 0.5
+                        TemplateSize: =((Parent.Width - 52) / 2) / Coalesce(gHz, 6) - 0.5
                         TemplatePadding: =0
                         ShowScrollbar: =false
                         Items: |-
@@ -7505,15 +7503,15 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =93.0 - (ThisItem.r) * 75.0 / ThisItem.mx
+                              Y: =93.0 - (ThisItem.r) * 75.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.r * 75.0 / ThisItem.mx
+                              Height: =ThisItem.r * 75.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(37, 125, 224, 1)
                         - lblTktSimBT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =93.0 - (ThisItem.r) * 75.0 / ThisItem.mx - 18
+                              Y: =93.0 - (ThisItem.r) * 75.0 / Max(1, ThisItem.mx) - 18
                               Width: =Parent.TemplateWidth
                               Height: =18
                               Text: =If((ThisItem.r) = 0, "", Text(ThisItem.r, "#,##0"))
@@ -7533,15 +7531,15 @@ Screens:
                             Control: Rectangle
                             Properties:
                               X: =Parent.TemplateWidth * 0.22
-                              Y: =93.0 + 1 + (0) * 75.0 / ThisItem.mx
+                              Y: =93.0 + 1 + (0) * 75.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =ThisItem.a * 75.0 / ThisItem.mx
+                              Height: =ThisItem.a * 75.0 / Max(1, ThisItem.mx)
                               Fill: =RGBA(244, 114, 48, 1)
                         - lblTktSimBDT:
                             Control: Label
                             Properties:
                               X: =0
-                              Y: =93.0 + 1 + (ThisItem.a) * 75.0 / ThisItem.mx
+                              Y: =93.0 + 1 + (ThisItem.a) * 75.0 / Max(1, ThisItem.mx)
                               Width: =Parent.TemplateWidth
                               Height: =16
                               Text: =If((ThisItem.a) = 0, "", Text(ThisItem.a, "#,##0"))

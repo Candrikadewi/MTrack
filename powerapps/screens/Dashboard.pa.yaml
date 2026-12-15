@@ -60,20 +60,13 @@ Screens:
             Set(gMvSel, "in");
             Set(gMvLast, "in");
             Set(gMvG, "");
-            ClearCollect(colArea, {Value: "(Semua)"});
-            Collect(colArea, ForAll(Sort(GroupBy(colRekap, PersArea, grp), PersArea), {Value: PersArea}));
-            ClearCollect(colDir, {Value: "(Semua)"});
-            Collect(colDir, ForAll(Sort(GroupBy(colRekap, Directorate, grp), Directorate), {Value: Directorate}));
-            ClearCollect(colDiv, {Value: "(Semua)"});
-            Collect(colDiv, ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}));
-            ClearCollect(colDept, {Value: "(Semua)"});
-            Collect(colDept, ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}));
-            ClearCollect(colSt, {Value: "(Semua)"});
-            Collect(colSt, ForAll(Sort(GroupBy(Filter(colRekap, Total > 0), StatusKontrak, grp), StatusKontrak), {Value: StatusKontrak}));
-            ClearCollect(colLab, {Value: "(Semua)"});
-            Collect(colLab, Filter(ForAll(["A", "F", "T", "D", "E1", "E2", "B1", "B2", "B3", "B4", "C1", "C2"] As x, {Value: x.Value}), Value in colDet.Lab));
-            ClearCollect(colPos, {Value: "(Semua)"});
-            Collect(colPos, Filter(ForAll(["DpH", "Master", "SO", "SH", "Staff", "GL", "TL", "GX", "TX", "TM"] As x, {Value: x.Value}), Value in colDet.Pos));
+            ClearCollect(colArea, ForAll(Sort(GroupBy(colRekap, PersArea, grp), PersArea), {Value: PersArea}));
+            ClearCollect(colDir, ForAll(Sort(GroupBy(colRekap, Directorate, grp), Directorate), {Value: Directorate}));
+            ClearCollect(colDiv, ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}));
+            ClearCollect(colDept, ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}));
+            ClearCollect(colSt, ForAll(Sort(GroupBy(Filter(colRekap, Total > 0), StatusKontrak, grp), StatusKontrak), {Value: StatusKontrak}));
+            ClearCollect(colLab, Filter(ForAll(["A", "F", "T", "B1", "B2", "B3", "B4", "C1", "C2", "D", "E1", "E2"] As x, {Value: x.Value}), Value in colDet.Lab));
+            ClearCollect(colPos, Filter(ForAll(["DpH", "Master", "SO", "SH", "Staff", "GL", "TL", "GX", "TX", "TM"] As x, {Value: x.Value}), Value in colDet.Pos));
             Reset(ddArea);
             Reset(ddDir);
             Reset(ddDiv);
@@ -111,26 +104,26 @@ Screens:
             ClearCollect(colOutR, Filter(Ungroup(ForAll(colRkM As r,
                 {Baris: ForAll(Table(ParseJSON(Coalesce(r.MoveJson, "[]"))) As j,
                     {T: Text(j.Value.t), Noreg: Text(j.Value.r), G: Text(j.Value.g)})}), Baris), T = "out"));
-            With({fA: ddArea.Selected.Value, fR: ddDir.Selected.Value, fV: ddDiv.Selected.Value, fD: ddDept.Selected.Value,
-                   fS: ddStatus.Selected.Value, fL: ddLabor.Selected.Value, fQ: ddPosisi.Selected.Value},
-                ClearCollect(colDetF, Filter(colDet, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                    (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
-                ClearCollect(colMoveF, Filter(colMove, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                    (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
-                ClearCollect(colLaborF, Filter(colLabor, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                    (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || k = fL)));
-                ClearCollect(colFYF, Filter(colFY, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                    (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
-                ClearCollect(colUmurF, Filter(colUmur, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                    (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
-                ClearCollect(colPensiunF, Filter(colPensiun, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                    (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
-                Set(gVokOn, fA = "(Semua)" && fS = "(Semua)" && fL = "(Semua)" && fQ = "(Semua)");
-                ClearCollect(colVF, Filter(colVokasi, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
-                    (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)));
-                ClearCollect(colVAF, Filter(colVokasiAll, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
-                    (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)));
-                ClearCollect(colCmpF, Filter(AddColumns(colCmp, InX, HX && (fA = "(Semua)" || XArea = fA) && (fR = "(Semua)" || XDir = fR) && (fV = "(Semua)" || XDiv = fV) && (fD = "(Semua)" || XDept = fD) && (fS = "(Semua)" || XSt = fS) && (fL = "(Semua)" || XLab = fL) && (fQ = "(Semua)" || XPos = fQ), InY, HY && (fA = "(Semua)" || YArea = fA) && (fR = "(Semua)" || YDir = fR) && (fV = "(Semua)" || YDiv = fV) && (fD = "(Semua)" || YDept = fD) && (fS = "(Semua)" || YSt = fS) && (fL = "(Semua)" || YLab = fL) && (fQ = "(Semua)" || YPos = fQ)), InX || InY));
+            With({fA: ddArea.SelectedItems, fR: ddDir.SelectedItems, fV: ddDiv.SelectedItems, fD: ddDept.SelectedItems,
+                   fS: ddStatus.SelectedItems, fL: ddLabor.SelectedItems, fQ: ddPosisi.SelectedItems},
+                ClearCollect(colDetF, Filter(colDet, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                    (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value) && (IsEmpty(fL) || Lab in fL.Value) && (IsEmpty(fQ) || Pos in fQ.Value)));
+                ClearCollect(colMoveF, Filter(colMove, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                    (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value) && (IsEmpty(fL) || Lab in fL.Value) && (IsEmpty(fQ) || Pos in fQ.Value)));
+                ClearCollect(colLaborF, Filter(colLabor, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                    (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value) && (IsEmpty(fL) || k in fL.Value)));
+                ClearCollect(colFYF, Filter(colFY, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                    (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value)));
+                ClearCollect(colUmurF, Filter(colUmur, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                    (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value)));
+                ClearCollect(colPensiunF, Filter(colPensiun, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                    (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value)));
+                Set(gVokOn, IsEmpty(fA) && IsEmpty(fS) && IsEmpty(fL) && IsEmpty(fQ));
+                ClearCollect(colVF, Filter(colVokasi, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
+                    (IsEmpty(fR) || Division in Filter(colRekap, Directorate in fR.Value).Division)));
+                ClearCollect(colVAF, Filter(colVokasiAll, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
+                    (IsEmpty(fR) || Division in Filter(colRekap, Directorate in fR.Value).Division)));
+                ClearCollect(colCmpF, Filter(AddColumns(colCmp, InX, HX && (IsEmpty(fA) || XArea in fA.Value) && (IsEmpty(fR) || XDir in fR.Value) && (IsEmpty(fV) || XDiv in fV.Value) && (IsEmpty(fD) || XDept in fD.Value) && (IsEmpty(fS) || XSt in fS.Value) && (IsEmpty(fL) || XLab in fL.Value) && (IsEmpty(fQ) || XPos in fQ.Value), InY, HY && (IsEmpty(fA) || YArea in fA.Value) && (IsEmpty(fR) || YDir in fR.Value) && (IsEmpty(fV) || YDiv in fV.Value) && (IsEmpty(fD) || YDept in fD.Value) && (IsEmpty(fS) || YSt in fS.Value) && (IsEmpty(fL) || YLab in fL.Value) && (IsEmpty(fQ) || YPos in fQ.Value)), InX || InY));
                 ClearCollect(colCmpMv, Filter(colCmpF, HX && HY && XLab <> YLab));
                 If(gCmpSel <> "", ClearCollect(colCmpSel, ForAll(Filter(colCmpF, Switch(gCmpSel, "in", InY && !HX, "out", InX && !HY, "lab", HX && HY && XLab <> YLab, "unit", HX && HY && XDept <> YDept, "pos", HX && HY && XPos <> YPos && XPos <> "ICT" && YPos <> "ICT", "kls", HX && HY && XKv > 0 && YKv > XKv, false)) As c,
                         With({why: If(gCmpSel = "out", Coalesce(LookUp(colOutR, Noreg = c.Noreg).G, "Tidak tercatat"), ""),
@@ -149,11 +142,15 @@ Screens:
                         With({gx: AddColumns(GroupBy(Filter(t, InX), XD, grp), N, CountRows(grp)), gy: AddColumns(GroupBy(Filter(t, InY), YD, grp), N, CountRows(grp)),
                                gi: AddColumns(GroupBy(Filter(t, InY && !HX), YD, grp), N, CountRows(grp)), go: AddColumns(GroupBy(Filter(t, InX && !HY), XD, grp), N, CountRows(grp)),
                                gpm: AddColumns(GroupBy(Filter(t, HX && HY && InY && (!InX || XD <> YD)), YD, grp), N, CountRows(grp)), gpk: AddColumns(GroupBy(Filter(t, HX && HY && InX && (!InY || XD <> YD)), XD, grp), N, CountRows(grp))},
-                            Sort(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
+                            Sort(AddColumns(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
                                 {K: k.Value, NX: Coalesce(LookUp(gx, XD = k.Value).N, 0), NY: Coalesce(LookUp(gy, YD = k.Value).N, 0),
                                  Mi: Coalesce(LookUp(gi, YD = k.Value).N, 0), Ko: Coalesce(LookUp(go, XD = k.Value).N, 0),
                                  PM: Coalesce(LookUp(gpm, YD = k.Value).N, 0), PK: Coalesce(LookUp(gpk, XD = k.Value).N, 0)}),
-                                NY, SortOrder.Descending)))))
+                                O, Switch(gCmpDim,
+                                    "Lab", Coalesce(Find("|" & K & "|", "|A|F|T|B1|B2|B3|B4|C1|C2|D|E1|E2|"), 999),
+                                    "Pos", Coalesce(Find("|" & K & "|", "|DpH|Master|SO|SH|Staff|GL|TL|GX|TX|TM|ICT|"), 999),
+                                    -NY)),
+                                O, SortOrder.Ascending)))))
             ))
     Children:
       - conSidebar:
@@ -419,6 +416,7 @@ Screens:
             Width: =Parent.Width - 264
             Height: =172
             Fill: =RGBA(255, 255, 255, 1)
+            Visible: =!gHdrMin
             BorderColor: =RGBA(226, 232, 240, 1)
             BorderThickness: =1
             DropShadow: =DropShadow.None
@@ -450,7 +448,7 @@ Screens:
                   Color: =RGBA(71, 85, 105, 1)
                   FontWeight: =FontWeight.Semibold
             - ddArea:
-                Control: Classic/DropDown
+                Control: Classic/ComboBox
                 Properties:
                   X: =14 + 0 * ((Parent.Width - 64) / 4 + 12)
                   Y: =60
@@ -458,14 +456,19 @@ Screens:
                   Height: =34
                   Size: =9
                   Items: =colArea
-                  Default: ="(Semua)"
+                  DisplayFields: =["Value"]
+                  SearchFields: =["Value"]
+                  SelectMultiple: =true
+                  IsSearchable: =true
+                  InputTextPlaceholder: ="Semua"
                   BorderColor: =RGBA(203, 213, 225, 1)
                   BorderThickness: =1
-                  PaddingLeft: =10
                   Fill: =RGBA(255, 255, 255, 1)
                   HoverFill: =RGBA(248, 250, 252, 1)
                   ChevronBackground: =RGBA(255, 255, 255, 1)
                   ChevronFill: =RGBA(100, 116, 139, 1)
+                  SelectionFill: =RGBA(219, 234, 254, 1)
+                  SelectionColor: =RGBA(30, 64, 175, 1)
                   OnChange: =Select(btnRefilter)
             - lblFDir:
                 Control: Label
@@ -479,7 +482,7 @@ Screens:
                   Color: =RGBA(71, 85, 105, 1)
                   FontWeight: =FontWeight.Semibold
             - ddDir:
-                Control: Classic/DropDown
+                Control: Classic/ComboBox
                 Properties:
                   X: =14 + 1 * ((Parent.Width - 64) / 4 + 12)
                   Y: =60
@@ -487,20 +490,23 @@ Screens:
                   Height: =34
                   Size: =9
                   Items: =colDir
-                  Default: ="(Semua)"
+                  DisplayFields: =["Value"]
+                  SearchFields: =["Value"]
+                  SelectMultiple: =true
+                  IsSearchable: =true
+                  InputTextPlaceholder: ="Semua"
                   BorderColor: =RGBA(203, 213, 225, 1)
                   BorderThickness: =1
-                  PaddingLeft: =10
                   Fill: =RGBA(255, 255, 255, 1)
                   HoverFill: =RGBA(248, 250, 252, 1)
                   ChevronBackground: =RGBA(255, 255, 255, 1)
                   ChevronFill: =RGBA(100, 116, 139, 1)
+                  SelectionFill: =RGBA(219, 234, 254, 1)
+                  SelectionColor: =RGBA(30, 64, 175, 1)
                   OnChange: |-
-                    =ClearCollect(colDiv, {Value: "(Semua)"});
-                    Collect(colDiv, ForAll(Sort(GroupBy(Filter(colRekap, ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value), Division, grp), Division), {Value: Division}));
+                    =ClearCollect(colDiv, ForAll(Sort(GroupBy(Filter(colRekap, IsEmpty(ddDir.SelectedItems) || Directorate in ddDir.SelectedItems.Value), Division, grp), Division), {Value: Division}));
                     Reset(ddDiv);
-                    ClearCollect(colDept, {Value: "(Semua)"});
-                    Collect(colDept, ForAll(Sort(GroupBy(Filter(colRekap, (ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value) && (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)), Dept, grp), Dept), {Value: Dept}));
+                    ClearCollect(colDept, ForAll(Sort(GroupBy(Filter(colRekap, (IsEmpty(ddDir.SelectedItems) || Directorate in ddDir.SelectedItems.Value) && (IsEmpty(ddDiv.SelectedItems) || Division in ddDiv.SelectedItems.Value)), Dept, grp), Dept), {Value: Dept}));
                     Reset(ddDept);
                     Select(btnRefilter)
             - lblFDiv:
@@ -515,7 +521,7 @@ Screens:
                   Color: =RGBA(71, 85, 105, 1)
                   FontWeight: =FontWeight.Semibold
             - ddDiv:
-                Control: Classic/DropDown
+                Control: Classic/ComboBox
                 Properties:
                   X: =14 + 2 * ((Parent.Width - 64) / 4 + 12)
                   Y: =60
@@ -523,17 +529,21 @@ Screens:
                   Height: =34
                   Size: =9
                   Items: =colDiv
-                  Default: ="(Semua)"
+                  DisplayFields: =["Value"]
+                  SearchFields: =["Value"]
+                  SelectMultiple: =true
+                  IsSearchable: =true
+                  InputTextPlaceholder: ="Semua"
                   BorderColor: =RGBA(203, 213, 225, 1)
                   BorderThickness: =1
-                  PaddingLeft: =10
                   Fill: =RGBA(255, 255, 255, 1)
                   HoverFill: =RGBA(248, 250, 252, 1)
                   ChevronBackground: =RGBA(255, 255, 255, 1)
                   ChevronFill: =RGBA(100, 116, 139, 1)
+                  SelectionFill: =RGBA(219, 234, 254, 1)
+                  SelectionColor: =RGBA(30, 64, 175, 1)
                   OnChange: |-
-                    =ClearCollect(colDept, {Value: "(Semua)"});
-                    Collect(colDept, ForAll(Sort(GroupBy(Filter(colRekap, (ddDir.Selected.Value = "(Semua)" || Directorate = ddDir.Selected.Value) && (ddDiv.Selected.Value = "(Semua)" || Division = ddDiv.Selected.Value)), Dept, grp), Dept), {Value: Dept}));
+                    =ClearCollect(colDept, ForAll(Sort(GroupBy(Filter(colRekap, (IsEmpty(ddDir.SelectedItems) || Directorate in ddDir.SelectedItems.Value) && (IsEmpty(ddDiv.SelectedItems) || Division in ddDiv.SelectedItems.Value)), Dept, grp), Dept), {Value: Dept}));
                     Reset(ddDept);
                     Select(btnRefilter)
             - lblFDept:
@@ -548,7 +558,7 @@ Screens:
                   Color: =RGBA(71, 85, 105, 1)
                   FontWeight: =FontWeight.Semibold
             - ddDept:
-                Control: Classic/DropDown
+                Control: Classic/ComboBox
                 Properties:
                   X: =14 + 3 * ((Parent.Width - 64) / 4 + 12)
                   Y: =60
@@ -556,14 +566,19 @@ Screens:
                   Height: =34
                   Size: =9
                   Items: =colDept
-                  Default: ="(Semua)"
+                  DisplayFields: =["Value"]
+                  SearchFields: =["Value"]
+                  SelectMultiple: =true
+                  IsSearchable: =true
+                  InputTextPlaceholder: ="Semua"
                   BorderColor: =RGBA(203, 213, 225, 1)
                   BorderThickness: =1
-                  PaddingLeft: =10
                   Fill: =RGBA(255, 255, 255, 1)
                   HoverFill: =RGBA(248, 250, 252, 1)
                   ChevronBackground: =RGBA(255, 255, 255, 1)
                   ChevronFill: =RGBA(100, 116, 139, 1)
+                  SelectionFill: =RGBA(219, 234, 254, 1)
+                  SelectionColor: =RGBA(30, 64, 175, 1)
                   OnChange: =Select(btnRefilter)
             - lblFLabor:
                 Control: Label
@@ -577,7 +592,7 @@ Screens:
                   Color: =RGBA(71, 85, 105, 1)
                   FontWeight: =FontWeight.Semibold
             - ddLabor:
-                Control: Classic/DropDown
+                Control: Classic/ComboBox
                 Properties:
                   X: =14 + 0 * ((Parent.Width - 64) / 4 + 12)
                   Y: =124
@@ -585,14 +600,19 @@ Screens:
                   Height: =34
                   Size: =9
                   Items: =colLab
-                  Default: ="(Semua)"
+                  DisplayFields: =["Value"]
+                  SearchFields: =["Value"]
+                  SelectMultiple: =true
+                  IsSearchable: =true
+                  InputTextPlaceholder: ="Semua"
                   BorderColor: =RGBA(203, 213, 225, 1)
                   BorderThickness: =1
-                  PaddingLeft: =10
                   Fill: =RGBA(255, 255, 255, 1)
                   HoverFill: =RGBA(248, 250, 252, 1)
                   ChevronBackground: =RGBA(255, 255, 255, 1)
                   ChevronFill: =RGBA(100, 116, 139, 1)
+                  SelectionFill: =RGBA(219, 234, 254, 1)
+                  SelectionColor: =RGBA(30, 64, 175, 1)
                   OnChange: =Select(btnRefilter)
             - lblFStatus:
                 Control: Label
@@ -606,7 +626,7 @@ Screens:
                   Color: =RGBA(71, 85, 105, 1)
                   FontWeight: =FontWeight.Semibold
             - ddStatus:
-                Control: Classic/DropDown
+                Control: Classic/ComboBox
                 Properties:
                   X: =14 + 1 * ((Parent.Width - 64) / 4 + 12)
                   Y: =124
@@ -614,14 +634,19 @@ Screens:
                   Height: =34
                   Size: =9
                   Items: =colSt
-                  Default: ="(Semua)"
+                  DisplayFields: =["Value"]
+                  SearchFields: =["Value"]
+                  SelectMultiple: =true
+                  IsSearchable: =true
+                  InputTextPlaceholder: ="Semua"
                   BorderColor: =RGBA(203, 213, 225, 1)
                   BorderThickness: =1
-                  PaddingLeft: =10
                   Fill: =RGBA(255, 255, 255, 1)
                   HoverFill: =RGBA(248, 250, 252, 1)
                   ChevronBackground: =RGBA(255, 255, 255, 1)
                   ChevronFill: =RGBA(100, 116, 139, 1)
+                  SelectionFill: =RGBA(219, 234, 254, 1)
+                  SelectionColor: =RGBA(30, 64, 175, 1)
                   OnChange: =Select(btnRefilter)
             - lblFPosisi:
                 Control: Label
@@ -635,7 +660,7 @@ Screens:
                   Color: =RGBA(71, 85, 105, 1)
                   FontWeight: =FontWeight.Semibold
             - ddPosisi:
-                Control: Classic/DropDown
+                Control: Classic/ComboBox
                 Properties:
                   X: =14 + 2 * ((Parent.Width - 64) / 4 + 12)
                   Y: =124
@@ -643,14 +668,19 @@ Screens:
                   Height: =34
                   Size: =9
                   Items: =colPos
-                  Default: ="(Semua)"
+                  DisplayFields: =["Value"]
+                  SearchFields: =["Value"]
+                  SelectMultiple: =true
+                  IsSearchable: =true
+                  InputTextPlaceholder: ="Semua"
                   BorderColor: =RGBA(203, 213, 225, 1)
                   BorderThickness: =1
-                  PaddingLeft: =10
                   Fill: =RGBA(255, 255, 255, 1)
                   HoverFill: =RGBA(248, 250, 252, 1)
                   ChevronBackground: =RGBA(255, 255, 255, 1)
                   ChevronFill: =RGBA(100, 116, 139, 1)
+                  SelectionFill: =RGBA(219, 234, 254, 1)
+                  SelectionColor: =RGBA(30, 64, 175, 1)
                   OnChange: =Select(btnRefilter)
             - lblFPeriode:
                 Control: Label
@@ -719,20 +749,13 @@ Screens:
                     Set(gMvSel, "in");
                     Set(gMvLast, "in");
                     Set(gMvG, "");
-                    ClearCollect(colArea, {Value: "(Semua)"});
-                    Collect(colArea, ForAll(Sort(GroupBy(colRekap, PersArea, grp), PersArea), {Value: PersArea}));
-                    ClearCollect(colDir, {Value: "(Semua)"});
-                    Collect(colDir, ForAll(Sort(GroupBy(colRekap, Directorate, grp), Directorate), {Value: Directorate}));
-                    ClearCollect(colDiv, {Value: "(Semua)"});
-                    Collect(colDiv, ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}));
-                    ClearCollect(colDept, {Value: "(Semua)"});
-                    Collect(colDept, ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}));
-                    ClearCollect(colSt, {Value: "(Semua)"});
-                    Collect(colSt, ForAll(Sort(GroupBy(Filter(colRekap, Total > 0), StatusKontrak, grp), StatusKontrak), {Value: StatusKontrak}));
-                    ClearCollect(colLab, {Value: "(Semua)"});
-                    Collect(colLab, Filter(ForAll(["A", "F", "T", "D", "E1", "E2", "B1", "B2", "B3", "B4", "C1", "C2"] As x, {Value: x.Value}), Value in colDet.Lab));
-                    ClearCollect(colPos, {Value: "(Semua)"});
-                    Collect(colPos, Filter(ForAll(["DpH", "Master", "SO", "SH", "Staff", "GL", "TL", "GX", "TX", "TM"] As x, {Value: x.Value}), Value in colDet.Pos));
+                    ClearCollect(colArea, ForAll(Sort(GroupBy(colRekap, PersArea, grp), PersArea), {Value: PersArea}));
+                    ClearCollect(colDir, ForAll(Sort(GroupBy(colRekap, Directorate, grp), Directorate), {Value: Directorate}));
+                    ClearCollect(colDiv, ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}));
+                    ClearCollect(colDept, ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}));
+                    ClearCollect(colSt, ForAll(Sort(GroupBy(Filter(colRekap, Total > 0), StatusKontrak, grp), StatusKontrak), {Value: StatusKontrak}));
+                    ClearCollect(colLab, Filter(ForAll(["A", "F", "T", "B1", "B2", "B3", "B4", "C1", "C2", "D", "E1", "E2"] As x, {Value: x.Value}), Value in colDet.Lab));
+                    ClearCollect(colPos, Filter(ForAll(["DpH", "Master", "SO", "SH", "Staff", "GL", "TL", "GX", "TX", "TM"] As x, {Value: x.Value}), Value in colDet.Pos));
                     Reset(ddArea);
                     Reset(ddDir);
                     Reset(ddDiv);
@@ -763,11 +786,9 @@ Screens:
                   OnSelect: |-
                     =Reset(ddArea);
                     Reset(ddDir);
-                    ClearCollect(colDiv, {Value: "(Semua)"});
-                    Collect(colDiv, ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}));
+                    ClearCollect(colDiv, ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}));
                     Reset(ddDiv);
-                    ClearCollect(colDept, {Value: "(Semua)"});
-                    Collect(colDept, ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}));
+                    ClearCollect(colDept, ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}));
                     Reset(ddDept);
                     Reset(ddLabor);
                     Reset(ddStatus);
@@ -783,26 +804,26 @@ Screens:
                   Visible: =false
                   Text: =""
                   OnSelect: |-
-                    =With({fA: ddArea.Selected.Value, fR: ddDir.Selected.Value, fV: ddDiv.Selected.Value, fD: ddDept.Selected.Value,
-                           fS: ddStatus.Selected.Value, fL: ddLabor.Selected.Value, fQ: ddPosisi.Selected.Value},
-                        ClearCollect(colDetF, Filter(colDet, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
-                        ClearCollect(colMoveF, Filter(colMove, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
-                        ClearCollect(colLaborF, Filter(colLabor, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || k = fL)));
-                        ClearCollect(colFYF, Filter(colFY, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
-                        ClearCollect(colUmurF, Filter(colUmur, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
-                        ClearCollect(colPensiunF, Filter(colPensiun, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
-                        Set(gVokOn, fA = "(Semua)" && fS = "(Semua)" && fL = "(Semua)" && fQ = "(Semua)");
-                        ClearCollect(colVF, Filter(colVokasi, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
-                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)));
-                        ClearCollect(colVAF, Filter(colVokasiAll, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
-                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)));
-                        ClearCollect(colCmpF, Filter(AddColumns(colCmp, InX, HX && (fA = "(Semua)" || XArea = fA) && (fR = "(Semua)" || XDir = fR) && (fV = "(Semua)" || XDiv = fV) && (fD = "(Semua)" || XDept = fD) && (fS = "(Semua)" || XSt = fS) && (fL = "(Semua)" || XLab = fL) && (fQ = "(Semua)" || XPos = fQ), InY, HY && (fA = "(Semua)" || YArea = fA) && (fR = "(Semua)" || YDir = fR) && (fV = "(Semua)" || YDiv = fV) && (fD = "(Semua)" || YDept = fD) && (fS = "(Semua)" || YSt = fS) && (fL = "(Semua)" || YLab = fL) && (fQ = "(Semua)" || YPos = fQ)), InX || InY));
+                    =With({fA: ddArea.SelectedItems, fR: ddDir.SelectedItems, fV: ddDiv.SelectedItems, fD: ddDept.SelectedItems,
+                           fS: ddStatus.SelectedItems, fL: ddLabor.SelectedItems, fQ: ddPosisi.SelectedItems},
+                        ClearCollect(colDetF, Filter(colDet, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                            (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value) && (IsEmpty(fL) || Lab in fL.Value) && (IsEmpty(fQ) || Pos in fQ.Value)));
+                        ClearCollect(colMoveF, Filter(colMove, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                            (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value) && (IsEmpty(fL) || Lab in fL.Value) && (IsEmpty(fQ) || Pos in fQ.Value)));
+                        ClearCollect(colLaborF, Filter(colLabor, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                            (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value) && (IsEmpty(fL) || k in fL.Value)));
+                        ClearCollect(colFYF, Filter(colFY, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                            (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value)));
+                        ClearCollect(colUmurF, Filter(colUmur, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                            (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value)));
+                        ClearCollect(colPensiunF, Filter(colPensiun, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                            (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value)));
+                        Set(gVokOn, IsEmpty(fA) && IsEmpty(fS) && IsEmpty(fL) && IsEmpty(fQ));
+                        ClearCollect(colVF, Filter(colVokasi, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
+                            (IsEmpty(fR) || Division in Filter(colRekap, Directorate in fR.Value).Division)));
+                        ClearCollect(colVAF, Filter(colVokasiAll, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
+                            (IsEmpty(fR) || Division in Filter(colRekap, Directorate in fR.Value).Division)));
+                        ClearCollect(colCmpF, Filter(AddColumns(colCmp, InX, HX && (IsEmpty(fA) || XArea in fA.Value) && (IsEmpty(fR) || XDir in fR.Value) && (IsEmpty(fV) || XDiv in fV.Value) && (IsEmpty(fD) || XDept in fD.Value) && (IsEmpty(fS) || XSt in fS.Value) && (IsEmpty(fL) || XLab in fL.Value) && (IsEmpty(fQ) || XPos in fQ.Value), InY, HY && (IsEmpty(fA) || YArea in fA.Value) && (IsEmpty(fR) || YDir in fR.Value) && (IsEmpty(fV) || YDiv in fV.Value) && (IsEmpty(fD) || YDept in fD.Value) && (IsEmpty(fS) || YSt in fS.Value) && (IsEmpty(fL) || YLab in fL.Value) && (IsEmpty(fQ) || YPos in fQ.Value)), InX || InY));
                         ClearCollect(colCmpMv, Filter(colCmpF, HX && HY && XLab <> YLab));
                         If(gCmpSel <> "", ClearCollect(colCmpSel, ForAll(Filter(colCmpF, Switch(gCmpSel, "in", InY && !HX, "out", InX && !HY, "lab", HX && HY && XLab <> YLab, "unit", HX && HY && XDept <> YDept, "pos", HX && HY && XPos <> YPos && XPos <> "ICT" && YPos <> "ICT", "kls", HX && HY && XKv > 0 && YKv > XKv, false)) As c,
                                 With({why: If(gCmpSel = "out", Coalesce(LookUp(colOutR, Noreg = c.Noreg).G, "Tidak tercatat"), ""),
@@ -821,11 +842,15 @@ Screens:
                                 With({gx: AddColumns(GroupBy(Filter(t, InX), XD, grp), N, CountRows(grp)), gy: AddColumns(GroupBy(Filter(t, InY), YD, grp), N, CountRows(grp)),
                                        gi: AddColumns(GroupBy(Filter(t, InY && !HX), YD, grp), N, CountRows(grp)), go: AddColumns(GroupBy(Filter(t, InX && !HY), XD, grp), N, CountRows(grp)),
                                        gpm: AddColumns(GroupBy(Filter(t, HX && HY && InY && (!InX || XD <> YD)), YD, grp), N, CountRows(grp)), gpk: AddColumns(GroupBy(Filter(t, HX && HY && InX && (!InY || XD <> YD)), XD, grp), N, CountRows(grp))},
-                                    Sort(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
+                                    Sort(AddColumns(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
                                         {K: k.Value, NX: Coalesce(LookUp(gx, XD = k.Value).N, 0), NY: Coalesce(LookUp(gy, YD = k.Value).N, 0),
                                          Mi: Coalesce(LookUp(gi, YD = k.Value).N, 0), Ko: Coalesce(LookUp(go, XD = k.Value).N, 0),
                                          PM: Coalesce(LookUp(gpm, YD = k.Value).N, 0), PK: Coalesce(LookUp(gpk, XD = k.Value).N, 0)}),
-                                        NY, SortOrder.Descending)))))
+                                        O, Switch(gCmpDim,
+                                            "Lab", Coalesce(Find("|" & K & "|", "|A|F|T|B1|B2|B3|B4|C1|C2|D|E1|E2|"), 999),
+                                            "Pos", Coalesce(Find("|" & K & "|", "|DpH|Master|SO|SH|Staff|GL|TL|GX|TX|TM|ICT|"), 999),
+                                            -NY)),
+                                        O, SortOrder.Ascending)))))
                     )
             - btnLoadCmp:
                 Control: Classic/Button
@@ -862,26 +887,26 @@ Screens:
                     ClearCollect(colOutR, Filter(Ungroup(ForAll(colRkM As r,
                         {Baris: ForAll(Table(ParseJSON(Coalesce(r.MoveJson, "[]"))) As j,
                             {T: Text(j.Value.t), Noreg: Text(j.Value.r), G: Text(j.Value.g)})}), Baris), T = "out"));
-                    With({fA: ddArea.Selected.Value, fR: ddDir.Selected.Value, fV: ddDiv.Selected.Value, fD: ddDept.Selected.Value,
-                           fS: ddStatus.Selected.Value, fL: ddLabor.Selected.Value, fQ: ddPosisi.Selected.Value},
-                        ClearCollect(colDetF, Filter(colDet, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
-                        ClearCollect(colMoveF, Filter(colMove, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || Lab = fL) && (fQ = "(Semua)" || Pos = fQ)));
-                        ClearCollect(colLaborF, Filter(colLabor, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS) && (fL = "(Semua)" || k = fL)));
-                        ClearCollect(colFYF, Filter(colFY, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
-                        ClearCollect(colUmurF, Filter(colUmur, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
-                        ClearCollect(colPensiunF, Filter(colPensiun, (fA = "(Semua)" || Area = fA) && (fR = "(Semua)" || Dir = fR) && (fV = "(Semua)" || Div = fV) &&
-                            (fD = "(Semua)" || Dept = fD) && (fS = "(Semua)" || St = fS)));
-                        Set(gVokOn, fA = "(Semua)" && fS = "(Semua)" && fL = "(Semua)" && fQ = "(Semua)");
-                        ClearCollect(colVF, Filter(colVokasi, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
-                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)));
-                        ClearCollect(colVAF, Filter(colVokasiAll, (fV = "(Semua)" || Division = fV) && (fD = "(Semua)" || Dept = fD) &&
-                            (fR = "(Semua)" || Division in Filter(colRekap, Directorate = fR).Division)));
-                        ClearCollect(colCmpF, Filter(AddColumns(colCmp, InX, HX && (fA = "(Semua)" || XArea = fA) && (fR = "(Semua)" || XDir = fR) && (fV = "(Semua)" || XDiv = fV) && (fD = "(Semua)" || XDept = fD) && (fS = "(Semua)" || XSt = fS) && (fL = "(Semua)" || XLab = fL) && (fQ = "(Semua)" || XPos = fQ), InY, HY && (fA = "(Semua)" || YArea = fA) && (fR = "(Semua)" || YDir = fR) && (fV = "(Semua)" || YDiv = fV) && (fD = "(Semua)" || YDept = fD) && (fS = "(Semua)" || YSt = fS) && (fL = "(Semua)" || YLab = fL) && (fQ = "(Semua)" || YPos = fQ)), InX || InY));
+                    With({fA: ddArea.SelectedItems, fR: ddDir.SelectedItems, fV: ddDiv.SelectedItems, fD: ddDept.SelectedItems,
+                           fS: ddStatus.SelectedItems, fL: ddLabor.SelectedItems, fQ: ddPosisi.SelectedItems},
+                        ClearCollect(colDetF, Filter(colDet, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                            (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value) && (IsEmpty(fL) || Lab in fL.Value) && (IsEmpty(fQ) || Pos in fQ.Value)));
+                        ClearCollect(colMoveF, Filter(colMove, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                            (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value) && (IsEmpty(fL) || Lab in fL.Value) && (IsEmpty(fQ) || Pos in fQ.Value)));
+                        ClearCollect(colLaborF, Filter(colLabor, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                            (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value) && (IsEmpty(fL) || k in fL.Value)));
+                        ClearCollect(colFYF, Filter(colFY, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                            (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value)));
+                        ClearCollect(colUmurF, Filter(colUmur, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                            (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value)));
+                        ClearCollect(colPensiunF, Filter(colPensiun, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
+                            (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value)));
+                        Set(gVokOn, IsEmpty(fA) && IsEmpty(fS) && IsEmpty(fL) && IsEmpty(fQ));
+                        ClearCollect(colVF, Filter(colVokasi, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
+                            (IsEmpty(fR) || Division in Filter(colRekap, Directorate in fR.Value).Division)));
+                        ClearCollect(colVAF, Filter(colVokasiAll, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
+                            (IsEmpty(fR) || Division in Filter(colRekap, Directorate in fR.Value).Division)));
+                        ClearCollect(colCmpF, Filter(AddColumns(colCmp, InX, HX && (IsEmpty(fA) || XArea in fA.Value) && (IsEmpty(fR) || XDir in fR.Value) && (IsEmpty(fV) || XDiv in fV.Value) && (IsEmpty(fD) || XDept in fD.Value) && (IsEmpty(fS) || XSt in fS.Value) && (IsEmpty(fL) || XLab in fL.Value) && (IsEmpty(fQ) || XPos in fQ.Value), InY, HY && (IsEmpty(fA) || YArea in fA.Value) && (IsEmpty(fR) || YDir in fR.Value) && (IsEmpty(fV) || YDiv in fV.Value) && (IsEmpty(fD) || YDept in fD.Value) && (IsEmpty(fS) || YSt in fS.Value) && (IsEmpty(fL) || YLab in fL.Value) && (IsEmpty(fQ) || YPos in fQ.Value)), InX || InY));
                         ClearCollect(colCmpMv, Filter(colCmpF, HX && HY && XLab <> YLab));
                         If(gCmpSel <> "", ClearCollect(colCmpSel, ForAll(Filter(colCmpF, Switch(gCmpSel, "in", InY && !HX, "out", InX && !HY, "lab", HX && HY && XLab <> YLab, "unit", HX && HY && XDept <> YDept, "pos", HX && HY && XPos <> YPos && XPos <> "ICT" && YPos <> "ICT", "kls", HX && HY && XKv > 0 && YKv > XKv, false)) As c,
                                 With({why: If(gCmpSel = "out", Coalesce(LookUp(colOutR, Noreg = c.Noreg).G, "Tidak tercatat"), ""),
@@ -900,18 +925,22 @@ Screens:
                                 With({gx: AddColumns(GroupBy(Filter(t, InX), XD, grp), N, CountRows(grp)), gy: AddColumns(GroupBy(Filter(t, InY), YD, grp), N, CountRows(grp)),
                                        gi: AddColumns(GroupBy(Filter(t, InY && !HX), YD, grp), N, CountRows(grp)), go: AddColumns(GroupBy(Filter(t, InX && !HY), XD, grp), N, CountRows(grp)),
                                        gpm: AddColumns(GroupBy(Filter(t, HX && HY && InY && (!InX || XD <> YD)), YD, grp), N, CountRows(grp)), gpk: AddColumns(GroupBy(Filter(t, HX && HY && InX && (!InY || XD <> YD)), XD, grp), N, CountRows(grp))},
-                                    Sort(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
+                                    Sort(AddColumns(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
                                         {K: k.Value, NX: Coalesce(LookUp(gx, XD = k.Value).N, 0), NY: Coalesce(LookUp(gy, YD = k.Value).N, 0),
                                          Mi: Coalesce(LookUp(gi, YD = k.Value).N, 0), Ko: Coalesce(LookUp(go, XD = k.Value).N, 0),
                                          PM: Coalesce(LookUp(gpm, YD = k.Value).N, 0), PK: Coalesce(LookUp(gpk, XD = k.Value).N, 0)}),
-                                        NY, SortOrder.Descending)))))
+                                        O, Switch(gCmpDim,
+                                            "Lab", Coalesce(Find("|" & K & "|", "|A|F|T|B1|B2|B3|B4|C1|C2|D|E1|E2|"), 999),
+                                            "Pos", Coalesce(Find("|" & K & "|", "|DpH|Master|SO|SH|Staff|GL|TL|GX|TX|TM|ICT|"), 999),
+                                            -NY)),
+                                        O, SortOrder.Ascending)))))
                     )
       - conTabs:
           Control: GroupContainer
           Variant: ManualLayout
           Properties:
             X: =244
-            Y: =256
+            Y: =If(gHdrMin, 72, 256)
             Width: =Parent.Width - 264
             Height: =48
             Fill: =RGBA(255, 255, 255, 1)
@@ -926,9 +955,9 @@ Screens:
             - btnTabDemography:
                 Control: Classic/Button
                 Properties:
-                  X: =4 + 0 * (Parent.Width - 8) / 3
+                  X: =4 + 0 * (Parent.Width - 166) / 3
                   Y: =4
-                  Width: =(Parent.Width - 8) / 3
+                  Width: =(Parent.Width - 166) / 3
                   Height: =Parent.Height - 8
                   Text: ="Demography"
                   Size: =10
@@ -946,9 +975,9 @@ Screens:
             - btnTabPerbandingan:
                 Control: Classic/Button
                 Properties:
-                  X: =4 + 1 * (Parent.Width - 8) / 3
+                  X: =4 + 1 * (Parent.Width - 166) / 3
                   Y: =4
-                  Width: =(Parent.Width - 8) / 3
+                  Width: =(Parent.Width - 166) / 3
                   Height: =Parent.Height - 8
                   Text: ="Perbandingan"
                   Size: =10
@@ -975,17 +1004,21 @@ Screens:
                             With({gx: AddColumns(GroupBy(Filter(t, InX), XD, grp), N, CountRows(grp)), gy: AddColumns(GroupBy(Filter(t, InY), YD, grp), N, CountRows(grp)),
                                    gi: AddColumns(GroupBy(Filter(t, InY && !HX), YD, grp), N, CountRows(grp)), go: AddColumns(GroupBy(Filter(t, InX && !HY), XD, grp), N, CountRows(grp)),
                                    gpm: AddColumns(GroupBy(Filter(t, HX && HY && InY && (!InX || XD <> YD)), YD, grp), N, CountRows(grp)), gpk: AddColumns(GroupBy(Filter(t, HX && HY && InX && (!InY || XD <> YD)), XD, grp), N, CountRows(grp))},
-                                Sort(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
+                                Sort(AddColumns(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
                                     {K: k.Value, NX: Coalesce(LookUp(gx, XD = k.Value).N, 0), NY: Coalesce(LookUp(gy, YD = k.Value).N, 0),
                                      Mi: Coalesce(LookUp(gi, YD = k.Value).N, 0), Ko: Coalesce(LookUp(go, XD = k.Value).N, 0),
                                      PM: Coalesce(LookUp(gpm, YD = k.Value).N, 0), PK: Coalesce(LookUp(gpk, XD = k.Value).N, 0)}),
-                                    NY, SortOrder.Descending)))))
+                                    O, Switch(gCmpDim,
+                                        "Lab", Coalesce(Find("|" & K & "|", "|A|F|T|B1|B2|B3|B4|C1|C2|D|E1|E2|"), 999),
+                                        "Pos", Coalesce(Find("|" & K & "|", "|DpH|Master|SO|SH|Staff|GL|TL|GX|TX|TM|ICT|"), 999),
+                                        -NY)),
+                                    O, SortOrder.Ascending)))))
             - btnTabMonitoring:
                 Control: Classic/Button
                 Properties:
-                  X: =4 + 2 * (Parent.Width - 8) / 3
+                  X: =4 + 2 * (Parent.Width - 166) / 3
                   Y: =4
-                  Width: =(Parent.Width - 8) / 3
+                  Width: =(Parent.Width - 166) / 3
                   Height: =Parent.Height - 8
                   Text: ="Monitoring"
                   Size: =10
@@ -1000,9 +1033,31 @@ Screens:
                   HoverColor: =If(gSection = "monitoring", RGBA(255, 255, 255, 1), RGBA(30, 41, 59, 1))
                   BorderThickness: =0
                   OnSelect: |-
-                    =Set(gF, {A: ddArea.Selected.Value, R: ddDir.Selected.Value, V: ddDiv.Selected.Value, D: ddDept.Selected.Value,
-                        S: ddStatus.Selected.Value, L: ddLabor.Selected.Value, Q: ddPosisi.Selected.Value});
+                    =Set(gF, {A: ddArea.SelectedItems, R: ddDir.SelectedItems, V: ddDiv.SelectedItems, D: ddDept.SelectedItems,
+                        S: ddStatus.SelectedItems, L: ddLabor.SelectedItems, Q: ddPosisi.SelectedItems});
                     Navigate(scrMonitoring, ScreenTransition.None)
+            - btnHdrToggle:
+                Control: Classic/Button
+                Properties:
+                  X: =Parent.Width - 158
+                  Y: =6
+                  Width: =152
+                  Height: =Parent.Height - 12
+                  Text: |-
+                    =If(gHdrMin, "▾ Tampilkan filter" & With({n: If(IsEmpty(ddArea.SelectedItems), 0, 1) + If(IsEmpty(ddDir.SelectedItems), 0, 1) + If(IsEmpty(ddDiv.SelectedItems), 0, 1) + If(IsEmpty(ddDept.SelectedItems), 0, 1) + If(IsEmpty(ddLabor.SelectedItems), 0, 1) + If(IsEmpty(ddStatus.SelectedItems), 0, 1) + If(IsEmpty(ddPosisi.SelectedItems), 0, 1)}, If(n > 0, " (" & n & ")", "")), "▴ Lipat filter")
+                  Size: =9
+                  FontWeight: =FontWeight.Semibold
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+                  Fill: =If(gHdrMin, RGBA(239, 246, 255, 1), RGBA(248, 250, 252, 1))
+                  HoverFill: =RGBA(226, 232, 240, 1)
+                  Color: =RGBA(30, 64, 175, 1)
+                  HoverColor: =RGBA(30, 64, 175, 1)
+                  BorderColor: =RGBA(191, 219, 254, 1)
+                  BorderThickness: =1
+                  OnSelect: =Set(gHdrMin, !gHdrMin)
       - conDemography:
           Control: GroupContainer
           Variant: AutoLayout
@@ -1010,9 +1065,9 @@ Screens:
             BorderThickness: =0
             DropShadow: =DropShadow.None
             X: =236
-            Y: =316
+            Y: =If(gHdrMin, 132, 316)
             Width: =Parent.Width - 248
-            Height: =Parent.Height - 316 - 8
+            Height: =Parent.Height - If(gHdrMin, 132, 316) - 8
             Visible: =gSection = "demography"
             LayoutDirection: =LayoutDirection.Vertical
             LayoutGap: =16
@@ -1111,8 +1166,8 @@ Screens:
                                  topOut: First(Sort(AddColumns(GroupBy(mOut, G, grp), Jml, CountRows(grp)), Jml, SortOrder.Descending)),
                                  gl: Sum(Filter(sp, Pos = "GL"), L + P), tl: Sum(Filter(sp, Pos = "TL"), L + P), tm: Sum(Filter(sp, Pos = "TM"), L + P),
                                  kurang: CountRows(Filter(AddColumns(GroupBy(Filter(colDetF, Pos in ["GL", "TL"]), Dept, grp),
-                                     G1, Sum(Filter(grp, Pos = "GL"), L + P), T1, Sum(Filter(grp, Pos = "TL"), L + P)), G1 > 0 && T1 / G1 < 2.55)),
-                                 lab: First(Sort(ForAll(["A", "F", "T", "D", "E1", "E2", "B1", "B2", "B3", "B4", "C1", "C2"] As x,
+                                     G1, Sum(Filter(grp, Pos = "GL"), L + P), T1, Sum(Filter(grp, Pos = "TL"), L + P)), G1 > 0 && T1 < 2.55 * G1)),
+                                 lab: First(Sort(ForAll(["A", "F", "T", "B1", "B2", "B3", "B4", "C1", "C2", "D", "E1", "E2"] As x,
                                      {k: x.Value, dlt: Sum(Filter(colLaborF, Periode = gPeriode && k = x.Value), n) - Sum(Filter(colLaborF, Periode = gPrev && k = x.Value), n)}),
                                      Abs(dlt), SortOrder.Descending)),
                                  pens: Sum(Filter(colUmurF, i = 6), p)},
@@ -1552,7 +1607,7 @@ Screens:
                             Properties:
                               X: =Parent.TemplateWidth * 0.2
                               Width: =Parent.TemplateWidth * 0.6
-                              Height: =If(ThisItem.Ada, (Parent.TemplateHeight - 50) * ThisItem.P / ThisItem.Mx, 0)
+                              Height: =If(ThisItem.Ada, (Parent.TemplateHeight - 50) * ThisItem.P / Max(1, ThisItem.Mx), 0)
                               Y: =Parent.TemplateHeight - 26 - Self.Height
                               Fill: =RGBA(16, 185, 129, 1)
                         - recTrenK:
@@ -1560,7 +1615,7 @@ Screens:
                             Properties:
                               X: =Parent.TemplateWidth * 0.2
                               Width: =Parent.TemplateWidth * 0.6
-                              Height: =If(ThisItem.Ada, (Parent.TemplateHeight - 50) * ThisItem.K / ThisItem.Mx, 0)
+                              Height: =If(ThisItem.Ada, (Parent.TemplateHeight - 50) * ThisItem.K / Max(1, ThisItem.Mx), 0)
                               Y: =recTrenP.Y - Self.Height
                               Fill: =RGBA(245, 158, 11, 1)
                         - recTrenV:
@@ -1568,7 +1623,7 @@ Screens:
                             Properties:
                               X: =Parent.TemplateWidth * 0.2
                               Width: =Parent.TemplateWidth * 0.6
-                              Height: =If(ThisItem.Ada, (Parent.TemplateHeight - 50) * ThisItem.V / ThisItem.Mx, 0)
+                              Height: =If(ThisItem.Ada, (Parent.TemplateHeight - 50) * ThisItem.V / Max(1, ThisItem.Mx), 0)
                               Y: =recTrenK.Y - Self.Height
                               Fill: =RGBA(139, 92, 246, 1)
                         - lblTrenVal:
@@ -3187,7 +3242,7 @@ Screens:
                         WrapCount: =6
                         TemplateSize: =160
                         Items: |-
-                          =ForAll(["A", "F", "T", "D", "E1", "E2", "B1", "B2", "B3", "B4", "C1", "C2"] As x,
+                          =ForAll(["A", "F", "T", "B1", "B2", "B3", "B4", "C1", "C2", "D", "E1", "E2"] As x,
                               With({mm: ForAll(Sequence(12, 0) As i,
                                   With({p: Text(DateAdd(Date(gFY, 4, 1), i.Value, TimeUnit.Months), "yyyy-mm")},
                                       {p: p, m: Left(Text(DateAdd(Date(gFY, 4, 1), i.Value, TimeUnit.Months), "mmm", "id-ID"), 1),
@@ -3267,7 +3322,7 @@ Screens:
                                           X: =Parent.TemplateWidth * 0.15
                                           Y: =64 - Self.Height
                                           Width: =Parent.TemplateWidth * 0.7
-                                          Height: =If(ThisItem.ada, Max(2, 60 * ThisItem.n / ThisItem.mx), 2)
+                                          Height: =If(ThisItem.ada, Max(2, 60 * ThisItem.n / Max(1, ThisItem.mx)), 2)
                                           Fill: =If(ThisItem.p = gPeriode, RGBA(29, 78, 216, 1), ThisItem.ada, RGBA(147, 177, 230, 1), RGBA(226, 232, 240, 1))
                                           Tooltip: |-
                                             =Text(DateValue(ThisItem.p & "-01"), "mmmm yyyy", "id-ID") & ": " & If(ThisItem.ada, Text(ThisItem.n, "#,##0"), "belum ada data")
@@ -3445,7 +3500,7 @@ Screens:
                               X: =Parent.TemplateWidth * 0.22
                               Y: =Parent.TemplateHeight - 40 - Self.Height
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =(Parent.TemplateHeight - 70) * ThisItem.b1 / ThisItem.Mx
+                              Height: =(Parent.TemplateHeight - 70) * ThisItem.b1 / Max(1, ThisItem.Mx)
                               Fill: =RGBA(42, 120, 214, 1)
                               OnSelect: =Set(gUmurI, ThisItem.i)
                         - recUmur2:
@@ -3454,7 +3509,7 @@ Screens:
                               X: =Parent.TemplateWidth * 0.22
                               Y: =recUmur1.Y - Self.Height
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =(Parent.TemplateHeight - 70) * ThisItem.b2 / ThisItem.Mx
+                              Height: =(Parent.TemplateHeight - 70) * ThisItem.b2 / Max(1, ThisItem.Mx)
                               Fill: =RGBA(15, 138, 95, 1)
                               OnSelect: =Set(gUmurI, ThisItem.i)
                         - recUmur3:
@@ -3463,7 +3518,7 @@ Screens:
                               X: =Parent.TemplateWidth * 0.22
                               Y: =recUmur2.Y - Self.Height
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =(Parent.TemplateHeight - 70) * ThisItem.b3 / ThisItem.Mx
+                              Height: =(Parent.TemplateHeight - 70) * ThisItem.b3 / Max(1, ThisItem.Mx)
                               Fill: =RGBA(27, 175, 122, 1)
                               OnSelect: =Set(gUmurI, ThisItem.i)
                         - recUmur4:
@@ -3472,7 +3527,7 @@ Screens:
                               X: =Parent.TemplateWidth * 0.22
                               Y: =recUmur3.Y - Self.Height
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =(Parent.TemplateHeight - 70) * ThisItem.b4 / ThisItem.Mx
+                              Height: =(Parent.TemplateHeight - 70) * ThisItem.b4 / Max(1, ThisItem.Mx)
                               Fill: =RGBA(237, 161, 0, 1)
                               OnSelect: =Set(gUmurI, ThisItem.i)
                         - recUmur5:
@@ -3481,7 +3536,7 @@ Screens:
                               X: =Parent.TemplateWidth * 0.22
                               Y: =recUmur4.Y - Self.Height
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =(Parent.TemplateHeight - 70) * ThisItem.b5 / ThisItem.Mx
+                              Height: =(Parent.TemplateHeight - 70) * ThisItem.b5 / Max(1, ThisItem.Mx)
                               Fill: =RGBA(214, 129, 58, 1)
                               OnSelect: =Set(gUmurI, ThisItem.i)
                         - recUmur6:
@@ -3490,7 +3545,7 @@ Screens:
                               X: =Parent.TemplateWidth * 0.22
                               Y: =recUmur5.Y - Self.Height
                               Width: =Parent.TemplateWidth * 0.56
-                              Height: =(Parent.TemplateHeight - 70) * ThisItem.b6 / ThisItem.Mx
+                              Height: =(Parent.TemplateHeight - 70) * ThisItem.b6 / Max(1, ThisItem.Mx)
                               Fill: =RGBA(214, 83, 124, 1)
                               OnSelect: =Set(gUmurI, ThisItem.i)
                         - lblUmurTot:
@@ -3646,9 +3701,9 @@ Screens:
             BorderThickness: =0
             DropShadow: =DropShadow.None
             X: =236
-            Y: =316
+            Y: =If(gHdrMin, 132, 316)
             Width: =Parent.Width - 248
-            Height: =Parent.Height - 316 - 8
+            Height: =Parent.Height - If(gHdrMin, 132, 316) - 8
             Visible: =gSection = "compare"
             LayoutDirection: =LayoutDirection.Vertical
             LayoutGap: =16
@@ -4314,11 +4369,15 @@ Screens:
                               With({gx: AddColumns(GroupBy(Filter(t, InX), XD, grp), N, CountRows(grp)), gy: AddColumns(GroupBy(Filter(t, InY), YD, grp), N, CountRows(grp)),
                                      gi: AddColumns(GroupBy(Filter(t, InY && !HX), YD, grp), N, CountRows(grp)), go: AddColumns(GroupBy(Filter(t, InX && !HY), XD, grp), N, CountRows(grp)),
                                      gpm: AddColumns(GroupBy(Filter(t, HX && HY && InY && (!InX || XD <> YD)), YD, grp), N, CountRows(grp)), gpk: AddColumns(GroupBy(Filter(t, HX && HY && InX && (!InY || XD <> YD)), XD, grp), N, CountRows(grp))},
-                                  Sort(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
+                                  Sort(AddColumns(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
                                       {K: k.Value, NX: Coalesce(LookUp(gx, XD = k.Value).N, 0), NY: Coalesce(LookUp(gy, YD = k.Value).N, 0),
                                        Mi: Coalesce(LookUp(gi, YD = k.Value).N, 0), Ko: Coalesce(LookUp(go, XD = k.Value).N, 0),
                                        PM: Coalesce(LookUp(gpm, YD = k.Value).N, 0), PK: Coalesce(LookUp(gpk, XD = k.Value).N, 0)}),
-                                      NY, SortOrder.Descending))))
+                                      O, Switch(gCmpDim,
+                                          "Lab", Coalesce(Find("|" & K & "|", "|A|F|T|B1|B2|B3|B4|C1|C2|D|E1|E2|"), 999),
+                                          "Pos", Coalesce(Find("|" & K & "|", "|DpH|Master|SO|SH|Staff|GL|TL|GX|TX|TM|ICT|"), 999),
+                                          -NY)),
+                                      O, SortOrder.Ascending))))
                   - btnCmpDimPos:
                       Control: Classic/Button
                       Properties:
@@ -4347,11 +4406,15 @@ Screens:
                               With({gx: AddColumns(GroupBy(Filter(t, InX), XD, grp), N, CountRows(grp)), gy: AddColumns(GroupBy(Filter(t, InY), YD, grp), N, CountRows(grp)),
                                      gi: AddColumns(GroupBy(Filter(t, InY && !HX), YD, grp), N, CountRows(grp)), go: AddColumns(GroupBy(Filter(t, InX && !HY), XD, grp), N, CountRows(grp)),
                                      gpm: AddColumns(GroupBy(Filter(t, HX && HY && InY && (!InX || XD <> YD)), YD, grp), N, CountRows(grp)), gpk: AddColumns(GroupBy(Filter(t, HX && HY && InX && (!InY || XD <> YD)), XD, grp), N, CountRows(grp))},
-                                  Sort(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
+                                  Sort(AddColumns(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
                                       {K: k.Value, NX: Coalesce(LookUp(gx, XD = k.Value).N, 0), NY: Coalesce(LookUp(gy, YD = k.Value).N, 0),
                                        Mi: Coalesce(LookUp(gi, YD = k.Value).N, 0), Ko: Coalesce(LookUp(go, XD = k.Value).N, 0),
                                        PM: Coalesce(LookUp(gpm, YD = k.Value).N, 0), PK: Coalesce(LookUp(gpk, XD = k.Value).N, 0)}),
-                                      NY, SortOrder.Descending))))
+                                      O, Switch(gCmpDim,
+                                          "Lab", Coalesce(Find("|" & K & "|", "|A|F|T|B1|B2|B3|B4|C1|C2|D|E1|E2|"), 999),
+                                          "Pos", Coalesce(Find("|" & K & "|", "|DpH|Master|SO|SH|Staff|GL|TL|GX|TX|TM|ICT|"), 999),
+                                          -NY)),
+                                      O, SortOrder.Ascending))))
                   - btnCmpDimSt:
                       Control: Classic/Button
                       Properties:
@@ -4380,11 +4443,15 @@ Screens:
                               With({gx: AddColumns(GroupBy(Filter(t, InX), XD, grp), N, CountRows(grp)), gy: AddColumns(GroupBy(Filter(t, InY), YD, grp), N, CountRows(grp)),
                                      gi: AddColumns(GroupBy(Filter(t, InY && !HX), YD, grp), N, CountRows(grp)), go: AddColumns(GroupBy(Filter(t, InX && !HY), XD, grp), N, CountRows(grp)),
                                      gpm: AddColumns(GroupBy(Filter(t, HX && HY && InY && (!InX || XD <> YD)), YD, grp), N, CountRows(grp)), gpk: AddColumns(GroupBy(Filter(t, HX && HY && InX && (!InY || XD <> YD)), XD, grp), N, CountRows(grp))},
-                                  Sort(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
+                                  Sort(AddColumns(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
                                       {K: k.Value, NX: Coalesce(LookUp(gx, XD = k.Value).N, 0), NY: Coalesce(LookUp(gy, YD = k.Value).N, 0),
                                        Mi: Coalesce(LookUp(gi, YD = k.Value).N, 0), Ko: Coalesce(LookUp(go, XD = k.Value).N, 0),
                                        PM: Coalesce(LookUp(gpm, YD = k.Value).N, 0), PK: Coalesce(LookUp(gpk, XD = k.Value).N, 0)}),
-                                      NY, SortOrder.Descending))))
+                                      O, Switch(gCmpDim,
+                                          "Lab", Coalesce(Find("|" & K & "|", "|A|F|T|B1|B2|B3|B4|C1|C2|D|E1|E2|"), 999),
+                                          "Pos", Coalesce(Find("|" & K & "|", "|DpH|Master|SO|SH|Staff|GL|TL|GX|TX|TM|ICT|"), 999),
+                                          -NY)),
+                                      O, SortOrder.Ascending))))
                   - btnCmpDimDept:
                       Control: Classic/Button
                       Properties:
@@ -4413,11 +4480,15 @@ Screens:
                               With({gx: AddColumns(GroupBy(Filter(t, InX), XD, grp), N, CountRows(grp)), gy: AddColumns(GroupBy(Filter(t, InY), YD, grp), N, CountRows(grp)),
                                      gi: AddColumns(GroupBy(Filter(t, InY && !HX), YD, grp), N, CountRows(grp)), go: AddColumns(GroupBy(Filter(t, InX && !HY), XD, grp), N, CountRows(grp)),
                                      gpm: AddColumns(GroupBy(Filter(t, HX && HY && InY && (!InX || XD <> YD)), YD, grp), N, CountRows(grp)), gpk: AddColumns(GroupBy(Filter(t, HX && HY && InX && (!InY || XD <> YD)), XD, grp), N, CountRows(grp))},
-                                  Sort(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
+                                  Sort(AddColumns(ForAll(Distinct(Ungroup(Table({g: ForAll(gx As a, {v: a.XD})}, {g: ForAll(gy As b, {v: b.YD})}), g), v) As k,
                                       {K: k.Value, NX: Coalesce(LookUp(gx, XD = k.Value).N, 0), NY: Coalesce(LookUp(gy, YD = k.Value).N, 0),
                                        Mi: Coalesce(LookUp(gi, YD = k.Value).N, 0), Ko: Coalesce(LookUp(go, XD = k.Value).N, 0),
                                        PM: Coalesce(LookUp(gpm, YD = k.Value).N, 0), PK: Coalesce(LookUp(gpk, XD = k.Value).N, 0)}),
-                                      NY, SortOrder.Descending))))
+                                      O, Switch(gCmpDim,
+                                          "Lab", Coalesce(Find("|" & K & "|", "|A|F|T|B1|B2|B3|B4|C1|C2|D|E1|E2|"), 999),
+                                          "Pos", Coalesce(Find("|" & K & "|", "|DpH|Master|SO|SH|Staff|GL|TL|GX|TX|TM|ICT|"), 999),
+                                          -NY)),
+                                      O, SortOrder.Ascending))))
                   - recCmpDimHead:
                       Control: Rectangle
                       Properties:
