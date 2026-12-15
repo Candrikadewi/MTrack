@@ -600,7 +600,7 @@ Buat dengan cara B.1 dan B.3. Ada dua tipe kolom baru yang belum ada di B.2:
 | Kota       | Single line of text | `STR` atau `KRW`; dipakai saat _Cross area: Partial_                           |
 
 Contoh: Sunter 1 dan Sunter 2 → Grup `STR`, Kota `STR`; Karawang 1 dan Karawang 2 → Grup `KRW 1-2`, Kota `KRW`;
-Karawang 3 → Grup `KRW 3`, Kota `KRW`. Pers Area yang tidak terdaftar dianggap grup sendiri.
+Karawang 3 → Grup `KRW 3`, Kota `KRW`. Head Office → Grup `HO`, Kota `HO` (hanya tercampur dengan area lain saat _All Area_). Pers Area yang tidak terdaftar dianggap grup sendiri.
 
 **2) `CAMP_Pemenuhan`**: hasil review dan pemenuhan pengganti untuk PKWT, Vokasi, dan Permanen. Satu baris per orang
 yang kontraknya berakhir, pensiun, atau resign.
