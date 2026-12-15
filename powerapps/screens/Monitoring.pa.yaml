@@ -39,7 +39,7 @@ Screens:
         ClearCollect(colPpl, Filter(Ungroup(ForAll(colRekap As r,
             {Baris: ForAll(Table(ParseJSON(Coalesce(r.PeopleJson, "[]"))) As j,
                 {Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Lab: Text(j.Value.l), Pos: Text(j.Value.p), M: Text(j.Value.m),
-                 Area: r.PersArea, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak})}), Baris), !IsBlank(Noreg)));
+                 Area: r.PersArea, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak})}), Baris), Len(Trim(Noreg & Nama)) > 0));
         ClearCollect(colPem, ForAll(Filter(CAMP_Pemenuhan, TglBerakhir >= DateAdd(gM0, -3, TimeUnit.Months)) As p,
             {Noreg: p.Noreg, Nama: p.Nama, Jenis: p.Jenis.Value, Div: p.Division, Dept: p.Dept, Tgl: p.TglBerakhir,
              Hasil: p.Hasil.Value, Diganti: p.Diganti.Value, PNama: p.PenggantiNama, PNoreg: p.PenggantiNoreg, TglIsi: p.TglTerisi}));
@@ -57,7 +57,7 @@ Screens:
             {Jenis: x.Jenis, Sub: If(x.Jenis = "Permanen", "Resign", ""), Noreg: x.Noreg, Nama: x.Nama, Area: LookUp(colDeptArea, Dept = x.Dept).Area, Div: x.Div,
              Dept: x.Dept, Lab: "", Pos: "", Tgl: x.Tgl}));
         Collect(colMPraw, colMPadd);
-        ClearCollect(colMon, ForAll(Filter(colMPraw, (IsEmpty(gF.A) || Area in gF.A.Value) && (IsEmpty(gF.R) || Div in colDirDiv.Value) && (IsEmpty(gF.V) || Div in gF.V.Value) && (IsEmpty(gF.D) || Dept in gF.D.Value) && (IsEmpty(gF.L) || IsBlank(Lab) || Lab in gF.L.Value) && (IsEmpty(gF.Q) || IsBlank(Pos) || Pos in gF.Q.Value)) As x,
+        ClearCollect(colMon, ForAll(Filter(colMPraw, Len(Trim(Noreg & Nama)) > 0 && (IsEmpty(gF.A) || Area in gF.A.Value) && (IsEmpty(gF.R) || Div in colDirDiv.Value) && (IsEmpty(gF.V) || Div in gF.V.Value) && (IsEmpty(gF.D) || Dept in gF.D.Value) && (IsEmpty(gF.L) || IsBlank(Lab) || Lab in gF.L.Value) && (IsEmpty(gF.Q) || IsBlank(Pos) || Pos in gF.Q.Value)) As x,
             With({p: LookUp(colPem, Noreg = x.Noreg && Jenis = x.Jenis)},
                 {Jenis: x.Jenis, Sub: x.Sub, Noreg: x.Noreg, Nama: x.Nama, Area: x.Area, Div: x.Div, Dept: x.Dept, Lab: x.Lab, Pos: x.Pos, Tgl: x.Tgl,
                  I: DateDiff(gM0, Date(Year(x.Tgl), Month(x.Tgl), 1), TimeUnit.Months),
@@ -647,7 +647,7 @@ Screens:
                     ClearCollect(colPpl, Filter(Ungroup(ForAll(colRekap As r,
                         {Baris: ForAll(Table(ParseJSON(Coalesce(r.PeopleJson, "[]"))) As j,
                             {Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Lab: Text(j.Value.l), Pos: Text(j.Value.p), M: Text(j.Value.m),
-                             Area: r.PersArea, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak})}), Baris), !IsBlank(Noreg)));
+                             Area: r.PersArea, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak})}), Baris), Len(Trim(Noreg & Nama)) > 0));
                     ClearCollect(colPem, ForAll(Filter(CAMP_Pemenuhan, TglBerakhir >= DateAdd(gM0, -3, TimeUnit.Months)) As p,
                         {Noreg: p.Noreg, Nama: p.Nama, Jenis: p.Jenis.Value, Div: p.Division, Dept: p.Dept, Tgl: p.TglBerakhir,
                          Hasil: p.Hasil.Value, Diganti: p.Diganti.Value, PNama: p.PenggantiNama, PNoreg: p.PenggantiNoreg, TglIsi: p.TglTerisi}));
@@ -665,7 +665,7 @@ Screens:
                         {Jenis: x.Jenis, Sub: If(x.Jenis = "Permanen", "Resign", ""), Noreg: x.Noreg, Nama: x.Nama, Area: LookUp(colDeptArea, Dept = x.Dept).Area, Div: x.Div,
                          Dept: x.Dept, Lab: "", Pos: "", Tgl: x.Tgl}));
                     Collect(colMPraw, colMPadd);
-                    ClearCollect(colMon, ForAll(Filter(colMPraw, (IsEmpty(gF.A) || Area in gF.A.Value) && (IsEmpty(gF.R) || Div in colDirDiv.Value) && (IsEmpty(gF.V) || Div in gF.V.Value) && (IsEmpty(gF.D) || Dept in gF.D.Value) && (IsEmpty(gF.L) || IsBlank(Lab) || Lab in gF.L.Value) && (IsEmpty(gF.Q) || IsBlank(Pos) || Pos in gF.Q.Value)) As x,
+                    ClearCollect(colMon, ForAll(Filter(colMPraw, Len(Trim(Noreg & Nama)) > 0 && (IsEmpty(gF.A) || Area in gF.A.Value) && (IsEmpty(gF.R) || Div in colDirDiv.Value) && (IsEmpty(gF.V) || Div in gF.V.Value) && (IsEmpty(gF.D) || Dept in gF.D.Value) && (IsEmpty(gF.L) || IsBlank(Lab) || Lab in gF.L.Value) && (IsEmpty(gF.Q) || IsBlank(Pos) || Pos in gF.Q.Value)) As x,
                         With({p: LookUp(colPem, Noreg = x.Noreg && Jenis = x.Jenis)},
                             {Jenis: x.Jenis, Sub: x.Sub, Noreg: x.Noreg, Nama: x.Nama, Area: x.Area, Div: x.Div, Dept: x.Dept, Lab: x.Lab, Pos: x.Pos, Tgl: x.Tgl,
                              I: DateDiff(gM0, Date(Year(x.Tgl), Month(x.Tgl), 1), TimeUnit.Months),
@@ -4354,7 +4354,7 @@ Screens:
                               Y: =0
                               Width: =(Parent.TemplateWidth - 20) * 0.26
                               Height: =30
-                              Text: =ThisItem.Nama & " (" & ThisItem.Noreg & ")"
+                              Text: =ThisItem.Nama & If(IsBlank(ThisItem.Noreg), "", " (" & ThisItem.Noreg & ")")
                               Size: =8
                               Color: =RGBA(15, 23, 42, 1)
                               FontWeight: =FontWeight.Semibold
@@ -5074,7 +5074,7 @@ Screens:
                               Y: =0
                               Width: =(Parent.TemplateWidth - 20) * 0.26
                               Height: =30
-                              Text: =ThisItem.Nama & " (" & ThisItem.Noreg & ")"
+                              Text: =ThisItem.Nama & If(IsBlank(ThisItem.Noreg), "", " (" & ThisItem.Noreg & ")")
                               Size: =8
                               Color: =RGBA(15, 23, 42, 1)
                               FontWeight: =FontWeight.Semibold
@@ -5758,7 +5758,7 @@ Screens:
                               Y: =0
                               Width: =(Parent.TemplateWidth - 20) * 0.26
                               Height: =30
-                              Text: =ThisItem.Nama & " (" & ThisItem.Noreg & ")"
+                              Text: =ThisItem.Nama & If(IsBlank(ThisItem.Noreg), "", " (" & ThisItem.Noreg & ")")
                               Size: =8
                               Color: =RGBA(15, 23, 42, 1)
                               FontWeight: =FontWeight.Semibold

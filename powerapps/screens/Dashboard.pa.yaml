@@ -55,16 +55,16 @@ Screens:
                      b4: Value(j.Value.b4), b5: Value(j.Value.b5), b6: Value(j.Value.b6), p: Value(j.Value.p)})}), Baris), !IsBlank(c)));
             ClearCollect(colPensiun, Filter(Ungroup(ForAll(colRekap As r,
                 {Baris: ForAll(Table(ParseJSON(Coalesce(r.PensiunJson, "[]"))) As j,
-                    {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Tgl: DateValue(Text(j.Value.t))})}), Baris), !IsBlank(Noreg)));
+                    {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Tgl: DateValue(Text(j.Value.t))})}), Baris), Len(Trim(Noreg & Nama)) > 0));
             Set(gUmurI, 0);
             Set(gMvSel, "in");
             Set(gMvLast, "in");
             Set(gMvG, "");
-            ClearCollect(colArea, ForAll(Sort(GroupBy(colRekap, PersArea, grp), PersArea), {Value: PersArea}));
-            ClearCollect(colDir, ForAll(Sort(GroupBy(colRekap, Directorate, grp), Directorate), {Value: Directorate}));
-            ClearCollect(colDiv, ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}));
-            ClearCollect(colDept, ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}));
-            ClearCollect(colSt, ForAll(Sort(GroupBy(Filter(colRekap, Total > 0), StatusKontrak, grp), StatusKontrak), {Value: StatusKontrak}));
+            ClearCollect(colArea, Filter(ForAll(Sort(GroupBy(colRekap, PersArea, grp), PersArea), {Value: PersArea}), Len(Trim(Value)) > 0));
+            ClearCollect(colDir, Filter(ForAll(Sort(GroupBy(colRekap, Directorate, grp), Directorate), {Value: Directorate}), Len(Trim(Value)) > 0));
+            ClearCollect(colDiv, Filter(ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}), Len(Trim(Value)) > 0));
+            ClearCollect(colDept, Filter(ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}), Len(Trim(Value)) > 0));
+            ClearCollect(colSt, Filter(ForAll(Sort(GroupBy(Filter(colRekap, Total > 0), StatusKontrak, grp), StatusKontrak), {Value: StatusKontrak}), Len(Trim(Value)) > 0));
             ClearCollect(colLab, Filter(ForAll(["A", "F", "T", "B1", "B2", "B3", "B4", "C1", "C2", "D", "E1", "E2"] As x, {Value: x.Value}), Value in colDet.Lab));
             ClearCollect(colPos, Filter(ForAll(["DpH", "Master", "SO", "SH", "Staff", "GL", "TL", "GX", "TX", "TM"] As x, {Value: x.Value}), Value in colDet.Pos));
             Reset(ddArea);
@@ -86,11 +86,11 @@ Screens:
                     {Baris: ForAll(Table(ParseJSON(Coalesce(r.PeopleJson, "[]"))) As j,
                         {Tag: "X", Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Lab: Text(j.Value.l), Pos: Text(j.Value.p),
                          Kls: Text(j.Value.k), Kv: Value(j.Value.v), Area: r.PersArea, Dir: r.Directorate, Div: r.Division,
-                         Dept: r.Dept, St: r.StatusKontrak})}), Baris), !IsBlank(Noreg)), Filter(Ungroup(ForAll(colRkY As r,
+                         Dept: r.Dept, St: r.StatusKontrak})}), Baris), Len(Trim(Noreg & Nama)) > 0), Filter(Ungroup(ForAll(colRkY As r,
                     {Baris: ForAll(Table(ParseJSON(Coalesce(r.PeopleJson, "[]"))) As j,
                         {Tag: "Y", Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Lab: Text(j.Value.l), Pos: Text(j.Value.p),
                          Kls: Text(j.Value.k), Kv: Value(j.Value.v), Area: r.PersArea, Dir: r.Directorate, Div: r.Division,
-                         Dept: r.Dept, St: r.StatusKontrak})}), Baris), !IsBlank(Noreg)));
+                         Dept: r.Dept, St: r.StatusKontrak})}), Baris), Len(Trim(Noreg & Nama)) > 0));
             ClearCollect(colCmp, ForAll(GroupBy(colPAll, Noreg, grp) As g,
                 With({x: LookUp(g.grp, Tag = "X"), y: LookUp(g.grp, Tag = "Y")},
                     {Noreg: g.Noreg, Nama: Coalesce(y.Nama, x.Nama), HX: !IsBlank(x.Tag), HY: !IsBlank(y.Tag),
@@ -506,7 +506,7 @@ Screens:
                   OnChange: |-
                     =ClearCollect(colDiv, ForAll(Sort(GroupBy(Filter(colRekap, IsEmpty(ddDir.SelectedItems) || Directorate in ddDir.SelectedItems.Value), Division, grp), Division), {Value: Division}));
                     Reset(ddDiv);
-                    ClearCollect(colDept, ForAll(Sort(GroupBy(Filter(colRekap, (IsEmpty(ddDir.SelectedItems) || Directorate in ddDir.SelectedItems.Value) && (IsEmpty(ddDiv.SelectedItems) || Division in ddDiv.SelectedItems.Value)), Dept, grp), Dept), {Value: Dept}));
+                    ClearCollect(colDept, Filter(ForAll(Sort(GroupBy(Filter(colRekap, (IsEmpty(ddDir.SelectedItems) || Directorate in ddDir.SelectedItems.Value) && (IsEmpty(ddDiv.SelectedItems) || Division in ddDiv.SelectedItems.Value)), Dept, grp), Dept), {Value: Dept}), Len(Trim(Value)) > 0));
                     Reset(ddDept);
                     Select(btnRefilter)
             - lblFDiv:
@@ -744,16 +744,16 @@ Screens:
                              b4: Value(j.Value.b4), b5: Value(j.Value.b5), b6: Value(j.Value.b6), p: Value(j.Value.p)})}), Baris), !IsBlank(c)));
                     ClearCollect(colPensiun, Filter(Ungroup(ForAll(colRekap As r,
                         {Baris: ForAll(Table(ParseJSON(Coalesce(r.PensiunJson, "[]"))) As j,
-                            {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Tgl: DateValue(Text(j.Value.t))})}), Baris), !IsBlank(Noreg)));
+                            {Area: r.PersArea, Dir: r.Directorate, Div: r.Division, Dept: r.Dept, St: r.StatusKontrak, Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Tgl: DateValue(Text(j.Value.t))})}), Baris), Len(Trim(Noreg & Nama)) > 0));
                     Set(gUmurI, 0);
                     Set(gMvSel, "in");
                     Set(gMvLast, "in");
                     Set(gMvG, "");
-                    ClearCollect(colArea, ForAll(Sort(GroupBy(colRekap, PersArea, grp), PersArea), {Value: PersArea}));
-                    ClearCollect(colDir, ForAll(Sort(GroupBy(colRekap, Directorate, grp), Directorate), {Value: Directorate}));
-                    ClearCollect(colDiv, ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}));
-                    ClearCollect(colDept, ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}));
-                    ClearCollect(colSt, ForAll(Sort(GroupBy(Filter(colRekap, Total > 0), StatusKontrak, grp), StatusKontrak), {Value: StatusKontrak}));
+                    ClearCollect(colArea, Filter(ForAll(Sort(GroupBy(colRekap, PersArea, grp), PersArea), {Value: PersArea}), Len(Trim(Value)) > 0));
+                    ClearCollect(colDir, Filter(ForAll(Sort(GroupBy(colRekap, Directorate, grp), Directorate), {Value: Directorate}), Len(Trim(Value)) > 0));
+                    ClearCollect(colDiv, Filter(ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}), Len(Trim(Value)) > 0));
+                    ClearCollect(colDept, Filter(ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}), Len(Trim(Value)) > 0));
+                    ClearCollect(colSt, Filter(ForAll(Sort(GroupBy(Filter(colRekap, Total > 0), StatusKontrak, grp), StatusKontrak), {Value: StatusKontrak}), Len(Trim(Value)) > 0));
                     ClearCollect(colLab, Filter(ForAll(["A", "F", "T", "B1", "B2", "B3", "B4", "C1", "C2", "D", "E1", "E2"] As x, {Value: x.Value}), Value in colDet.Lab));
                     ClearCollect(colPos, Filter(ForAll(["DpH", "Master", "SO", "SH", "Staff", "GL", "TL", "GX", "TX", "TM"] As x, {Value: x.Value}), Value in colDet.Pos));
                     Reset(ddArea);
@@ -786,9 +786,9 @@ Screens:
                   OnSelect: |-
                     =Reset(ddArea);
                     Reset(ddDir);
-                    ClearCollect(colDiv, ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}));
+                    ClearCollect(colDiv, Filter(ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}), Len(Trim(Value)) > 0));
                     Reset(ddDiv);
-                    ClearCollect(colDept, ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}));
+                    ClearCollect(colDept, Filter(ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}), Len(Trim(Value)) > 0));
                     Reset(ddDept);
                     Reset(ddLabor);
                     Reset(ddStatus);
@@ -869,11 +869,11 @@ Screens:
                             {Baris: ForAll(Table(ParseJSON(Coalesce(r.PeopleJson, "[]"))) As j,
                                 {Tag: "X", Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Lab: Text(j.Value.l), Pos: Text(j.Value.p),
                                  Kls: Text(j.Value.k), Kv: Value(j.Value.v), Area: r.PersArea, Dir: r.Directorate, Div: r.Division,
-                                 Dept: r.Dept, St: r.StatusKontrak})}), Baris), !IsBlank(Noreg)), Filter(Ungroup(ForAll(colRkY As r,
+                                 Dept: r.Dept, St: r.StatusKontrak})}), Baris), Len(Trim(Noreg & Nama)) > 0), Filter(Ungroup(ForAll(colRkY As r,
                             {Baris: ForAll(Table(ParseJSON(Coalesce(r.PeopleJson, "[]"))) As j,
                                 {Tag: "Y", Noreg: Text(j.Value.r), Nama: Text(j.Value.n), Lab: Text(j.Value.l), Pos: Text(j.Value.p),
                                  Kls: Text(j.Value.k), Kv: Value(j.Value.v), Area: r.PersArea, Dir: r.Directorate, Div: r.Division,
-                                 Dept: r.Dept, St: r.StatusKontrak})}), Baris), !IsBlank(Noreg)));
+                                 Dept: r.Dept, St: r.StatusKontrak})}), Baris), Len(Trim(Noreg & Nama)) > 0));
                     ClearCollect(colCmp, ForAll(GroupBy(colPAll, Noreg, grp) As g,
                         With({x: LookUp(g.grp, Tag = "X"), y: LookUp(g.grp, Tag = "Y")},
                             {Noreg: g.Noreg, Nama: Coalesce(y.Nama, x.Nama), HX: !IsBlank(x.Tag), HY: !IsBlank(y.Tag),
@@ -3169,7 +3169,7 @@ Screens:
                                     Y: =0
                                     Width: =(Parent.TemplateWidth - 20) * 0.4
                                     Height: =30
-                                    Text: =ThisItem.Nama & " (" & ThisItem.Noreg & ")"
+                                    Text: =ThisItem.Nama & If(IsBlank(ThisItem.Noreg), "", " (" & ThisItem.Noreg & ")")
                                     Size: =8
                                     Color: =RGBA(15, 23, 42, 1)
                                     FontWeight: =FontWeight.Semibold
@@ -3669,7 +3669,7 @@ Screens:
                               Y: =0
                               Width: =(Parent.TemplateWidth - 16) * 0.45
                               Height: =28
-                              Text: =ThisItem.Nama & " (" & ThisItem.Noreg & ")"
+                              Text: =ThisItem.Nama & If(IsBlank(ThisItem.Noreg), "", " (" & ThisItem.Noreg & ")")
                               Size: =8
                               Color: =RGBA(51, 65, 85, 1)
                         - lblPenUnit:
@@ -4890,7 +4890,7 @@ Screens:
                                     Y: =0
                                     Width: =(Parent.TemplateWidth - 20) * 0.4
                                     Height: =30
-                                    Text: =ThisItem.Nama & " (" & ThisItem.Noreg & ")"
+                                    Text: =ThisItem.Nama & If(IsBlank(ThisItem.Noreg), "", " (" & ThisItem.Noreg & ")")
                                     Size: =8
                                     Color: =RGBA(15, 23, 42, 1)
                                     FontWeight: =FontWeight.Semibold
