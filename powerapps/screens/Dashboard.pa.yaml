@@ -122,6 +122,7 @@ Screens:
                 ClearCollect(colPensiunF, Filter(colPensiun, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
                     (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value)));
                 Set(gVokOn, IsEmpty(fA) && IsEmpty(fS) && IsEmpty(fL) && IsEmpty(fQ));
+                Set(gSpVok, IsEmpty(fA) && IsEmpty(fS) && IsEmpty(fQ) && (IsEmpty(fL) || "A" in fL.Value));
                 ClearCollect(colVF, Filter(colVokasi, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
                     (IsEmpty(fR) || Division in Filter(colRekap, Directorate in fR.Value).Division)));
                 ClearCollect(colVAF, Filter(colVokasiAll, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
@@ -963,6 +964,7 @@ Screens:
                         ClearCollect(colPensiunF, Filter(colPensiun, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
                             (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value)));
                         Set(gVokOn, IsEmpty(fA) && IsEmpty(fS) && IsEmpty(fL) && IsEmpty(fQ));
+                        Set(gSpVok, IsEmpty(fA) && IsEmpty(fS) && IsEmpty(fQ) && (IsEmpty(fL) || "A" in fL.Value));
                         ClearCollect(colVF, Filter(colVokasi, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
                             (IsEmpty(fR) || Division in Filter(colRekap, Directorate in fR.Value).Division)));
                         ClearCollect(colVAF, Filter(colVokasiAll, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
@@ -1046,6 +1048,7 @@ Screens:
                         ClearCollect(colPensiunF, Filter(colPensiun, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
                             (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value)));
                         Set(gVokOn, IsEmpty(fA) && IsEmpty(fS) && IsEmpty(fL) && IsEmpty(fQ));
+                        Set(gSpVok, IsEmpty(fA) && IsEmpty(fS) && IsEmpty(fQ) && (IsEmpty(fL) || "A" in fL.Value));
                         ClearCollect(colVF, Filter(colVokasi, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
                             (IsEmpty(fR) || Division in Filter(colRekap, Directorate in fR.Value).Division)));
                         ClearCollect(colVAF, Filter(colVokasiAll, (IsEmpty(fV) || Division in fV.Value) && (IsEmpty(fD) || Dept in fD.Value) &&
@@ -1282,13 +1285,14 @@ Screens:
                           =With({t: Sum(colDetF, L + P), pk: Sum(Filter(colDetF, Kel = "Permanen"), L + P), kk: Sum(Filter(colDetF, Kel = "Kontrak"), L + P),
                                  prevT: Sum(Filter(colLaborF, Periode = gPrev), n),
                                  mIn: Filter(colMoveF, T = "in"), mOut: Filter(colMoveF, T = "out"),
-                                 sp: Filter(colDetF, Pos in ["GL", "TL", "TM"]),
+                                 sp: Filter(colDetF, Lab = "A" && Pos in ["GL", "GX", "TL", "TX", "TM"]),
                                  last: LookUp(colUmurF, i = 6)},
                           With({topIn: First(Sort(AddColumns(GroupBy(mIn, G, grp), Jml, CountRows(grp)), Jml, SortOrder.Descending)),
                                  topOut: First(Sort(AddColumns(GroupBy(mOut, G, grp), Jml, CountRows(grp)), Jml, SortOrder.Descending)),
-                                 gl: Sum(Filter(sp, Pos = "GL"), L + P), tl: Sum(Filter(sp, Pos = "TL"), L + P), tm: Sum(Filter(sp, Pos = "TM"), L + P),
-                                 kurang: CountRows(Filter(AddColumns(GroupBy(Filter(colDetF, Pos in ["GL", "TL"]), Dept, grp),
-                                     G1, Sum(Filter(grp, Pos = "GL"), L + P), T1, Sum(Filter(grp, Pos = "TL"), L + P)), G1 > 0 && T1 < 2.55 * G1)),
+                                 gl: Sum(Filter(sp, Pos in ["GL", "GX"]), L + P), tl: Sum(Filter(sp, Pos = "TL"), L + P),
+                                 tm: Sum(Filter(sp, Pos in ["TM", "TX"]), L + P) + If(gSpVok, CountRows(colVF), 0),
+                                 kurang: CountRows(Filter(AddColumns(GroupBy(Filter(sp, Pos in ["GL", "GX", "TL"]), Dept, grp),
+                                     G1, Sum(Filter(grp, Pos in ["GL", "GX"]), L + P), T1, Sum(Filter(grp, Pos = "TL"), L + P)), G1 > 0 && T1 < 2.55 * G1)),
                                  lab: First(Sort(ForAll(["A", "F", "T", "B1", "B2", "B3", "B4", "C1", "C2", "D", "E1", "E2"] As x,
                                      {k: x.Value, dlt: Sum(Filter(colLaborF, Periode = gPeriode && k = x.Value), n) - Sum(Filter(colLaborF, Periode = gPrev && k = x.Value), n)}),
                                      Abs(dlt), SortOrder.Descending)),
@@ -2333,7 +2337,7 @@ Screens:
                         Y: =14
                         Width: =Parent.Width - 40
                         Height: =24
-                        Text: ="Span of Control"
+                        Text: ="Span of Control · Labor A"
                         Size: =11
                         Color: =RGBA(15, 23, 42, 1)
                         FontWeight: =FontWeight.Bold
@@ -2341,44 +2345,31 @@ Screens:
                       Control: Label
                       Properties:
                         X: =20
-                        Y: =52
-                        Width: =110
-                        Height: =40
+                        Y: =50
+                        Width: =140
+                        Height: =36
                         Text: |-
-                          ="GL : TL : TM"
+                          ="Ratio GL : TL : TM"
                         Size: =9
                         Color: =RGBA(71, 85, 105, 1)
                         FontWeight: =FontWeight.Semibold
                   - lblSpRatioAll:
                       Control: Label
                       Properties:
-                        X: =126
-                        Y: =48
-                        Width: =220
+                        X: =160
+                        Y: =44
+                        Width: =260
                         Height: =44
                         Text: |-
-                          =With({gl: Sum(Filter(colDetF, Pos = "GL"), L + P), tl: Sum(Filter(colDetF, Pos = "TL"), L + P), tm: Sum(Filter(colDetF, Pos = "TM"), L + P)},
-                              "1 : " & If(Coalesce(gl, 0) = 0, "–", Text(tl / gl, "0.0")) & " : " & If(Coalesce(tl, 0) = 0, "–", Text(tm / tl, "0.0")))
+                          =With({gl: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "GL"), L + P), 0), gx: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "GX"), L + P), 0), tl: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "TL"), L + P), 0), tx: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "TX"), L + P), 0), tm: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "TM"), L + P), 0), vk: If(gSpVok, CountRows(colVF), 0)}, "1 : " & If(gl + gx = 0, "–", Text(tl / (gl + gx), "0.0")) & " : " & If(Coalesce(tl, 0) = 0, "–", Text((tm + tx + vk) / tl, "0.0")))
                         Size: =18
                         Color: =RGBA(154, 74, 0, 1)
                         FontWeight: =FontWeight.Bold
-                  - lblSpActual:
-                      Control: Label
-                      Properties:
-                        X: =346
-                        Y: =48
-                        Width: =Parent.Width - 560
-                        Height: =44
-                        Text: |-
-                          ="|   " & Text(Sum(Filter(colDetF, Pos = "GL"), L + P), "#,##0") & " : " & Text(Sum(Filter(colDetF, Pos = "TL"), L + P), "#,##0") & " : " & Text(Sum(Filter(colDetF, Pos = "TM"), L + P), "#,##0") & " orang"
-                        Size: =12
-                        Color: =RGBA(51, 65, 85, 1)
-                        FontWeight: =FontWeight.Semibold
                   - btnSpStd:
                       Control: Classic/Button
                       Properties:
                         X: =Parent.Width - 190
-                        Y: =56
+                        Y: =52
                         Width: =170
                         Height: =28
                         Text: |-
@@ -2396,16 +2387,18 @@ Screens:
                         RadiusTopRight: =14
                         RadiusBottomLeft: =14
                         RadiusBottomRight: =14
-                  - lblSpGXTX:
+                  - lblSpDetail:
                       Control: Label
                       Properties:
                         X: =20
-                        Y: =88
+                        Y: =84
                         Width: =Parent.Width - 40
                         Height: =22
-                        Text: ="GX " & Text(Sum(Filter(colDetF, Pos = "GX"), L + P), "#,##0") & " orang   ·   TX " & Text(Sum(Filter(colDetF, Pos = "TX"), L + P), "#,##0") & " orang"
-                        Size: =9
-                        Color: =RGBA(51, 65, 85, 1)
+                        Text: |-
+                          =With({gl: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "GL"), L + P), 0), gx: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "GX"), L + P), 0), tl: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "TL"), L + P), 0), tx: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "TX"), L + P), 0), tm: Coalesce(Sum(Filter(colDetF, Lab = "A" && Pos = "TM"), L + P), 0), vk: If(gSpVok, CountRows(colVF), 0)}, "GL " & Text(gl, "#,##0") & "   ·   GX " & Text(gx, "#,##0") & "   ·   TL " & Text(tl, "#,##0") &
+                              "   ·   TX " & Text(tx, "#,##0") & "   ·   TM " & Text(tm + vk, "#,##0") & If(vk > 0, " (incl. " & Text(vk, "#,##0") & " vokasi)", ""))
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
                   - recSpHead:
                       Control: Rectangle
                       Properties:
@@ -2419,7 +2412,7 @@ Screens:
                       Properties:
                         X: =30 + (Parent.Width - 60) * 0
                         Y: =112
-                        Width: =(Parent.Width - 60) * 0.36
+                        Width: =(Parent.Width - 60) * 0.27
                         Height: =30
                         Text: ="Department"
                         Size: =8
@@ -2428,19 +2421,31 @@ Screens:
                   - lblSpHRatio:
                       Control: Label
                       Properties:
-                        X: =30 + (Parent.Width - 60) * 0.36
+                        X: =30 + (Parent.Width - 60) * 0.27
                         Y: =112
-                        Width: =(Parent.Width - 60) * 0.34
+                        Width: =(Parent.Width - 60) * 0.17
                         Height: =30
                         Text: |-
-                          ="GL : TL : TM (rasio | aktual)"
+                          ="GL : TL : TM"
                         Size: =8
                         Color: =RGBA(71, 85, 105, 1)
                         FontWeight: =FontWeight.Semibold
+                  - lblSpHGL:
+                      Control: Label
+                      Properties:
+                        X: =30 + (Parent.Width - 60) * 0.44
+                        Y: =112
+                        Width: =(Parent.Width - 60) * 0.07
+                        Height: =30
+                        Text: ="GL"
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                        Align: =Align.Right
                   - lblSpHGX:
                       Control: Label
                       Properties:
-                        X: =30 + (Parent.Width - 60) * 0.7
+                        X: =30 + (Parent.Width - 60) * 0.51
                         Y: =112
                         Width: =(Parent.Width - 60) * 0.07
                         Height: =30
@@ -2449,10 +2454,22 @@ Screens:
                         Color: =RGBA(71, 85, 105, 1)
                         FontWeight: =FontWeight.Semibold
                         Align: =Align.Right
+                  - lblSpHTL:
+                      Control: Label
+                      Properties:
+                        X: =30 + (Parent.Width - 60) * 0.58
+                        Y: =112
+                        Width: =(Parent.Width - 60) * 0.07
+                        Height: =30
+                        Text: ="TL"
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                        Align: =Align.Right
                   - lblSpHTX:
                       Control: Label
                       Properties:
-                        X: =30 + (Parent.Width - 60) * 0.77
+                        X: =30 + (Parent.Width - 60) * 0.65
                         Y: =112
                         Width: =(Parent.Width - 60) * 0.07
                         Height: =30
@@ -2461,12 +2478,24 @@ Screens:
                         Color: =RGBA(71, 85, 105, 1)
                         FontWeight: =FontWeight.Semibold
                         Align: =Align.Right
+                  - lblSpHTM:
+                      Control: Label
+                      Properties:
+                        X: =30 + (Parent.Width - 60) * 0.72
+                        Y: =112
+                        Width: =(Parent.Width - 60) * 0.09
+                        Height: =30
+                        Text: ="TM"
+                        Size: =8
+                        Color: =RGBA(71, 85, 105, 1)
+                        FontWeight: =FontWeight.Semibold
+                        Align: =Align.Right
                   - lblSpHStatus:
                       Control: Label
                       Properties:
-                        X: =30 + (Parent.Width - 60) * 0.86
+                        X: =30 + (Parent.Width - 60) * 0.85
                         Y: =112
-                        Width: =(Parent.Width - 60) * 0.14
+                        Width: =(Parent.Width - 60) * 0.15
                         Height: =30
                         Text: ="Status"
                         Size: =8
@@ -2484,19 +2513,21 @@ Screens:
                         Height: =Parent.Height - 156
                         TemplateSize: =50
                         Items: |-
-                          =With({x: Filter(colDetF, Pos in ["GL", "TL", "TM", "GX", "TX"])},
-                              Sort(Filter(AddColumns(GroupBy(x, Dept, grp),
-                                  GL, Sum(Filter(grp, Pos = "GL"), L + P), TL, Sum(Filter(grp, Pos = "TL"), L + P), TM, Sum(Filter(grp, Pos = "TM"), L + P),
-                                  GX, Sum(Filter(grp, Pos = "GX"), L + P), TX, Sum(Filter(grp, Pos = "TX"), L + P)),
-                                  GL > 0 && TL > 0 && TM > 0),
-                                  TM, SortOrder.Descending))
+                          =With({x: Filter(colDetF, Lab = "A" && Pos in ["GL", "GX", "TL", "TX", "TM"]), v: If(gSpVok, colVF, Filter(colVF, false))},
+                              Sort(Filter(AddColumns(ForAll(GroupBy(x, Dept, grp) As g,
+                                  {Dept: g.Dept, GL: Coalesce(Sum(Filter(g.grp, Pos = "GL"), L + P), 0), GX: Coalesce(Sum(Filter(g.grp, Pos = "GX"), L + P), 0),
+                                   TL: Coalesce(Sum(Filter(g.grp, Pos = "TL"), L + P), 0), TX: Coalesce(Sum(Filter(g.grp, Pos = "TX"), L + P), 0),
+                                   TM: Coalesce(Sum(Filter(g.grp, Pos = "TM"), L + P), 0), VK: CountRows(Filter(v, Dept = g.Dept))}),
+                                  GLt, GL + GX, TMt, TM + TX + VK),
+                                  GLt + TL > 0),
+                                  TMt, SortOrder.Descending))
                       Children:
                         - lblSpDept:
                             Control: Label
                             Properties:
                               X: =10
                               Y: =4
-                              Width: =(Parent.TemplateWidth - 20) * 0.36
+                              Width: =(Parent.TemplateWidth - 20) * 0.27
                               Height: =22
                               Text: =ThisItem.Dept
                               Size: =9
@@ -2507,59 +2538,103 @@ Screens:
                             Properties:
                               X: =10
                               Y: =26
-                              Width: =(Parent.TemplateWidth - 20) * 0.36
+                              Width: =(Parent.TemplateWidth - 20) * 0.27
                               Height: =18
                               Text: |-
-                                =With({o: Filter(colMoveF, T = "ong" && Dept = ThisItem.Dept)},
+                                =With({o: Filter(colMoveF, T = "ong" && Dept = ThisItem.Dept && Lab = "A")},
                                     If(CountRows(o) = 0, "",
-                                        Concat(Filter(ForAll(["GL", "TL", "TM"] As q, {ps: q.Value, n: CountRows(Filter(o, Pos = q.Value))}), n > 0), n & " " & ps, " · ") &
+                                        Concat(Filter(ForAll(["GL", "GX", "TL", "TX", "TM"] As q, {ps: q.Value, n: CountRows(Filter(o, Pos = q.Value))}), n > 0), n & " " & ps, " · ") &
                                         " sedang ICT/GST"))
                               Size: =7
                               Color: =RGBA(71, 85, 105, 1)
                         - lblSpRatio:
                             Control: Label
                             Properties:
-                              X: =10 + (Parent.TemplateWidth - 20) * 0.36
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.27
                               Y: =0
-                              Width: =(Parent.TemplateWidth - 20) * 0.34
+                              Width: =(Parent.TemplateWidth - 20) * 0.17
                               Height: =48
                               Text: |-
-                                ="1 : " & If(Coalesce(ThisItem.GL, 0) = 0, "–", Text(ThisItem.TL / ThisItem.GL, "0.0")) & " : " & If(Coalesce(ThisItem.TL, 0) = 0, "–", Text(ThisItem.TM / ThisItem.TL, "0.0")) &
-                                    "   |   " & ThisItem.GL & " : " & ThisItem.TL & " : " & Text(ThisItem.TM, "#,##0")
-                              Size: =9
+                                ="1 : " & If(Coalesce(ThisItem.GLt, 0) = 0, "–", Text(ThisItem.TL / ThisItem.GLt, "0.0")) & " : " & If(Coalesce(ThisItem.TL, 0) = 0, "–", Text(ThisItem.TMt / ThisItem.TL, "0.0"))
+                              Size: =10
                               Color: =RGBA(15, 23, 42, 1)
-                        - lblSpGX:
+                              FontWeight: =FontWeight.Bold
+                        - lblSpGL:
                             Control: Label
                             Properties:
-                              X: =10 + (Parent.TemplateWidth - 20) * 0.7
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.44
                               Y: =0
                               Width: =(Parent.TemplateWidth - 20) * 0.07
                               Height: =48
-                              Text: =ThisItem.GX
+                              Text: =Text(ThisItem.GL, "#,##0")
+                              Size: =9
+                              Color: =RGBA(51, 65, 85, 1)
+                              Align: =Align.Right
+                        - lblSpGX:
+                            Control: Label
+                            Properties:
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.51
+                              Y: =0
+                              Width: =(Parent.TemplateWidth - 20) * 0.07
+                              Height: =48
+                              Text: =Text(ThisItem.GX, "#,##0")
+                              Size: =9
+                              Color: =RGBA(51, 65, 85, 1)
+                              Align: =Align.Right
+                        - lblSpTL:
+                            Control: Label
+                            Properties:
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.58
+                              Y: =0
+                              Width: =(Parent.TemplateWidth - 20) * 0.07
+                              Height: =48
+                              Text: =Text(ThisItem.TL, "#,##0")
                               Size: =9
                               Color: =RGBA(51, 65, 85, 1)
                               Align: =Align.Right
                         - lblSpTX:
                             Control: Label
                             Properties:
-                              X: =10 + (Parent.TemplateWidth - 20) * 0.77
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.65
                               Y: =0
                               Width: =(Parent.TemplateWidth - 20) * 0.07
                               Height: =48
-                              Text: =ThisItem.TX
+                              Text: =Text(ThisItem.TX, "#,##0")
                               Size: =9
                               Color: =RGBA(51, 65, 85, 1)
+                              Align: =Align.Right
+                        - lblSpTM:
+                            Control: Label
+                            Properties:
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.72
+                              Y: =4
+                              Width: =(Parent.TemplateWidth - 20) * 0.09
+                              Height: =24
+                              Text: =Text(ThisItem.TM + ThisItem.VK, "#,##0")
+                              Size: =9
+                              Color: =RGBA(51, 65, 85, 1)
+                              Align: =Align.Right
+                        - lblSpVK:
+                            Control: Label
+                            Properties:
+                              X: =10 + (Parent.TemplateWidth - 20) * 0.72
+                              Y: =26
+                              Width: =(Parent.TemplateWidth - 20) * 0.09
+                              Height: =18
+                              Text: =If(ThisItem.VK > 0, "incl. " & ThisItem.VK & " vokasi", "")
+                              Size: =7
+                              Color: =RGBA(71, 85, 105, 1)
                               Align: =Align.Right
                         - btnSpStatus:
                             Control: Classic/Button
                             Properties:
-                              X: =16 + (Parent.TemplateWidth - 20) * 0.86
+                              X: =16 + (Parent.TemplateWidth - 20) * 0.85
                               Y: =11
-                              Width: =(Parent.TemplateWidth - 20) * 0.14 - 8
+                              Width: =(Parent.TemplateWidth - 20) * 0.15 - 8
                               Height: =26
                               Text: |-
-                                =With({a: If(Coalesce(ThisItem.GL, 0) = 0, 0, ThisItem.TL / ThisItem.GL), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TM / ThisItem.TL)},
-                                    If(ThisItem.GL = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
+                                =With({a: If(Coalesce(ThisItem.GLt, 0) = 0, 0, ThisItem.TL / ThisItem.GLt), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TMt / ThisItem.TL)},
+                                    If(ThisItem.GLt = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
                                        b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai"))
                               Size: =8
                               FontWeight: =FontWeight.Semibold
@@ -2570,20 +2645,20 @@ Screens:
                               RadiusBottomLeft: =13
                               RadiusBottomRight: =13
                               Fill: |-
-                                =Switch(With({a: If(Coalesce(ThisItem.GL, 0) = 0, 0, ThisItem.TL / ThisItem.GL), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TM / ThisItem.TL)},
-                                    If(ThisItem.GL = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
+                                =Switch(With({a: If(Coalesce(ThisItem.GLt, 0) = 0, 0, ThisItem.TL / ThisItem.GLt), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TMt / ThisItem.TL)},
+                                    If(ThisItem.GLt = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
                                        b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(223, 243, 233, 1), "Kurang TL", RGBA(255, 241, 222, 1), "TL berlebih", RGBA(227, 237, 251, 1), RGBA(241, 245, 249, 1))
                               Color: |-
-                                =Switch(With({a: If(Coalesce(ThisItem.GL, 0) = 0, 0, ThisItem.TL / ThisItem.GL), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TM / ThisItem.TL)},
-                                    If(ThisItem.GL = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
+                                =Switch(With({a: If(Coalesce(ThisItem.GLt, 0) = 0, 0, ThisItem.TL / ThisItem.GLt), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TMt / ThisItem.TL)},
+                                    If(ThisItem.GLt = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
                                        b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(15, 90, 61, 1), "Kurang TL", RGBA(154, 74, 0, 1), "TL berlebih", RGBA(31, 79, 153, 1), RGBA(71, 85, 105, 1))
                               DisabledFill: |-
-                                =Switch(With({a: If(Coalesce(ThisItem.GL, 0) = 0, 0, ThisItem.TL / ThisItem.GL), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TM / ThisItem.TL)},
-                                    If(ThisItem.GL = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
+                                =Switch(With({a: If(Coalesce(ThisItem.GLt, 0) = 0, 0, ThisItem.TL / ThisItem.GLt), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TMt / ThisItem.TL)},
+                                    If(ThisItem.GLt = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
                                        b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(223, 243, 233, 1), "Kurang TL", RGBA(255, 241, 222, 1), "TL berlebih", RGBA(227, 237, 251, 1), RGBA(241, 245, 249, 1))
                               DisabledColor: |-
-                                =Switch(With({a: If(Coalesce(ThisItem.GL, 0) = 0, 0, ThisItem.TL / ThisItem.GL), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TM / ThisItem.TL)},
-                                    If(ThisItem.GL = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
+                                =Switch(With({a: If(Coalesce(ThisItem.GLt, 0) = 0, 0, ThisItem.TL / ThisItem.GLt), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TMt / ThisItem.TL)},
+                                    If(ThisItem.GLt = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
                                        b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(15, 90, 61, 1), "Kurang TL", RGBA(154, 74, 0, 1), "TL berlebih", RGBA(31, 79, 153, 1), RGBA(71, 85, 105, 1))
                         - recSpLine:
                             Control: Rectangle
