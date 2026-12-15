@@ -4,6 +4,9 @@ Screens:
       Fill: =RGBA(248, 250, 252, 1)
       OnVisible: |-
         =If(!gInit,
+            ClearCollect(colSel, {k: "", Value: ""});
+            Clear(colSel);
+            Set(gDd, "");
             Set(gMe, LookUp(CAMP_Users, Email = User().Email && Aktif = true));
             ClearCollect(colVokasi, Filter(CAMP_Vokasi, TglEnded >= Today()));
             ClearCollect(colVokasiAll, CAMP_Vokasi);
@@ -67,13 +70,13 @@ Screens:
             ClearCollect(colSt, Filter(ForAll(Sort(GroupBy(Filter(colRekap, Total > 0), StatusKontrak, grp), StatusKontrak), {Value: StatusKontrak}), Len(Trim(Value)) > 0));
             ClearCollect(colLab, Filter(ForAll(["A", "F", "T", "B1", "B2", "B3", "B4", "C1", "C2", "D", "E1", "E2"] As x, {Value: x.Value}), Value in colDet.Lab));
             ClearCollect(colPos, Filter(ForAll(["DpH", "Master", "SO", "SH", "Staff", "GL", "TL", "GX", "TX", "TM"] As x, {Value: x.Value}), Value in colDet.Pos));
-            Reset(ddArea);
-            Reset(ddDir);
-            Reset(ddDiv);
-            Reset(ddDept);
-            Reset(ddLabor);
-            Reset(ddStatus);
-            Reset(ddPosisi);
+            RemoveIf(colSel, k = "A");
+            RemoveIf(colSel, k = "R");
+            RemoveIf(colSel, k = "V");
+            RemoveIf(colSel, k = "D");
+            RemoveIf(colSel, k = "L");
+            RemoveIf(colSel, k = "S");
+            RemoveIf(colSel, k = "Q");
             Select(btnRefilter);
             Set(gInit, true));
         If(gSection = "compare" && CountRows(colCmp) = 0,
@@ -104,8 +107,8 @@ Screens:
             ClearCollect(colOutR, Filter(Ungroup(ForAll(colRkM As r,
                 {Baris: ForAll(Table(ParseJSON(Coalesce(r.MoveJson, "[]"))) As j,
                     {T: Text(j.Value.t), Noreg: Text(j.Value.r), G: Text(j.Value.g)})}), Baris), T = "out"));
-            With({fA: Filter(ddArea.SelectedItems, !IsBlank(Value)), fR: Filter(ddDir.SelectedItems, !IsBlank(Value)), fV: Filter(ddDiv.SelectedItems, !IsBlank(Value)), fD: Filter(ddDept.SelectedItems, !IsBlank(Value)),
-                   fS: Filter(ddStatus.SelectedItems, !IsBlank(Value)), fL: Filter(ddLabor.SelectedItems, !IsBlank(Value)), fQ: Filter(ddPosisi.SelectedItems, !IsBlank(Value))},
+            With({fA: Filter(colSel, k = "A"), fR: Filter(colSel, k = "R"), fV: Filter(colSel, k = "V"), fD: Filter(colSel, k = "D"),
+                   fS: Filter(colSel, k = "S"), fL: Filter(colSel, k = "L"), fQ: Filter(colSel, k = "Q")},
                 ClearCollect(colDetF, Filter(colDet, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
                     (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value) && (IsEmpty(fL) || Lab in fL.Value) && (IsEmpty(fQ) || Pos in fQ.Value)));
                 ClearCollect(colMoveF, Filter(colMove, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
@@ -414,9 +417,8 @@ Screens:
             X: =244
             Y: =72
             Width: =Parent.Width - 264
-            Height: =172
+            Height: =If(gHdrMin, 44, 172)
             Fill: =RGBA(255, 255, 255, 1)
-            Visible: =!gHdrMin
             BorderColor: =RGBA(226, 232, 240, 1)
             BorderThickness: =1
             DropShadow: =DropShadow.None
@@ -447,30 +449,45 @@ Screens:
                   Size: =8
                   Color: =RGBA(71, 85, 105, 1)
                   FontWeight: =FontWeight.Semibold
+            - ddAreaChev:
+                Control: Label
+                Properties:
+                  X: =14 + 0 * ((Parent.Width - 64) / 4 + 12) + (Parent.Width - 64) / 4 - 30
+                  Y: =60
+                  Width: =24
+                  Height: =34
+                  Text: ="▾"
+                  Size: =11
+                  Color: =RGBA(100, 116, 139, 1)
+                  Align: =Align.Center
             - ddArea:
-                Control: Classic/ComboBox
+                Control: Classic/Button
                 Properties:
                   X: =14 + 0 * ((Parent.Width - 64) / 4 + 12)
                   Y: =60
                   Width: =(Parent.Width - 64) / 4
                   Height: =34
                   Size: =9
-                  Items: =colArea
-                  DefaultSelectedItems: =Filter(colArea, false)
-                  DisplayFields: =["Value"]
-                  SearchFields: =["Value"]
-                  SelectMultiple: =true
-                  IsSearchable: =true
-                  InputTextPlaceholder: ="Semua"
-                  BorderColor: =RGBA(203, 213, 225, 1)
+                  Text: |-
+                    =With({s: Filter(colSel, k = "A")}, If(IsEmpty(s), "Semua", If(CountRows(s) = 1, First(s).Value, CountRows(s) & " dipilih: " & Concat(s, Value, ", "))))
+                  Align: =Align.Left
+                  PaddingLeft: =10
+                  PaddingRight: =30
+                  Fill: =RGBA(0, 0, 0, 0)
+                  HoverFill: =RGBA(248, 250, 252, 0.6)
+                  PressedFill: =RGBA(241, 245, 249, 0.6)
+                  Color: =If(IsEmpty(Filter(colSel, k = "A")), RGBA(100, 116, 139, 1), RGBA(30, 41, 59, 1))
+                  HoverColor: =RGBA(30, 41, 59, 1)
+                  FontWeight: =FontWeight.Normal
+                  BorderColor: =If(gDd = "A", RGBA(37, 99, 235, 1), RGBA(203, 213, 225, 1))
                   BorderThickness: =1
-                  Fill: =RGBA(255, 255, 255, 1)
-                  HoverFill: =RGBA(248, 250, 252, 1)
-                  ChevronBackground: =RGBA(255, 255, 255, 1)
-                  ChevronFill: =RGBA(100, 116, 139, 1)
-                  SelectionFill: =RGBA(219, 234, 254, 1)
-                  SelectionColor: =RGBA(30, 64, 175, 1)
-                  OnChange: =Select(btnRefilter)
+                  RadiusTopLeft: =6
+                  RadiusTopRight: =6
+                  RadiusBottomLeft: =6
+                  RadiusBottomRight: =6
+                  OnSelect: |-
+                    =Set(gDd, If(gDd = "A", "", "A"));
+                    Reset(txtDdCari)
             - lblFDir:
                 Control: Label
                 Properties:
@@ -482,35 +499,45 @@ Screens:
                   Size: =8
                   Color: =RGBA(71, 85, 105, 1)
                   FontWeight: =FontWeight.Semibold
+            - ddDirChev:
+                Control: Label
+                Properties:
+                  X: =14 + 1 * ((Parent.Width - 64) / 4 + 12) + (Parent.Width - 64) / 4 - 30
+                  Y: =60
+                  Width: =24
+                  Height: =34
+                  Text: ="▾"
+                  Size: =11
+                  Color: =RGBA(100, 116, 139, 1)
+                  Align: =Align.Center
             - ddDir:
-                Control: Classic/ComboBox
+                Control: Classic/Button
                 Properties:
                   X: =14 + 1 * ((Parent.Width - 64) / 4 + 12)
                   Y: =60
                   Width: =(Parent.Width - 64) / 4
                   Height: =34
                   Size: =9
-                  Items: =colDir
-                  DefaultSelectedItems: =Filter(colDir, false)
-                  DisplayFields: =["Value"]
-                  SearchFields: =["Value"]
-                  SelectMultiple: =true
-                  IsSearchable: =true
-                  InputTextPlaceholder: ="Semua"
-                  BorderColor: =RGBA(203, 213, 225, 1)
+                  Text: |-
+                    =With({s: Filter(colSel, k = "R")}, If(IsEmpty(s), "Semua", If(CountRows(s) = 1, First(s).Value, CountRows(s) & " dipilih: " & Concat(s, Value, ", "))))
+                  Align: =Align.Left
+                  PaddingLeft: =10
+                  PaddingRight: =30
+                  Fill: =RGBA(0, 0, 0, 0)
+                  HoverFill: =RGBA(248, 250, 252, 0.6)
+                  PressedFill: =RGBA(241, 245, 249, 0.6)
+                  Color: =If(IsEmpty(Filter(colSel, k = "R")), RGBA(100, 116, 139, 1), RGBA(30, 41, 59, 1))
+                  HoverColor: =RGBA(30, 41, 59, 1)
+                  FontWeight: =FontWeight.Normal
+                  BorderColor: =If(gDd = "R", RGBA(37, 99, 235, 1), RGBA(203, 213, 225, 1))
                   BorderThickness: =1
-                  Fill: =RGBA(255, 255, 255, 1)
-                  HoverFill: =RGBA(248, 250, 252, 1)
-                  ChevronBackground: =RGBA(255, 255, 255, 1)
-                  ChevronFill: =RGBA(100, 116, 139, 1)
-                  SelectionFill: =RGBA(219, 234, 254, 1)
-                  SelectionColor: =RGBA(30, 64, 175, 1)
-                  OnChange: |-
-                    =ClearCollect(colDiv, ForAll(Sort(GroupBy(Filter(colRekap, IsEmpty(Filter(ddDir.SelectedItems, !IsBlank(Value))) || Directorate in Filter(ddDir.SelectedItems, !IsBlank(Value)).Value), Division, grp), Division), {Value: Division}));
-                    Reset(ddDiv);
-                    ClearCollect(colDept, Filter(ForAll(Sort(GroupBy(Filter(colRekap, (IsEmpty(Filter(ddDir.SelectedItems, !IsBlank(Value))) || Directorate in Filter(ddDir.SelectedItems, !IsBlank(Value)).Value) && (IsEmpty(Filter(ddDiv.SelectedItems, !IsBlank(Value))) || Division in Filter(ddDiv.SelectedItems, !IsBlank(Value)).Value)), Dept, grp), Dept), {Value: Dept}), Len(Trim(Value)) > 0));
-                    Reset(ddDept);
-                    Select(btnRefilter)
+                  RadiusTopLeft: =6
+                  RadiusTopRight: =6
+                  RadiusBottomLeft: =6
+                  RadiusBottomRight: =6
+                  OnSelect: |-
+                    =Set(gDd, If(gDd = "R", "", "R"));
+                    Reset(txtDdCari)
             - lblFDiv:
                 Control: Label
                 Properties:
@@ -522,33 +549,45 @@ Screens:
                   Size: =8
                   Color: =RGBA(71, 85, 105, 1)
                   FontWeight: =FontWeight.Semibold
+            - ddDivChev:
+                Control: Label
+                Properties:
+                  X: =14 + 2 * ((Parent.Width - 64) / 4 + 12) + (Parent.Width - 64) / 4 - 30
+                  Y: =60
+                  Width: =24
+                  Height: =34
+                  Text: ="▾"
+                  Size: =11
+                  Color: =RGBA(100, 116, 139, 1)
+                  Align: =Align.Center
             - ddDiv:
-                Control: Classic/ComboBox
+                Control: Classic/Button
                 Properties:
                   X: =14 + 2 * ((Parent.Width - 64) / 4 + 12)
                   Y: =60
                   Width: =(Parent.Width - 64) / 4
                   Height: =34
                   Size: =9
-                  Items: =colDiv
-                  DefaultSelectedItems: =Filter(colDiv, false)
-                  DisplayFields: =["Value"]
-                  SearchFields: =["Value"]
-                  SelectMultiple: =true
-                  IsSearchable: =true
-                  InputTextPlaceholder: ="Semua"
-                  BorderColor: =RGBA(203, 213, 225, 1)
+                  Text: |-
+                    =With({s: Filter(colSel, k = "V")}, If(IsEmpty(s), "Semua", If(CountRows(s) = 1, First(s).Value, CountRows(s) & " dipilih: " & Concat(s, Value, ", "))))
+                  Align: =Align.Left
+                  PaddingLeft: =10
+                  PaddingRight: =30
+                  Fill: =RGBA(0, 0, 0, 0)
+                  HoverFill: =RGBA(248, 250, 252, 0.6)
+                  PressedFill: =RGBA(241, 245, 249, 0.6)
+                  Color: =If(IsEmpty(Filter(colSel, k = "V")), RGBA(100, 116, 139, 1), RGBA(30, 41, 59, 1))
+                  HoverColor: =RGBA(30, 41, 59, 1)
+                  FontWeight: =FontWeight.Normal
+                  BorderColor: =If(gDd = "V", RGBA(37, 99, 235, 1), RGBA(203, 213, 225, 1))
                   BorderThickness: =1
-                  Fill: =RGBA(255, 255, 255, 1)
-                  HoverFill: =RGBA(248, 250, 252, 1)
-                  ChevronBackground: =RGBA(255, 255, 255, 1)
-                  ChevronFill: =RGBA(100, 116, 139, 1)
-                  SelectionFill: =RGBA(219, 234, 254, 1)
-                  SelectionColor: =RGBA(30, 64, 175, 1)
-                  OnChange: |-
-                    =ClearCollect(colDept, ForAll(Sort(GroupBy(Filter(colRekap, (IsEmpty(Filter(ddDir.SelectedItems, !IsBlank(Value))) || Directorate in Filter(ddDir.SelectedItems, !IsBlank(Value)).Value) && (IsEmpty(Filter(ddDiv.SelectedItems, !IsBlank(Value))) || Division in Filter(ddDiv.SelectedItems, !IsBlank(Value)).Value)), Dept, grp), Dept), {Value: Dept}));
-                    Reset(ddDept);
-                    Select(btnRefilter)
+                  RadiusTopLeft: =6
+                  RadiusTopRight: =6
+                  RadiusBottomLeft: =6
+                  RadiusBottomRight: =6
+                  OnSelect: |-
+                    =Set(gDd, If(gDd = "V", "", "V"));
+                    Reset(txtDdCari)
             - lblFDept:
                 Control: Label
                 Properties:
@@ -560,30 +599,45 @@ Screens:
                   Size: =8
                   Color: =RGBA(71, 85, 105, 1)
                   FontWeight: =FontWeight.Semibold
+            - ddDeptChev:
+                Control: Label
+                Properties:
+                  X: =14 + 3 * ((Parent.Width - 64) / 4 + 12) + (Parent.Width - 64) / 4 - 30
+                  Y: =60
+                  Width: =24
+                  Height: =34
+                  Text: ="▾"
+                  Size: =11
+                  Color: =RGBA(100, 116, 139, 1)
+                  Align: =Align.Center
             - ddDept:
-                Control: Classic/ComboBox
+                Control: Classic/Button
                 Properties:
                   X: =14 + 3 * ((Parent.Width - 64) / 4 + 12)
                   Y: =60
                   Width: =(Parent.Width - 64) / 4
                   Height: =34
                   Size: =9
-                  Items: =colDept
-                  DefaultSelectedItems: =Filter(colDept, false)
-                  DisplayFields: =["Value"]
-                  SearchFields: =["Value"]
-                  SelectMultiple: =true
-                  IsSearchable: =true
-                  InputTextPlaceholder: ="Semua"
-                  BorderColor: =RGBA(203, 213, 225, 1)
+                  Text: |-
+                    =With({s: Filter(colSel, k = "D")}, If(IsEmpty(s), "Semua", If(CountRows(s) = 1, First(s).Value, CountRows(s) & " dipilih: " & Concat(s, Value, ", "))))
+                  Align: =Align.Left
+                  PaddingLeft: =10
+                  PaddingRight: =30
+                  Fill: =RGBA(0, 0, 0, 0)
+                  HoverFill: =RGBA(248, 250, 252, 0.6)
+                  PressedFill: =RGBA(241, 245, 249, 0.6)
+                  Color: =If(IsEmpty(Filter(colSel, k = "D")), RGBA(100, 116, 139, 1), RGBA(30, 41, 59, 1))
+                  HoverColor: =RGBA(30, 41, 59, 1)
+                  FontWeight: =FontWeight.Normal
+                  BorderColor: =If(gDd = "D", RGBA(37, 99, 235, 1), RGBA(203, 213, 225, 1))
                   BorderThickness: =1
-                  Fill: =RGBA(255, 255, 255, 1)
-                  HoverFill: =RGBA(248, 250, 252, 1)
-                  ChevronBackground: =RGBA(255, 255, 255, 1)
-                  ChevronFill: =RGBA(100, 116, 139, 1)
-                  SelectionFill: =RGBA(219, 234, 254, 1)
-                  SelectionColor: =RGBA(30, 64, 175, 1)
-                  OnChange: =Select(btnRefilter)
+                  RadiusTopLeft: =6
+                  RadiusTopRight: =6
+                  RadiusBottomLeft: =6
+                  RadiusBottomRight: =6
+                  OnSelect: |-
+                    =Set(gDd, If(gDd = "D", "", "D"));
+                    Reset(txtDdCari)
             - lblFLabor:
                 Control: Label
                 Properties:
@@ -595,30 +649,45 @@ Screens:
                   Size: =8
                   Color: =RGBA(71, 85, 105, 1)
                   FontWeight: =FontWeight.Semibold
+            - ddLaborChev:
+                Control: Label
+                Properties:
+                  X: =14 + 0 * ((Parent.Width - 64) / 4 + 12) + (Parent.Width - 64) / 4 - 30
+                  Y: =124
+                  Width: =24
+                  Height: =34
+                  Text: ="▾"
+                  Size: =11
+                  Color: =RGBA(100, 116, 139, 1)
+                  Align: =Align.Center
             - ddLabor:
-                Control: Classic/ComboBox
+                Control: Classic/Button
                 Properties:
                   X: =14 + 0 * ((Parent.Width - 64) / 4 + 12)
                   Y: =124
                   Width: =(Parent.Width - 64) / 4
                   Height: =34
                   Size: =9
-                  Items: =colLab
-                  DefaultSelectedItems: =Filter(colLab, false)
-                  DisplayFields: =["Value"]
-                  SearchFields: =["Value"]
-                  SelectMultiple: =true
-                  IsSearchable: =true
-                  InputTextPlaceholder: ="Semua"
-                  BorderColor: =RGBA(203, 213, 225, 1)
+                  Text: |-
+                    =With({s: Filter(colSel, k = "L")}, If(IsEmpty(s), "Semua", If(CountRows(s) = 1, First(s).Value, CountRows(s) & " dipilih: " & Concat(s, Value, ", "))))
+                  Align: =Align.Left
+                  PaddingLeft: =10
+                  PaddingRight: =30
+                  Fill: =RGBA(0, 0, 0, 0)
+                  HoverFill: =RGBA(248, 250, 252, 0.6)
+                  PressedFill: =RGBA(241, 245, 249, 0.6)
+                  Color: =If(IsEmpty(Filter(colSel, k = "L")), RGBA(100, 116, 139, 1), RGBA(30, 41, 59, 1))
+                  HoverColor: =RGBA(30, 41, 59, 1)
+                  FontWeight: =FontWeight.Normal
+                  BorderColor: =If(gDd = "L", RGBA(37, 99, 235, 1), RGBA(203, 213, 225, 1))
                   BorderThickness: =1
-                  Fill: =RGBA(255, 255, 255, 1)
-                  HoverFill: =RGBA(248, 250, 252, 1)
-                  ChevronBackground: =RGBA(255, 255, 255, 1)
-                  ChevronFill: =RGBA(100, 116, 139, 1)
-                  SelectionFill: =RGBA(219, 234, 254, 1)
-                  SelectionColor: =RGBA(30, 64, 175, 1)
-                  OnChange: =Select(btnRefilter)
+                  RadiusTopLeft: =6
+                  RadiusTopRight: =6
+                  RadiusBottomLeft: =6
+                  RadiusBottomRight: =6
+                  OnSelect: |-
+                    =Set(gDd, If(gDd = "L", "", "L"));
+                    Reset(txtDdCari)
             - lblFStatus:
                 Control: Label
                 Properties:
@@ -630,30 +699,45 @@ Screens:
                   Size: =8
                   Color: =RGBA(71, 85, 105, 1)
                   FontWeight: =FontWeight.Semibold
+            - ddStatusChev:
+                Control: Label
+                Properties:
+                  X: =14 + 1 * ((Parent.Width - 64) / 4 + 12) + (Parent.Width - 64) / 4 - 30
+                  Y: =124
+                  Width: =24
+                  Height: =34
+                  Text: ="▾"
+                  Size: =11
+                  Color: =RGBA(100, 116, 139, 1)
+                  Align: =Align.Center
             - ddStatus:
-                Control: Classic/ComboBox
+                Control: Classic/Button
                 Properties:
                   X: =14 + 1 * ((Parent.Width - 64) / 4 + 12)
                   Y: =124
                   Width: =(Parent.Width - 64) / 4
                   Height: =34
                   Size: =9
-                  Items: =colSt
-                  DefaultSelectedItems: =Filter(colSt, false)
-                  DisplayFields: =["Value"]
-                  SearchFields: =["Value"]
-                  SelectMultiple: =true
-                  IsSearchable: =true
-                  InputTextPlaceholder: ="Semua"
-                  BorderColor: =RGBA(203, 213, 225, 1)
+                  Text: |-
+                    =With({s: Filter(colSel, k = "S")}, If(IsEmpty(s), "Semua", If(CountRows(s) = 1, First(s).Value, CountRows(s) & " dipilih: " & Concat(s, Value, ", "))))
+                  Align: =Align.Left
+                  PaddingLeft: =10
+                  PaddingRight: =30
+                  Fill: =RGBA(0, 0, 0, 0)
+                  HoverFill: =RGBA(248, 250, 252, 0.6)
+                  PressedFill: =RGBA(241, 245, 249, 0.6)
+                  Color: =If(IsEmpty(Filter(colSel, k = "S")), RGBA(100, 116, 139, 1), RGBA(30, 41, 59, 1))
+                  HoverColor: =RGBA(30, 41, 59, 1)
+                  FontWeight: =FontWeight.Normal
+                  BorderColor: =If(gDd = "S", RGBA(37, 99, 235, 1), RGBA(203, 213, 225, 1))
                   BorderThickness: =1
-                  Fill: =RGBA(255, 255, 255, 1)
-                  HoverFill: =RGBA(248, 250, 252, 1)
-                  ChevronBackground: =RGBA(255, 255, 255, 1)
-                  ChevronFill: =RGBA(100, 116, 139, 1)
-                  SelectionFill: =RGBA(219, 234, 254, 1)
-                  SelectionColor: =RGBA(30, 64, 175, 1)
-                  OnChange: =Select(btnRefilter)
+                  RadiusTopLeft: =6
+                  RadiusTopRight: =6
+                  RadiusBottomLeft: =6
+                  RadiusBottomRight: =6
+                  OnSelect: |-
+                    =Set(gDd, If(gDd = "S", "", "S"));
+                    Reset(txtDdCari)
             - lblFPosisi:
                 Control: Label
                 Properties:
@@ -665,30 +749,45 @@ Screens:
                   Size: =8
                   Color: =RGBA(71, 85, 105, 1)
                   FontWeight: =FontWeight.Semibold
+            - ddPosisiChev:
+                Control: Label
+                Properties:
+                  X: =14 + 2 * ((Parent.Width - 64) / 4 + 12) + (Parent.Width - 64) / 4 - 30
+                  Y: =124
+                  Width: =24
+                  Height: =34
+                  Text: ="▾"
+                  Size: =11
+                  Color: =RGBA(100, 116, 139, 1)
+                  Align: =Align.Center
             - ddPosisi:
-                Control: Classic/ComboBox
+                Control: Classic/Button
                 Properties:
                   X: =14 + 2 * ((Parent.Width - 64) / 4 + 12)
                   Y: =124
                   Width: =(Parent.Width - 64) / 4
                   Height: =34
                   Size: =9
-                  Items: =colPos
-                  DefaultSelectedItems: =Filter(colPos, false)
-                  DisplayFields: =["Value"]
-                  SearchFields: =["Value"]
-                  SelectMultiple: =true
-                  IsSearchable: =true
-                  InputTextPlaceholder: ="Semua"
-                  BorderColor: =RGBA(203, 213, 225, 1)
+                  Text: |-
+                    =With({s: Filter(colSel, k = "Q")}, If(IsEmpty(s), "Semua", If(CountRows(s) = 1, First(s).Value, CountRows(s) & " dipilih: " & Concat(s, Value, ", "))))
+                  Align: =Align.Left
+                  PaddingLeft: =10
+                  PaddingRight: =30
+                  Fill: =RGBA(0, 0, 0, 0)
+                  HoverFill: =RGBA(248, 250, 252, 0.6)
+                  PressedFill: =RGBA(241, 245, 249, 0.6)
+                  Color: =If(IsEmpty(Filter(colSel, k = "Q")), RGBA(100, 116, 139, 1), RGBA(30, 41, 59, 1))
+                  HoverColor: =RGBA(30, 41, 59, 1)
+                  FontWeight: =FontWeight.Normal
+                  BorderColor: =If(gDd = "Q", RGBA(37, 99, 235, 1), RGBA(203, 213, 225, 1))
                   BorderThickness: =1
-                  Fill: =RGBA(255, 255, 255, 1)
-                  HoverFill: =RGBA(248, 250, 252, 1)
-                  ChevronBackground: =RGBA(255, 255, 255, 1)
-                  ChevronFill: =RGBA(100, 116, 139, 1)
-                  SelectionFill: =RGBA(219, 234, 254, 1)
-                  SelectionColor: =RGBA(30, 64, 175, 1)
-                  OnChange: =Select(btnRefilter)
+                  RadiusTopLeft: =6
+                  RadiusTopRight: =6
+                  RadiusBottomLeft: =6
+                  RadiusBottomRight: =6
+                  OnSelect: |-
+                    =Set(gDd, If(gDd = "Q", "", "Q"));
+                    Reset(txtDdCari)
             - lblFPeriode:
                 Control: Label
                 Properties:
@@ -763,18 +862,18 @@ Screens:
                     ClearCollect(colSt, Filter(ForAll(Sort(GroupBy(Filter(colRekap, Total > 0), StatusKontrak, grp), StatusKontrak), {Value: StatusKontrak}), Len(Trim(Value)) > 0));
                     ClearCollect(colLab, Filter(ForAll(["A", "F", "T", "B1", "B2", "B3", "B4", "C1", "C2", "D", "E1", "E2"] As x, {Value: x.Value}), Value in colDet.Lab));
                     ClearCollect(colPos, Filter(ForAll(["DpH", "Master", "SO", "SH", "Staff", "GL", "TL", "GX", "TX", "TM"] As x, {Value: x.Value}), Value in colDet.Pos));
-                    Reset(ddArea);
-                    Reset(ddDir);
-                    Reset(ddDiv);
-                    Reset(ddDept);
-                    Reset(ddLabor);
-                    Reset(ddStatus);
-                    Reset(ddPosisi);
+                    RemoveIf(colSel, k = "A");
+                    RemoveIf(colSel, k = "R");
+                    RemoveIf(colSel, k = "V");
+                    RemoveIf(colSel, k = "D");
+                    RemoveIf(colSel, k = "L");
+                    RemoveIf(colSel, k = "S");
+                    RemoveIf(colSel, k = "Q");
                     Select(btnRefilter)
             - btnReset:
                 Control: Classic/Button
                 Properties:
-                  X: =Parent.Width - 124
+                  X: =Parent.Width - 170
                   Y: =8
                   Width: =110
                   Height: =28
@@ -791,16 +890,52 @@ Screens:
                   RadiusBottomLeft: =8
                   RadiusBottomRight: =8
                   OnSelect: |-
-                    =Reset(ddArea);
-                    Reset(ddDir);
+                    =RemoveIf(colSel, k = "A");
+                    RemoveIf(colSel, k = "R");
                     ClearCollect(colDiv, Filter(ForAll(Sort(GroupBy(colRekap, Division, grp), Division), {Value: Division}), Len(Trim(Value)) > 0));
-                    Reset(ddDiv);
+                    RemoveIf(colSel, k = "V");
                     ClearCollect(colDept, Filter(ForAll(Sort(GroupBy(colRekap, Dept, grp), Dept), {Value: Dept}), Len(Trim(Value)) > 0));
-                    Reset(ddDept);
-                    Reset(ddLabor);
-                    Reset(ddStatus);
-                    Reset(ddPosisi);
+                    RemoveIf(colSel, k = "D");
+                    RemoveIf(colSel, k = "L");
+                    RemoveIf(colSel, k = "S");
+                    RemoveIf(colSel, k = "Q");
                     Select(btnRefilter)
+            - lblFilterSum:
+                Control: Label
+                Properties:
+                  X: =70
+                  Y: =8
+                  Width: =Parent.Width - 250
+                  Height: =26
+                  Text: |-
+                    =If(gHdrMin, "Periode " & gPeriode & With({t: With({s: Filter(colSel, k = "A")}, If(IsEmpty(s), "", " · Area: " & Concat(s, Value, ", "))) & With({s: Filter(colSel, k = "R")}, If(IsEmpty(s), "", " · Dir: " & Concat(s, Value, ", "))) & With({s: Filter(colSel, k = "V")}, If(IsEmpty(s), "", " · Div: " & Concat(s, Value, ", "))) & With({s: Filter(colSel, k = "D")}, If(IsEmpty(s), "", " · Dept: " & Concat(s, Value, ", "))) & With({s: Filter(colSel, k = "L")}, If(IsEmpty(s), "", " · Labor: " & Concat(s, Value, ", "))) & With({s: Filter(colSel, k = "S")}, If(IsEmpty(s), "", " · Status: " & Concat(s, Value, ", "))) & With({s: Filter(colSel, k = "Q")}, If(IsEmpty(s), "", " · Posisi: " & Concat(s, Value, ", ")))}, If(Len(t) = 0, " · semua unit", t)), "")
+                  Size: =9
+                  Color: =RGBA(71, 85, 105, 1)
+                  Visible: =gHdrMin
+            - btnHdrToggle:
+                Control: Classic/Button
+                Properties:
+                  X: =Parent.Width - 50
+                  Y: =6
+                  Width: =36
+                  Height: =32
+                  Text: =If(gHdrMin, "∨", "∧")
+                  Size: =12
+                  Fill: =RGBA(255, 255, 255, 1)
+                  Color: =RGBA(71, 85, 105, 1)
+                  HoverFill: =RGBA(241, 245, 249, 1)
+                  HoverColor: =RGBA(23, 74, 143, 1)
+                  BorderColor: =RGBA(203, 213, 225, 1)
+                  BorderThickness: =0
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+                  OnSelect: |-
+                    =Set(gHdrMin, !gHdrMin);
+                    Set(gDd, "")
+                  FontWeight: =FontWeight.Bold
+                  Tooltip: =If(gHdrMin, "Tampilkan filter", "Lipat filter")
             - btnRefilter:
                 Control: Classic/Button
                 Properties:
@@ -811,8 +946,8 @@ Screens:
                   Visible: =false
                   Text: =""
                   OnSelect: |-
-                    =With({fA: Filter(ddArea.SelectedItems, !IsBlank(Value)), fR: Filter(ddDir.SelectedItems, !IsBlank(Value)), fV: Filter(ddDiv.SelectedItems, !IsBlank(Value)), fD: Filter(ddDept.SelectedItems, !IsBlank(Value)),
-                           fS: Filter(ddStatus.SelectedItems, !IsBlank(Value)), fL: Filter(ddLabor.SelectedItems, !IsBlank(Value)), fQ: Filter(ddPosisi.SelectedItems, !IsBlank(Value))},
+                    =With({fA: Filter(colSel, k = "A"), fR: Filter(colSel, k = "R"), fV: Filter(colSel, k = "V"), fD: Filter(colSel, k = "D"),
+                           fS: Filter(colSel, k = "S"), fL: Filter(colSel, k = "L"), fQ: Filter(colSel, k = "Q")},
                         ClearCollect(colDetF, Filter(colDet, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
                             (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value) && (IsEmpty(fL) || Lab in fL.Value) && (IsEmpty(fQ) || Pos in fQ.Value)));
                         ClearCollect(colMoveF, Filter(colMove, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
@@ -894,8 +1029,8 @@ Screens:
                     ClearCollect(colOutR, Filter(Ungroup(ForAll(colRkM As r,
                         {Baris: ForAll(Table(ParseJSON(Coalesce(r.MoveJson, "[]"))) As j,
                             {T: Text(j.Value.t), Noreg: Text(j.Value.r), G: Text(j.Value.g)})}), Baris), T = "out"));
-                    With({fA: Filter(ddArea.SelectedItems, !IsBlank(Value)), fR: Filter(ddDir.SelectedItems, !IsBlank(Value)), fV: Filter(ddDiv.SelectedItems, !IsBlank(Value)), fD: Filter(ddDept.SelectedItems, !IsBlank(Value)),
-                           fS: Filter(ddStatus.SelectedItems, !IsBlank(Value)), fL: Filter(ddLabor.SelectedItems, !IsBlank(Value)), fQ: Filter(ddPosisi.SelectedItems, !IsBlank(Value))},
+                    With({fA: Filter(colSel, k = "A"), fR: Filter(colSel, k = "R"), fV: Filter(colSel, k = "V"), fD: Filter(colSel, k = "D"),
+                           fS: Filter(colSel, k = "S"), fL: Filter(colSel, k = "L"), fQ: Filter(colSel, k = "Q")},
                         ClearCollect(colDetF, Filter(colDet, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
                             (IsEmpty(fD) || Dept in fD.Value) && (IsEmpty(fS) || St in fS.Value) && (IsEmpty(fL) || Lab in fL.Value) && (IsEmpty(fQ) || Pos in fQ.Value)));
                         ClearCollect(colMoveF, Filter(colMove, (IsEmpty(fA) || Area in fA.Value) && (IsEmpty(fR) || Dir in fR.Value) && (IsEmpty(fV) || Div in fV.Value) &&
@@ -947,7 +1082,7 @@ Screens:
           Variant: ManualLayout
           Properties:
             X: =244
-            Y: =If(gHdrMin, 72, 256)
+            Y: =If(gHdrMin, 128, 256)
             Width: =Parent.Width - 264
             Height: =48
             Fill: =RGBA(255, 255, 255, 1)
@@ -962,9 +1097,9 @@ Screens:
             - btnTabDemography:
                 Control: Classic/Button
                 Properties:
-                  X: =4 + 0 * (Parent.Width - 166) / 3
+                  X: =4 + 0 * (Parent.Width - 8) / 3
                   Y: =4
-                  Width: =(Parent.Width - 166) / 3
+                  Width: =(Parent.Width - 8) / 3
                   Height: =Parent.Height - 8
                   Text: ="Demography"
                   Size: =10
@@ -982,9 +1117,9 @@ Screens:
             - btnTabPerbandingan:
                 Control: Classic/Button
                 Properties:
-                  X: =4 + 1 * (Parent.Width - 166) / 3
+                  X: =4 + 1 * (Parent.Width - 8) / 3
                   Y: =4
-                  Width: =(Parent.Width - 166) / 3
+                  Width: =(Parent.Width - 8) / 3
                   Height: =Parent.Height - 8
                   Text: ="Perbandingan"
                   Size: =10
@@ -1023,9 +1158,9 @@ Screens:
             - btnTabMonitoring:
                 Control: Classic/Button
                 Properties:
-                  X: =4 + 2 * (Parent.Width - 166) / 3
+                  X: =4 + 2 * (Parent.Width - 8) / 3
                   Y: =4
-                  Width: =(Parent.Width - 166) / 3
+                  Width: =(Parent.Width - 8) / 3
                   Height: =Parent.Height - 8
                   Text: ="Monitoring"
                   Size: =10
@@ -1040,31 +1175,9 @@ Screens:
                   HoverColor: =If(gSection = "monitoring", RGBA(255, 255, 255, 1), RGBA(30, 41, 59, 1))
                   BorderThickness: =0
                   OnSelect: |-
-                    =Set(gF, {A: Filter(ddArea.SelectedItems, !IsBlank(Value)), R: Filter(ddDir.SelectedItems, !IsBlank(Value)), V: Filter(ddDiv.SelectedItems, !IsBlank(Value)), D: Filter(ddDept.SelectedItems, !IsBlank(Value)),
-                        S: Filter(ddStatus.SelectedItems, !IsBlank(Value)), L: Filter(ddLabor.SelectedItems, !IsBlank(Value)), Q: Filter(ddPosisi.SelectedItems, !IsBlank(Value))});
+                    =Set(gF, {A: Filter(colSel, k = "A"), R: Filter(colSel, k = "R"), V: Filter(colSel, k = "V"), D: Filter(colSel, k = "D"),
+                        S: Filter(colSel, k = "S"), L: Filter(colSel, k = "L"), Q: Filter(colSel, k = "Q")});
                     Navigate(scrMonitoring, ScreenTransition.None)
-            - btnHdrToggle:
-                Control: Classic/Button
-                Properties:
-                  X: =Parent.Width - 158
-                  Y: =6
-                  Width: =152
-                  Height: =Parent.Height - 12
-                  Text: |-
-                    =If(gHdrMin, "▾ Tampilkan filter" & With({n: If(IsEmpty(Filter(ddArea.SelectedItems, !IsBlank(Value))), 0, 1) + If(IsEmpty(Filter(ddDir.SelectedItems, !IsBlank(Value))), 0, 1) + If(IsEmpty(Filter(ddDiv.SelectedItems, !IsBlank(Value))), 0, 1) + If(IsEmpty(Filter(ddDept.SelectedItems, !IsBlank(Value))), 0, 1) + If(IsEmpty(Filter(ddLabor.SelectedItems, !IsBlank(Value))), 0, 1) + If(IsEmpty(Filter(ddStatus.SelectedItems, !IsBlank(Value))), 0, 1) + If(IsEmpty(Filter(ddPosisi.SelectedItems, !IsBlank(Value))), 0, 1)}, If(n > 0, " (" & n & ")", "")), "▴ Lipat filter")
-                  Size: =9
-                  FontWeight: =FontWeight.Semibold
-                  RadiusTopLeft: =8
-                  RadiusTopRight: =8
-                  RadiusBottomLeft: =8
-                  RadiusBottomRight: =8
-                  Fill: =If(gHdrMin, RGBA(239, 246, 255, 1), RGBA(248, 250, 252, 1))
-                  HoverFill: =RGBA(226, 232, 240, 1)
-                  Color: =RGBA(30, 64, 175, 1)
-                  HoverColor: =RGBA(30, 64, 175, 1)
-                  BorderColor: =RGBA(191, 219, 254, 1)
-                  BorderThickness: =1
-                  OnSelect: =Set(gHdrMin, !gHdrMin)
       - conDemography:
           Control: GroupContainer
           Variant: AutoLayout
@@ -1072,9 +1185,9 @@ Screens:
             BorderThickness: =0
             DropShadow: =DropShadow.None
             X: =236
-            Y: =If(gHdrMin, 132, 316)
+            Y: =If(gHdrMin, 188, 316)
             Width: =Parent.Width - 248
-            Height: =Parent.Height - If(gHdrMin, 132, 316) - 8
+            Height: =Parent.Height - If(gHdrMin, 188, 316) - 8
             Visible: =gSection = "demography"
             LayoutDirection: =LayoutDirection.Vertical
             LayoutGap: =16
@@ -3708,9 +3821,9 @@ Screens:
             BorderThickness: =0
             DropShadow: =DropShadow.None
             X: =236
-            Y: =If(gHdrMin, 132, 316)
+            Y: =If(gHdrMin, 188, 316)
             Width: =Parent.Width - 248
-            Height: =Parent.Height - If(gHdrMin, 132, 316) - 8
+            Height: =Parent.Height - If(gHdrMin, 188, 316) - 8
             Visible: =gSection = "compare"
             LayoutDirection: =LayoutDirection.Vertical
             LayoutGap: =16
@@ -4929,6 +5042,147 @@ Screens:
                                     Width: =Parent.TemplateWidth
                                     Height: =1
                                     Fill: =RGBA(226, 232, 240, 1)
+      - conDdPop:
+          Control: GroupContainer
+          Variant: ManualLayout
+          Properties:
+            X: =conFilter.X + Switch(gDd, "A", ddArea.X, "R", ddDir.X, "V", ddDiv.X, "D", ddDept.X, "L", ddLabor.X, "S", ddStatus.X, "Q", ddPosisi.X, 0)
+            Y: =conFilter.Y + Switch(gDd, "A", ddArea.Y, "R", ddDir.Y, "V", ddDiv.Y, "D", ddDept.Y, "L", ddLabor.Y, "S", ddStatus.Y, "Q", ddPosisi.Y, 0) + 38
+            Width: =Max(260, ddArea.Width)
+            Height: =340
+            Visible: =gDd <> "" && !gHdrMin
+            Fill: =RGBA(255, 255, 255, 1)
+            BorderColor: =RGBA(148, 163, 184, 1)
+            BorderThickness: =1
+            DropShadow: =DropShadow.Semilight
+            RadiusTopLeft: =10
+            RadiusTopRight: =10
+            RadiusBottomLeft: =10
+            RadiusBottomRight: =10
+          Children:
+            - txtDdCari:
+                Control: Classic/TextInput
+                Properties:
+                  X: =8
+                  Y: =8
+                  Width: =Parent.Width - 16
+                  Height: =32
+                  Size: =9
+                  Default: =""
+                  HintText: ="Cari…"
+                  BorderColor: =RGBA(203, 213, 225, 1)
+                  BorderThickness: =1
+                  RadiusTopLeft: =6
+                  RadiusTopRight: =6
+                  RadiusBottomLeft: =6
+                  RadiusBottomRight: =6
+            - galDd:
+                Control: Gallery
+                Variant: Vertical
+                Properties:
+                  TemplatePadding: =0
+                  ShowScrollbar: =true
+                  X: =0
+                  Y: =46
+                  Width: =Parent.Width
+                  Height: =Parent.Height - 96
+                  TemplateSize: =32
+                  Items: =Filter(Switch(gDd, "A", colArea, "R", colDir, "V", colDiv, "D", colDept, "L", colLab, "S", colSt, "Q", colPos), IsBlank(txtDdCari.Text) || txtDdCari.Text in Value)
+                Children:
+                  - btnDdRow:
+                      Control: Classic/Button
+                      Properties:
+                        X: =4
+                        Y: =1
+                        Width: =Parent.TemplateWidth - 8
+                        Height: =Parent.TemplateHeight - 2
+                        Size: =9
+                        Text: =If(LookUp(colSel, k = gDd && Value = ThisItem.Value, true), "☑   ", "☐   ") & ThisItem.Value
+                        Align: =Align.Left
+                        PaddingLeft: =10
+                        FontWeight: =FontWeight.Normal
+                        Fill: =If(LookUp(colSel, k = gDd && Value = ThisItem.Value, true), RGBA(239, 246, 255, 1), RGBA(0, 0, 0, 0))
+                        HoverFill: =RGBA(241, 245, 249, 1)
+                        PressedFill: =RGBA(226, 232, 240, 1)
+                        Color: =RGBA(30, 41, 59, 1)
+                        HoverColor: =RGBA(30, 41, 59, 1)
+                        BorderThickness: =0
+                        RadiusTopLeft: =6
+                        RadiusTopRight: =6
+                        RadiusBottomLeft: =6
+                        RadiusBottomRight: =6
+                        OnSelect: |-
+                          =If(LookUp(colSel, k = gDd && Value = ThisItem.Value, true),
+                              RemoveIf(colSel, k = gDd && Value = ThisItem.Value),
+                              Collect(colSel, {k: gDd, Value: ThisItem.Value}));
+                          If(gDd = "R", ClearCollect(colDiv, Filter(ForAll(Sort(GroupBy(Filter(colRekap, IsEmpty(Filter(colSel, k = "R")) || Directorate in Filter(colSel, k = "R").Value), Division, grp), Division), {Value: Division}), Len(Trim(Value)) > 0));
+                          RemoveIf(colSel, k = "V");
+                              ClearCollect(colDept, Filter(ForAll(Sort(GroupBy(Filter(colRekap, (IsEmpty(Filter(colSel, k = "R")) || Directorate in Filter(colSel, k = "R").Value) && (IsEmpty(Filter(colSel, k = "V")) || Division in Filter(colSel, k = "V").Value)), Dept, grp), Dept), {Value: Dept}), Len(Trim(Value)) > 0));
+                          RemoveIf(colSel, k = "D"));
+                          If(gDd = "V", ClearCollect(colDept, Filter(ForAll(Sort(GroupBy(Filter(colRekap, (IsEmpty(Filter(colSel, k = "R")) || Directorate in Filter(colSel, k = "R").Value) && (IsEmpty(Filter(colSel, k = "V")) || Division in Filter(colSel, k = "V").Value)), Dept, grp), Dept), {Value: Dept}), Len(Trim(Value)) > 0));
+                          RemoveIf(colSel, k = "D"));
+                          Select(btnRefilter)
+            - lblDdEmpty:
+                Control: Label
+                Properties:
+                  X: =12
+                  Y: =52
+                  Width: =Parent.Width - 24
+                  Height: =24
+                  Text: ="Tidak ada pilihan."
+                  Size: =9
+                  Color: =RGBA(100, 116, 139, 1)
+                  Visible: =CountRows(galDd.AllItems) = 0
+            - btnDdAll:
+                Control: Classic/Button
+                Properties:
+                  X: =8
+                  Y: =Parent.Height - 42
+                  Width: =(Parent.Width - 24) / 2
+                  Height: =32
+                  Text: ="Semua"
+                  Size: =9
+                  Fill: =RGBA(255, 255, 255, 1)
+                  Color: =RGBA(31, 95, 184, 1)
+                  HoverFill: =RGBA(241, 245, 249, 1)
+                  HoverColor: =RGBA(23, 74, 143, 1)
+                  BorderColor: =RGBA(203, 213, 225, 1)
+                  BorderThickness: =1
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+                  OnSelect: |-
+                    =RemoveIf(colSel, k = gDd);
+                    If(gDd = "R", ClearCollect(colDiv, Filter(ForAll(Sort(GroupBy(Filter(colRekap, IsEmpty(Filter(colSel, k = "R")) || Directorate in Filter(colSel, k = "R").Value), Division, grp), Division), {Value: Division}), Len(Trim(Value)) > 0));
+                    RemoveIf(colSel, k = "V");
+                        ClearCollect(colDept, Filter(ForAll(Sort(GroupBy(Filter(colRekap, (IsEmpty(Filter(colSel, k = "R")) || Directorate in Filter(colSel, k = "R").Value) && (IsEmpty(Filter(colSel, k = "V")) || Division in Filter(colSel, k = "V").Value)), Dept, grp), Dept), {Value: Dept}), Len(Trim(Value)) > 0));
+                    RemoveIf(colSel, k = "D"));
+                    If(gDd = "V", ClearCollect(colDept, Filter(ForAll(Sort(GroupBy(Filter(colRekap, (IsEmpty(Filter(colSel, k = "R")) || Directorate in Filter(colSel, k = "R").Value) && (IsEmpty(Filter(colSel, k = "V")) || Division in Filter(colSel, k = "V").Value)), Dept, grp), Dept), {Value: Dept}), Len(Trim(Value)) > 0));
+                    RemoveIf(colSel, k = "D"));
+                    Select(btnRefilter)
+            - btnDdClose:
+                Control: Classic/Button
+                Properties:
+                  X: =16 + (Parent.Width - 24) / 2
+                  Y: =Parent.Height - 42
+                  Width: =(Parent.Width - 24) / 2
+                  Height: =32
+                  Text: ="Selesai"
+                  Size: =9
+                  Fill: =RGBA(37, 99, 235, 1)
+                  Color: =RGBA(255, 255, 255, 1)
+                  HoverFill: =RGBA(29, 78, 216, 1)
+                  HoverColor: =RGBA(255, 255, 255, 1)
+                  BorderColor: =RGBA(203, 213, 225, 1)
+                  BorderThickness: =0
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+                  OnSelect: |-
+                    =Set(gDd, "");
+                    Reset(txtDdCari)
       - conBelumTerdaftar:
           Control: GroupContainer
           Variant: ManualLayout
