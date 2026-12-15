@@ -2558,7 +2558,7 @@ Screens:
                               Width: =(Parent.TemplateWidth - 20) * 0.17
                               Height: =48
                               Text: |-
-                                ="1 : " & If(Coalesce(ThisItem.GLt, 0) = 0, "–", Text(ThisItem.TL / ThisItem.GLt, "0.0")) & " : " & If(Coalesce(ThisItem.TL, 0) = 0, "–", Text(ThisItem.TMt / ThisItem.TL, "0.0"))
+                                =If(ThisItem.GLt = 0 || ThisItem.TL = 0, "–", "1 : " & Text(ThisItem.TL / ThisItem.GLt, "0.0") & " : " & Text(ThisItem.TMt / ThisItem.TL, "0.0"))
                               Size: =10
                               Color: =RGBA(15, 23, 42, 1)
                               FontWeight: =FontWeight.Bold
@@ -2610,9 +2610,9 @@ Screens:
                             Control: Label
                             Properties:
                               X: =10 + (Parent.TemplateWidth - 20) * 0.72
-                              Y: =4
+                              Y: =If(ThisItem.VK > 0, 4, 0)
                               Width: =(Parent.TemplateWidth - 20) * 0.09
-                              Height: =24
+                              Height: =If(ThisItem.VK > 0, 24, 48)
                               Text: =Text(ThisItem.TM + ThisItem.VK, "#,##0")
                               Size: =9
                               Color: =RGBA(51, 65, 85, 1)
@@ -2637,7 +2637,7 @@ Screens:
                               Height: =26
                               Text: |-
                                 =With({a: If(Coalesce(ThisItem.GLt, 0) = 0, 0, ThisItem.TL / ThisItem.GLt), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TMt / ThisItem.TL)},
-                                    If(ThisItem.GLt = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
+                                    If(ThisItem.GLt = 0 && ThisItem.TL = 0, "Tanpa GL & TL", ThisItem.GLt = 0, "Tanpa GL", ThisItem.TL = 0, "Tanpa TL", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
                                        b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai"))
                               Size: =8
                               FontWeight: =FontWeight.Semibold
@@ -2649,19 +2649,19 @@ Screens:
                               RadiusBottomRight: =13
                               Fill: |-
                                 =Switch(With({a: If(Coalesce(ThisItem.GLt, 0) = 0, 0, ThisItem.TL / ThisItem.GLt), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TMt / ThisItem.TL)},
-                                    If(ThisItem.GLt = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
+                                    If(ThisItem.GLt = 0 && ThisItem.TL = 0, "Tanpa GL & TL", ThisItem.GLt = 0, "Tanpa GL", ThisItem.TL = 0, "Tanpa TL", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
                                        b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(223, 243, 233, 1), "Kurang TL", RGBA(255, 241, 222, 1), "TL berlebih", RGBA(227, 237, 251, 1), RGBA(241, 245, 249, 1))
                               Color: |-
                                 =Switch(With({a: If(Coalesce(ThisItem.GLt, 0) = 0, 0, ThisItem.TL / ThisItem.GLt), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TMt / ThisItem.TL)},
-                                    If(ThisItem.GLt = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
+                                    If(ThisItem.GLt = 0 && ThisItem.TL = 0, "Tanpa GL & TL", ThisItem.GLt = 0, "Tanpa GL", ThisItem.TL = 0, "Tanpa TL", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
                                        b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(15, 90, 61, 1), "Kurang TL", RGBA(154, 74, 0, 1), "TL berlebih", RGBA(31, 79, 153, 1), RGBA(71, 85, 105, 1))
                               DisabledFill: |-
                                 =Switch(With({a: If(Coalesce(ThisItem.GLt, 0) = 0, 0, ThisItem.TL / ThisItem.GLt), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TMt / ThisItem.TL)},
-                                    If(ThisItem.GLt = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
+                                    If(ThisItem.GLt = 0 && ThisItem.TL = 0, "Tanpa GL & TL", ThisItem.GLt = 0, "Tanpa GL", ThisItem.TL = 0, "Tanpa TL", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
                                        b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(223, 243, 233, 1), "Kurang TL", RGBA(255, 241, 222, 1), "TL berlebih", RGBA(227, 237, 251, 1), RGBA(241, 245, 249, 1))
                               DisabledColor: |-
                                 =Switch(With({a: If(Coalesce(ThisItem.GLt, 0) = 0, 0, ThisItem.TL / ThisItem.GLt), b: If(Coalesce(ThisItem.TL, 0) = 0, 0, ThisItem.TMt / ThisItem.TL)},
-                                    If(ThisItem.GLt = 0 || ThisItem.TL = 0, "Data kurang", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
+                                    If(ThisItem.GLt = 0 && ThisItem.TL = 0, "Tanpa GL & TL", ThisItem.GLt = 0, "Tanpa GL", ThisItem.TL = 0, "Tanpa TL", a < 2.55, "Kurang TL", a > 3.45, "TL berlebih",
                                        b > 9.2, "TM per TL tinggi", b < 6.8, "TM per TL rendah", "Sesuai")), "Sesuai", RGBA(15, 90, 61, 1), "Kurang TL", RGBA(154, 74, 0, 1), "TL berlebih", RGBA(31, 79, 153, 1), RGBA(71, 85, 105, 1))
                         - recSpLine:
                             Control: Rectangle
