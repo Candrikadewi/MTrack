@@ -769,6 +769,129 @@ berikutnya, mulai dari bulan paling lama. Dengan begitu periode terakhir yang te
 
 Kalau ingin kembali ke cara lama, kosongkan **siteUrl**: script kembali mengeluarkan **rekap** seperti biasa.
 
+## N. Profil MP (di tab Perbandingan)
+
+Di bawah tabel _Jumlah per dimensi_ pada tab **Perbandingan** sekarang ada card **Profil MP**. Ketik nama atau noreg,
+pilih orangnya, lalu card menampilkan:
+
+- **Posisi saat ini**: noreg, posisi, labor type, kelas (EG/ESG), status, pendidikan, usia, Pers Area, Directorate,
+  Division, Department, Section, Line, dan Group (Line dan Group hanya muncul kalau ada isinya).
+- **Service year**, **lama di kelas**, **posisi pernah dijabat**, **ICT/GST**, dan **hitung mundur** ke tanggal
+  pensiun (Permanen), review kontrak (Kontrak), atau akhir vokasi (Vokasi), dalam format _X th X bl X hari_.
+- **Perjalanan kelas**: bulatan per kelas dengan lamanya di kelas itu.
+- **Riwayat perubahan**: baris teratas adalah perubahan terakhir sampai sekarang.
+- **Riwayat ICT / GST** dan **Riwayat MP release** (Kaizen / Attarimae / TT Down / Project).
+- **Catatan MP**: tambah catatan dan lihat riwayatnya (isi, siapa yang membuat, tanggal dan jam).
+
+### N.1 Tiga list baru
+
+Buat dengan cara B.1 dan B.3 (kolom **Title** dibuat tidak wajib). Tipe **Choice** dijelaskan di L.2.
+
+**1) `CAMP_Riwayat`**: riwayat per orang per bulan. **Diisi otomatis oleh flow**, jangan diisi manual.
+
+| Nama kolom | Tipe                                   | Keterangan                                   |
+| ---------- | -------------------------------------- | -------------------------------------------- |
+| Periode    | Single line of text                    | `YYYY-MM`; **buat index**                    |
+| Bucket     | Single line of text                    | 2 karakter terakhir noreg; **buat index**    |
+| Data       | Multiple lines of text, **plain text** | data orang-orang di bucket itu bulan itu     |
+
+**2) `CAMP_ReleaseMP`**: nama MP hasil release. **Diisi manual** (copy-paste dari Excel lewat _Edit in grid view_).
+
+| Nama kolom | Tipe                | Keterangan                                                   |
+| ---------- | ------------------- | ------------------------------------------------------------ |
+| Title      | (bawaan)            | **Noreg** MP yang di-release; **buat index**                 |
+| Nama       | Single line of text |                                                              |
+| Jenis      | Choice              | `Kaizen`, `Attarimae`, `TT Down`, `Project`                  |
+| Rencana    | Single line of text | nama kaizen / plant takt / project                           |
+| TglRelease | Date and time       | pilih **Date only**                                          |
+| DeptAsal   | Single line of text | persis seperti di ZPAR                                       |
+| DeptTujuan | Single line of text | kosongkan kalau belum ditempatkan                            |
+
+**3) `CAMP_Catatan`**: catatan per MP. **Diisi dari aplikasi.**
+
+| Nama kolom | Tipe                                   | Keterangan                                        |
+| ---------- | -------------------------------------- | ------------------------------------------------- |
+| Title      | (bawaan)                               | **Noreg** MP; **buat index**                      |
+| Nama       | Single line of text                    |                                                   |
+| Isi        | Multiple lines of text, **plain text** | isi catatan                                       |
+| Asal       | Single line of text                    | menu tempat catatan dibuat, misalnya `Profil MP`  |
+
+Siapa yang membuat dan kapan tidak perlu kolom sendiri: SharePoint mengisi **Created By** dan **Created** otomatis,
+jadi nama pembuat tidak bisa dipalsukan.
+
+### N.2 Izin menulis khusus untuk `CAMP_Catatan`
+
+Semua list lain tetap **hanya baca** untuk pengguna. Hanya `CAMP_Catatan` yang boleh ditulis, dan setiap orang
+hanya bisa mengubah catatannya sendiri.
+
+1. Buka list **CAMP_Catatan**, **⚙ Settings** > **List settings** > **Permissions for this list**.
+2. Klik **Stop Inheriting Permissions**, lalu **OK**.
+3. Centang grup pembaca (biasanya _CAMP Visitors_, atau nama-nama orang yang Anda tambahkan di H.2), klik **Edit
+   User Permissions**, pilih **Contribute**, lalu **OK**. Jangan ubah grup _CAMP Owners_.
+4. Kembali ke **List settings** > **Advanced settings**:
+   - **Read access**: _Read all items_.
+   - **Create and Edit access**: _Create items and edit items that were created by the user_.
+   - Klik **OK**.
+5. Pengguna baru yang nanti ditambahkan lewat H.2 juga perlu langkah 3 ini kalau tidak masuk grup _CAMP Visitors_.
+
+### N.3 Office Script dan flow
+
+1. Ganti isi Office Script **ZparRekap2** dengan `office-scripts/ZparRekap.ts` terbaru, lalu **Save script**.
+   Script sekarang juga membaca kolom **Line**, **Group**, dan **Tingkat Pendidikan** dari ZPAR, dan menambah
+   baris `CAMP_Riwayat` ke **batches**. Aksi tulis di M.4 tidak perlu diubah.
+2. Buka flow **CAMP - Proses ZPAR** > **Edit**. Di **Run script**, pilih ulang script-nya supaya output barunya
+   terbaca.
+3. Tambahkan penghapusan riwayat lama, supaya upload ulang bulan yang sama tidak membuat data ganda. Letakkan di
+   bawah langkah hapus rekap lama (M.3), **sebelum** Apply to each yang menulis batches (M.4):
+   1. **Get items** (SharePoint). Rename menjadi `Riwayat lama`. **Site Address:** CAMP, **List Name:**
+      `CAMP_Riwayat`, **Filter Query:** `Periode eq '[periode]'` (isi `[periode]` sama seperti di E.3),
+      **Top Count:** `5000`.
+   2. **Select** (Data Operation). Rename menjadi `Hapus riwayat`. **From:** dynamic content **value** dari
+      _Riwayat lama_. Switch ke text mode, klik **fx**, dan tempel:
+
+      ```
+      concat('--changeset_hapus', outputs('CRLF'), 'Content-Type: application/http', outputs('CRLF'), 'Content-Transfer-Encoding: binary', outputs('CRLF'), outputs('CRLF'), 'DELETE https://tmmin.sharepoint.com/sites/CAMP/_api/web/lists/getbytitle(''CAMP_Riwayat'')/items(', item()?['ID'], ') HTTP/1.1', outputs('CRLF'), 'If-Match: *', outputs('CRLF'), outputs('CRLF'))
+      ```
+
+   3. **Apply to each**. **Select an output:** **fx** `chunk(body('Hapus_riwayat'), 100)`. Di dalamnya tambahkan
+      **Send an HTTP request to SharePoint** yang isinya **sama persis** dengan M.3 langkah 4 (Method POST, Uri
+      `_api/$batch`, header `batch_hapus`, Body yang sama).
+4. **Save**.
+5. Isi riwayat bulan-bulan lama: di **All runs**, **Resubmit** run yang **Succeeded** untuk setiap bulan ZPAR,
+   **satu per satu dari bulan paling lama**, tunggu sampai Succeeded baru lanjut. Bulan terakhir di-resubmit paling
+   akhir supaya tetap tertandai **Aktif**. Riwayat hanya sejauh bulan yang ada di CAMP_Riwayat.
+
+### N.4 Memasang layar
+
+1. Di Power Apps Studio, panel **Data** > **+ Add data** > **SharePoint** > site CAMP, centang **CAMP_Riwayat**,
+   **CAMP_ReleaseMP**, dan **CAMP_Catatan**, lalu **Connect**.
+2. Ganti layar Dashboard dengan `screens/Dashboard.pa.yaml` seperti L.4 langkah 2. Layar Monitoring tidak berubah.
+3. Tekan **F5**, buka tab **Perbandingan**, gulir ke bawah sampai card **Profil MP**, ketik nama, lalu pilih orangnya.
+
+### N.5 Cara kerja
+
+- **Riwayat perubahan** membandingkan data ZPAR orang itu bulan per bulan. Baris baru dimulai setiap kali
+  **Posisi, Labor type, Kelas, Department, Section, Line, atau Status** berubah. Group tidak dihitung. Nilai yang
+  berubah dibanding baris sebelumnya ditulis tebal biru.
+- Tanda **≥** berarti orang itu sudah seperti itu sejak bulan pertama yang ada di CAMP_Riwayat, jadi lama
+  sebenarnya bisa lebih panjang. ZPAR tidak punya kolom tanggal naik kelas, jadi **lama di kelas** dihitung dari data
+  bulanan ini.
+- **ICT / GST** dibaca dari Status: _Outgoing ICT_ dengan kelas 7 ke atas dihitung ICT, di bawah 7 dihitung GST
+  (sama seperti Pergerakan Bulan Ini); _Incoming ICT_ ditampilkan sebagai ICT Incoming.
+- **Hitung mundur**: Permanen ke tanggal 1 bulan setelah usia 55; Kontrak 1.1 / 1.2 ke Tgl Masuk + 24 bulan,
+  Kontrak 2 ke Tgl Masuk + 36 bulan; Vokasi ke **TglEnded** di CAMP_Vokasi. Kotaknya berwarna oranye kalau kurang
+  dari 3 bulan.
+- **Pencarian** memakai MP di periode terbaru dan peserta Vokasi yang masih aktif.
+- Kolom **Asal** di CAMP_Catatan disiapkan untuk menu lain (misalnya Demand & Supply) yang nanti juga bisa menulis
+  catatan ke list yang sama.
+
+### N.6 Privasi
+
+`CAMP_Riwayat` berisi data per orang, termasuk **tanggal lahir** dan **pendidikan**, dan `CAMP_Catatan` berisi
+catatan tentang orang. Pengguna yang punya izin baca bisa membuka list ini langsung di SharePoint (begitulah cara
+Power Apps membaca data, lihat H.4). Jadi tetap tambahkan pengguna **satu per satu** dan hanya orang yang memang
+boleh melihat data karyawan. Jangan klik _Share_ pada list-list ini.
+
 ---
 
 ## Kalau ada masalah
@@ -785,6 +908,8 @@ Kalau ingin kembali ke cara lama, kosongkan **siteUrl**: script kembali mengelua
 | Paste tidak melakukan apa-apa                              | Izin clipboard (G.4) belum diberikan.                                                                        |
 | Rumus bergaris merah setelah paste                         | Nama list atau kolom berbeda ejaan dengan panduan ini. Cek huruf besar/kecil.                               |
 | Dashboard kosong atau angka 0                              | Belum ada baris **Aktif = Yes** di CAMP_Periode, atau flow belum berhasil (bagian F).                       |
+| Profil MP: "Riwayat MP ini belum ada"                      | List CAMP_Riwayat belum dibuat saat ZPAR di-upload, atau run lama belum di-**Resubmit** (N.3 langkah 5). |
+| Profil MP: catatan gagal disimpan                          | Izin Contribute di CAMP_Catatan belum diberikan untuk orang itu (N.2).                                       |
 
 ---
 

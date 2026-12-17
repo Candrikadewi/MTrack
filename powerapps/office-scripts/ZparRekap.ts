@@ -23,6 +23,11 @@
 //   * PeopleJson  [{r, n, l, p, k, v, m}, ...]  every active person, for Perbandingan
 //                 (m = Tgl Masuk yyyy-mm-dd, contracts only, for PKWT Monitoring)
 //
+// Profil MP history goes to a second list, CAMP_Riwayat: one row per period per
+// noreg bucket (last two characters of the noreg), Data = people joined by "~",
+// fields joined by "|" in RIWAYAT_FIELDS order. The app loads one bucket (about
+// one row per month) to rebuild a person's month-by-month history.
+//
 // Install: in Excel for the web, Automate > New script, paste this file,
 // save as "ZparRekap". Power Automate runs it with "Run script".
 
@@ -104,10 +109,33 @@ interface Hasil {
   rekap: RekapRow[];
   /** Number of rows in rekap; the flow checks CAMP_Rekap against it after writing. */
   jumlahBaris: number;
+  /** Number of CAMP_Riwayat rows (Profil MP history) in batches. */
+  jumlahRiwayat: number;
   /** Ready-made SharePoint $batch bodies (boundary "batch_camp"), BATCH_SIZE rows each.
    * Only filled when the flow passes siteUrl. */
   batches: string[];
 }
+
+/** Field order of one person in CAMP_Riwayat.Data (kept in step with the Profil MP screen). */
+const RIWAYAT_FIELDS = [
+  "noreg",
+  "nama",
+  "posisi",
+  "labor",
+  "kelas",
+  "status",
+  "area",
+  "directorat",
+  "division",
+  "dept",
+  "section",
+  "line",
+  "group",
+  "pendidikan",
+  "tgl lahir",
+  "tgl masuk",
+  "posisi asli",
+];
 
 /** Rows per $batch request: small enough to finish well inside the HTTP action's timeout. */
 const BATCH_SIZE = 50;
@@ -134,6 +162,9 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string, siteUrl?: 
     tglkeluar: ["tgl keluar", "tanggal keluar", "leaving date", "termination date"],
     reason: ["reason transaksi", "reason"],
     section: ["section", "seksi"],
+    line: ["line"],
+    grup: ["group", "grup"],
+    pendidikan: ["tingkat pendidikan", "pendidikan", "pendidikan terakhir", "education"],
     posBefore: ["posisi (struktural) before", "posisi struktural before"],
     esgBefore: ["esg before"],
     dirBefore: ["directorat before", "directorate before", "direktorat before"],
@@ -210,6 +241,7 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string, siteUrl?: 
     }
   }
   const groups: { [key: string]: RekapRow } = {};
+  const riwayat: { [bucket: string]: string[] } = {};
   const details: { [key: string]: Detail } = {};
   let counted = 0;
   let skipped = 0;
@@ -314,6 +346,32 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string, siteUrl?: 
     const masuk = isKontrak(status) ? toDate(cols.masuk[i]) : null;
     if (masuk) person.m = ymd(masuk);
     det.people.push(person);
+    const masukAll = toDate(cols.masuk[i]);
+    const bucket = noreg.slice(-2).toUpperCase();
+    if (!riwayat[bucket]) riwayat[bucket] = [];
+    riwayat[bucket].push(
+      [
+        noreg,
+        nama.slice(0, 40),
+        posisi,
+        labor,
+        person.k,
+        status,
+        area,
+        dir,
+        div,
+        dept,
+        text(cols.section[i]),
+        text(cols.line[i]),
+        text(cols.grup[i]),
+        text(cols.pendidikan[i]),
+        lahir ? ymd(lahir) : "",
+        masukAll ? ymd(masukAll) : "",
+        posisiRaw,
+      ]
+        .map((x) => x.replace(/[|~\r\n]+/g, " ").trim())
+        .join("|")
+    );
     if (perempuan) g.Perempuan++;
     else g.Laki++;
     g.Total++;
@@ -403,7 +461,11 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string, siteUrl?: 
     g.PeopleJson = JSON.stringify(det.people);
     rekap.push(g);
   }
+  const riwayatRows = Object.keys(riwayat)
+    .sort()
+    .map((b) => ({ Periode: periode, Bucket: b, Data: riwayat[b].join("~") }));
   const batches = buildBatches(rekap, siteUrl);
+  if (batches.length) batches.push(...batchBodies(siteUrl || "", "CAMP_Riwayat", riwayatRows));
   return {
     periode,
     jumlahMP: counted,
@@ -416,6 +478,7 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string, siteUrl?: 
     // script's output well below the Run script size limit.
     rekap: batches.length ? [] : rekap,
     jumlahBaris: rekap.length,
+    jumlahRiwayat: batches.length ? riwayatRows.length : 0,
     batches,
   };
 }
@@ -423,48 +486,55 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string, siteUrl?: 
 /** SharePoint $batch bodies that create the CAMP_Rekap items, so the flow needs one HTTP
  * action per BATCH_SIZE rows instead of one Create item per row. */
 function buildBatches(rekap: RekapRow[], siteUrl?: string): string[] {
-  const site = (siteUrl || "").trim().replace(/\/+$/, "");
+  // List column names: the script's "Directorat" is the "Directorate" column.
+  const items = rekap.map((g) => ({
+    Periode: g.Periode,
+    PersArea: g.PersArea,
+    Directorate: g.Directorat,
+    Division: g.Division,
+    Dept: g.Dept,
+    StatusKontrak: g.StatusKontrak,
+    Kelompok: g.Kelompok,
+    Laki: g.Laki,
+    Perempuan: g.Perempuan,
+    Total: g.Total,
+    PosisiJson: g.PosisiJson,
+    LaborJson: g.LaborJson,
+    UmurJson: g.UmurJson,
+    PensiunJson: g.PensiunJson,
+    DetailJson: g.DetailJson,
+    MoveJson: g.MoveJson,
+    PeopleJson: g.PeopleJson,
+  }));
+  return batchBodies(siteUrl || "", "CAMP_Rekap", items);
+}
+
+/** $batch bodies (boundary "batch_camp") that create items in one list, BATCH_SIZE per body. */
+function batchBodies(siteUrl: string, list: string, items: object[]): string[] {
+  const site = siteUrl.trim().replace(/\/+$/, "");
   if (!/^https:\/\//.test(site)) return [];
   const CRLF = "\r\n";
-  const url = `${site}/_api/web/lists/getbytitle('CAMP_Rekap')/items`;
+  const url = `${site}/_api/web/lists/getbytitle('${list}')/items`;
   // ASCII only, so the body survives any re-encoding on the way to SharePoint.
   const ascii = (t: string) => t.replace(/[\u007f-\uffff]/g, (c) => "\\u" + ("0000" + c.charCodeAt(0).toString(16)).slice(-4));
   const out: string[] = [];
-  for (let i = 0; i < rekap.length; i += BATCH_SIZE) {
-    const parts = rekap.slice(i, i + BATCH_SIZE).map((g) => {
-      // List column names: the script's "Directorat" is the "Directorate" column.
-      const item = {
-        Periode: g.Periode,
-        PersArea: g.PersArea,
-        Directorate: g.Directorat,
-        Division: g.Division,
-        Dept: g.Dept,
-        StatusKontrak: g.StatusKontrak,
-        Kelompok: g.Kelompok,
-        Laki: g.Laki,
-        Perempuan: g.Perempuan,
-        Total: g.Total,
-        PosisiJson: g.PosisiJson,
-        LaborJson: g.LaborJson,
-        UmurJson: g.UmurJson,
-        PensiunJson: g.PensiunJson,
-        DetailJson: g.DetailJson,
-        MoveJson: g.MoveJson,
-        PeopleJson: g.PeopleJson,
-      };
-      return [
-        "--changeset_camp",
-        "Content-Type: application/http",
-        "Content-Transfer-Encoding: binary",
-        "",
-        `POST ${url} HTTP/1.1`,
-        "Content-Type: application/json;odata=nometadata",
-        "Accept: application/json;odata=nometadata",
-        "",
-        ascii(JSON.stringify(item)),
-        "",
-      ].join(CRLF);
-    });
+  for (let i = 0; i < items.length; i += BATCH_SIZE) {
+    const parts = items
+      .slice(i, i + BATCH_SIZE)
+      .map((item) =>
+        [
+          "--changeset_camp",
+          "Content-Type: application/http",
+          "Content-Transfer-Encoding: binary",
+          "",
+          `POST ${url} HTTP/1.1`,
+          "Content-Type: application/json;odata=nometadata",
+          "Accept: application/json;odata=nometadata",
+          "",
+          ascii(JSON.stringify(item)),
+          "",
+        ].join(CRLF)
+      );
     out.push(
       [
         "--batch_camp",
