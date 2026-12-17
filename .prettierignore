@@ -10,3 +10,5 @@ supabase
 .claude
 .agents
 skills-lock.json
+# CAMP Lite build output (generated, includes vendored SheetJS)
+lite/dist
