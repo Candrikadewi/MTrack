@@ -11,7 +11,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:lite": "node lite/build.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",
