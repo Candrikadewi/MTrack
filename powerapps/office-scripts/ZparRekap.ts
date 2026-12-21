@@ -109,11 +109,21 @@ interface Hasil {
   rekap: RekapRow[];
   /** Number of rows in rekap; the flow checks CAMP_Rekap against it after writing. */
   jumlahBaris: number;
-  /** Number of CAMP_Riwayat rows (Profil MP history) in batches. */
+  /** CAMP_Riwayat rows (Profil MP history) for a flow that writes with Create item;
+   * empty when the flow passes siteUrl (then they are in batches). */
+  riwayat: RiwayatRow[];
+  /** Number of CAMP_Riwayat rows for this period. */
   jumlahRiwayat: number;
   /** Ready-made SharePoint $batch bodies (boundary "batch_camp"), BATCH_SIZE rows each.
    * Only filled when the flow passes siteUrl. */
   batches: string[];
+}
+
+/** One CAMP_Riwayat item: the people of one noreg bucket in one period. */
+interface RiwayatRow {
+  Periode: string;
+  Bucket: string;
+  Data: string;
 }
 
 /** Field order of one person in CAMP_Riwayat.Data (kept in step with the Profil MP screen). */
@@ -461,7 +471,7 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string, siteUrl?: 
     g.PeopleJson = JSON.stringify(det.people);
     rekap.push(g);
   }
-  const riwayatRows = Object.keys(riwayat)
+  const riwayatRows: RiwayatRow[] = Object.keys(riwayat)
     .sort()
     .map((b) => ({ Periode: periode, Bucket: b, Data: riwayat[b].join("~") }));
   const batches = buildBatches(rekap, siteUrl);
@@ -478,7 +488,8 @@ function main(workbook: ExcelScript.Workbook, periodeManual?: string, siteUrl?: 
     // script's output well below the Run script size limit.
     rekap: batches.length ? [] : rekap,
     jumlahBaris: rekap.length,
-    jumlahRiwayat: batches.length ? riwayatRows.length : 0,
+    riwayat: batches.length ? [] : riwayatRows,
+    jumlahRiwayat: riwayatRows.length,
     batches,
   };
 }

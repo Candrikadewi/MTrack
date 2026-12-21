@@ -838,26 +838,28 @@ hanya bisa mengubah catatannya sendiri.
 
 1. Ganti isi Office Script **ZparRekap2** dengan `office-scripts/ZparRekap.ts` terbaru, lalu **Save script**.
    Script sekarang juga membaca kolom **Line**, **Group**, dan **Tingkat Pendidikan** dari ZPAR, dan menambah
-   baris `CAMP_Riwayat` ke **batches**. Aksi tulis di M.4 tidak perlu diubah.
+   data `CAMP_Riwayat` (di **batches** untuk cara cepat, atau di output **riwayat** untuk cara lama).
 2. Buka flow **CAMP - Proses ZPAR** > **Edit**. Di **Run script**, pilih ulang script-nya supaya output barunya
    terbaca.
 3. Tambahkan penghapusan riwayat lama, supaya upload ulang bulan yang sama tidak membuat data ganda. Letakkan di
-   bawah langkah hapus rekap lama (M.3), **sebelum** Apply to each yang menulis batches (M.4):
+   jalur utama (tidak di dalam loop), di bawah **For each** / **Apply to each** yang menghapus rekap lama dan
+   **sebelum** Apply to each yang menulis rekap:
    1. **Get items** (SharePoint). Rename menjadi `Riwayat lama`. **Site Address:** CAMP, **List Name:**
-      `CAMP_Riwayat`, **Filter Query:** `Periode eq '[periode]'` (isi `[periode]` sama seperti di E.3),
-      **Top Count:** `5000`.
-   2. **Select** (Data Operation). Rename menjadi `Hapus riwayat`. **From:** dynamic content **value** dari
-      _Riwayat lama_. Switch ke text mode, klik **fx**, dan tempel:
-
-      ```
-      concat('--changeset_hapus', outputs('CRLF'), 'Content-Type: application/http', outputs('CRLF'), 'Content-Transfer-Encoding: binary', outputs('CRLF'), outputs('CRLF'), 'DELETE https://tmmin.sharepoint.com/sites/CAMP/_api/web/lists/getbytitle(''CAMP_Riwayat'')/items(', item()?['ID'], ') HTTP/1.1', outputs('CRLF'), 'If-Match: *', outputs('CRLF'), outputs('CRLF'))
-      ```
-
-   3. **Apply to each**. **Select an output:** **fx** `chunk(body('Hapus_riwayat'), 100)`. Di dalamnya tambahkan
-      **Send an HTTP request to SharePoint** yang isinya **sama persis** dengan M.3 langkah 4 (Method POST, Uri
-      `_api/$batch`, header `batch_hapus`, Body yang sama).
-4. **Save**.
-5. Isi riwayat bulan-bulan lama: di **All runs**, **Resubmit** run yang **Succeeded** untuk setiap bulan ZPAR,
+      `CAMP_Riwayat`, **Filter Query:** `Periode eq '[periode]'` (ketik `Periode eq '`, sisipkan dynamic content
+      **periode** dari Run script, lalu `'`), **Top Count:** `5000`.
+   2. **For each** di bawahnya. **Select an output:** **value** dari _Riwayat lama_.
+   3. Di dalam For each itu: **Delete item**. **Site Address:** CAMP, **List Name:** `CAMP_Riwayat`, **Id:** klik
+      **fx**, isi `item()?['ID']`, lalu **Add**. (Jangan pilih ID dari daftar dynamic content, supaya tidak
+      dibungkus loop tambahan.)
+4. Penulisan riwayat baru tergantung cara flow menulis rekap:
+   - **Apply to each berisi Send an HTTP request** (cara cepat, bagian M): tidak perlu apa-apa, riwayat sudah ikut
+     di **batches**.
+   - **Apply to each berisi Create item** (cara lama): di bawah Apply to each itu, tambahkan **Apply to each** baru.
+     **Select an output:** dynamic content **riwayat** dari Run script. Di dalamnya tambahkan **Create item**:
+     **Site Address:** CAMP, **List Name:** `CAMP_Riwayat`, lalu isi **Periode**, **Bucket**, dan **Data** dengan
+     dynamic content yang bernama sama dari **riwayat** (Run script).
+5. **Save**.
+6. Isi riwayat bulan-bulan lama: di **All runs**, **Resubmit** run yang **Succeeded** untuk setiap bulan ZPAR,
    **satu per satu dari bulan paling lama**, tunggu sampai Succeeded baru lanjut. Bulan terakhir di-resubmit paling
    akhir supaya tetap tertandai **Aktif**. Riwayat hanya sejauh bulan yang ada di CAMP_Riwayat.
 
