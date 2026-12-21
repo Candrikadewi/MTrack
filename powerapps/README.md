@@ -845,9 +845,19 @@ hanya bisa mengubah catatannya sendiri.
    jalur utama (tidak di dalam loop), di bawah **For each** / **Apply to each** yang menghapus rekap lama dan
    **sebelum** Apply to each yang menulis rekap:
    1. **Get items** (SharePoint). Rename menjadi `Riwayat lama`. **Site Address:** CAMP, **List Name:**
-      `CAMP_Riwayat`, **Filter Query:** `Periode eq '[periode]'` (ketik `Periode eq '`, sisipkan dynamic content
-      **periode** dari Run script, lalu `'`), **Top Count:** `5000`.
-   2. **For each** di bawahnya. **Select an output:** **value** dari _Riwayat lama_.
+      `CAMP_Riwayat`, **Top Count:** `5000`. **Filter Query:** klik ikon **fx** (bukan ikon petir), tempel rumus
+      di bawah, lalu **Add**. Jangan memilih periode dari daftar dynamic content: chip yang namanya mirip bisa
+      berasal dari daftar, lalu Power Automate membungkus aksi ini dengan For each.
+
+      ```
+      concat('Periode eq ''', outputs('Run_script')?['body/result/periode'], '''')
+      ```
+
+      Kalau aksi Office Script di flow Anda bernama lain (misalnya _Run script 1_), ganti `Run_script` menjadi
+      `Run_script_1`.
+
+   
+2. **For each** di bawahnya. **Select an output:** **value** dari _Riwayat lama_.
    3. Di dalam For each itu: **Delete item**. **Site Address:** CAMP, **List Name:** `CAMP_Riwayat`, **Id:** klik
       **fx**, isi `item()?['ID']`, lalu **Add**. (Jangan pilih ID dari daftar dynamic content, supaya tidak
       dibungkus loop tambahan.)
